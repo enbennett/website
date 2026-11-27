@@ -17,19 +17,54 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <label class="ctl" data-only="warp"><span>Scale <output data-o="s">1.0</output>×</span><input type="range" min="0.3" max="3" step="0.1" value="1" data-in="s" /></label>
     <label class="ctl" data-only="warp"><span>Shear <output data-o="h">0.0</output></span><input type="range" min="-1" max="1" step="0.05" value="0" data-in="h" /></label>
     <label class="check" data-only="warp"><input type="checkbox" data-in="bil" checked /> Bilinear interpolation</label>
-    <label class="ctl" data-only="grad"><span>Derivative scale σ <output data-o="g">3</output></span><input type="range" min="1" max="11" step="1" value="3" data-in="g" /></label>
+    <label class="ctl" data-only="grad"><span>Sobel kernel size <output data-o="g">3</output> <small>(the report compared 3 and 11)</small></span><input type="range" min="3" max="11" step="2" value="3" data-in="g" /></label>
   </div>
 </div>
 
 <script>
-  import { loadRGB, toGray, drawGray, blur, gradients, whenVisible, debounce } from '../../scripts/imgkit';
+  import { loadRGB, toGray, drawGray, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
+
+  // OpenCV-style Sobel of any odd size: binomial smoothing across, binomial-smoothed [-1, 0, 1] along
+  const binom = (n: number) => {
+    let k = [1];
+    for (let i = 0; i < n; i++) k = [...k, 0].map((v, j) => v + (j ? k[j - 1] : 0));
+    return k;
+  };
+  const conv1 = (a: number[], b: number[]) => {
+    const o = new Array(a.length + b.length - 1).fill(0);
+    a.forEach((v, i) => b.forEach((u, j) => (o[i + j] += v * u)));
+    return o;
+  };
+  function sobel(g: Gray, ksize: number, dx: boolean): Gray {
+    const smooth = binom(ksize - 1), deriv = conv1(binom(ksize - 3), [-1, 0, 1]);
+    const [kx, ky] = dx ? [deriv, smooth] : [smooth, deriv];
+    const { w, h } = g, r = (ksize - 1) / 2;
+    const refl = (i: number, n: number) => (i < 0 ? -i : i >= n ? 2 * n - i - 2 : i); // BORDER_REFLECT_101
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let i = -r; i <= r; i++) s += kx[i + r] * g.d[y * w + refl(x + i, w)];
+        tmp[y * w + x] = s;
+      }
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let j = -r; j <= r; j++) s += ky[j + r] * tmp[refl(y + j, h) * w + x];
+        out[y * w + x] = s;
+      }
+    return { w, h, d: out };
+  }
 
   document.querySelectorAll<HTMLElement>('[data-demo="transform"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-      const img = toGray(await loadRGB(`${root.dataset.base}/darkroom/naka.jpg`, 360));
+      // warps run on the whole photo; gradients on a full-resolution crop so the bricks survive
+      const [img, crop] = await Promise.all([
+        loadRGB(`${root.dataset.base}/darkroom/naka.jpg`, 360).then(toGray),
+        loadRGB(`${root.dataset.base}/darkroom/naka_grad.jpg`, 600).then(toGray),
+      ]);
       const { w, h } = img;
-      drawGray(q<HTMLCanvasElement>('[data-c="in"]'), img);
       const inp = (n: string) => q<HTMLInputElement>(`[data-in="${n}"]`);
       let view = 'warp';
 
@@ -46,6 +81,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         root.querySelectorAll<HTMLElement>('[data-only="warp"]').forEach((el) => (el.style.display = view === 'warp' ? '' : 'none'));
         root.querySelectorAll<HTMLElement>('[data-only="grad"]').forEach((el) => (el.style.display = view === 'warp' ? 'none' : ''));
         const out = q<HTMLCanvasElement>('[data-c="out"]');
+        drawGray(q<HTMLCanvasElement>('[data-c="in"]'), view === 'warp' ? img : crop);
         if (view === 'warp') {
           const r = (Number(inp('r').value) * Math.PI) / 180, s = Number(inp('s').value), sh = Number(inp('h').value);
           q('[data-o="r"]').textContent = inp('r').value;
@@ -67,13 +103,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           q('[data-o="cap"]').textContent = `Inverse-mapped with ${bil ? 'bilinear' : 'nearest-neighbor'} interpolation`;
           return;
         }
-        const sg = Number(inp('g').value);
-        q('[data-o="g"]').textContent = String(sg);
-        const { ix, iy } = gradients(blur(img, sg / 2));
-        out.width = w;
-        out.height = h;
+        const k = Number(inp('g').value);
+        q('[data-o="g"]').textContent = String(k);
+        const ix = sobel(crop, k, true), iy = sobel(crop, k, false);
+        const W = crop.w, H = crop.h;
+        out.width = W;
+        out.height = H;
         const ctx = out.getContext('2d')!;
-        const id2 = ctx.createImageData(w, h);
+        const id2 = ctx.createImageData(W, H);
         let mx = 1e-6;
         const mag = ix.d.map((v, i) => Math.hypot(v, iy.d[i]));
         for (const v of mag) if (v > mx) mx = v;

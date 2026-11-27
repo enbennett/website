@@ -3,8 +3,8 @@
  * Publications hero: Francis Quadrangle. Jesse Hall (Renaissance Revival red brick,
  * Missouri limestone trim, classical pediment with seal, two-tier colonnaded drum,
  * and dark-slate white-ribbed dome) rises centered behind the six weathered Ionic
- * Columns. Site navigation lives top-left as an Ionic column whose stacked stone
- * drums are the menu items (current room in Mizzou black and gold).
+ * Columns. Site navigation lives top-left on a campus lamppost: wayfinding blades
+ * in Mizzou black and gold, the current room in gold.
  */
 interface Props {
   active: string;
@@ -72,6 +72,11 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
 ---
 
 <section class="quad" aria-label="Francis Quadrangle">
+  <!-- live sky over Columbia, MO: stars, moon, sun, sunrise/sunset glow (columbia-sky.ts) -->
+  <div class="sky-stars" aria-hidden="true"></div>
+  <div class="sky-warm" aria-hidden="true"></div>
+  <div class="sky-moon" aria-hidden="true"><span></span></div>
+  <div class="sky-sun" aria-hidden="true"></div>
   <!-- sunlit haze & drifting clouds -->
   <div class="sky-glow" aria-hidden="true"></div>
   <div class="cloud c1" aria-hidden="true"></div>
@@ -701,82 +706,92 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     }
   </div>
 
-  <!-- top-left nav: stacked Ionic column drums on desktop, dropdown "Menu" on narrow screens -->
-  <nav class="drum-nav" aria-label="Main">
-    <div class="drum-desktop">
-      <svg class="drum-cap-svg" viewBox="0 0 180 38" aria-hidden="true">
-        <rect x="14" y="2" width="152" height="7" rx="2" fill="url(#qc-col-shaft)" stroke="#9d9078" stroke-width="1" />
-        <rect x="22" y="9" width="136" height="17" fill="url(#qc-col-shaft)" stroke="#a3957c" stroke-width="0.9" />
-        {[56, 73, 90, 107, 124].map((ex) => (
-          <ellipse cx={ex} cy="27" rx="4.2" ry="4.5" fill="#faf5e8" stroke="#968870" stroke-width="0.9" />
-        ))}
-        <circle cx="22" cy="20" r="14" fill="url(#qc-col-shaft)" stroke="#95876f" stroke-width="1.2" />
-        <circle cx="22" cy="20" r="9" fill="none" stroke="#8b7d66" stroke-width="1.4" />
-        <circle cx="22" cy="20" r="3.5" fill="#95876f" />
-        <circle cx="158" cy="20" r="14" fill="url(#qc-col-shaft)" stroke="#95876f" stroke-width="1.2" />
-        <circle cx="158" cy="20" r="9" fill="none" stroke="#8b7d66" stroke-width="1.4" />
-        <circle cx="158" cy="20" r="3.5" fill="#95876f" />
-      </svg>
-      <ul>
-        {
-          cols.map((c) => (
-            <li>
-              <a
-                href={c.href}
-                class:list={['drum', { active: c.id === active }]}
-                aria-current={c.id === active ? 'page' : undefined}
-              >
-                {c.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-      <span class="drum-base" aria-hidden="true"></span>
-    </div>
+  <p class="sky-caption" aria-live="off"></p>
 
-    <!-- Mobile / narrow screens (<= 760px): compact Ionic capital trigger labeled "Menu" that opens a dropdown -->
-    <details class="drum-dd">
-      <summary>
-        <svg class="drum-dd-cap" viewBox="0 0 180 38" aria-hidden="true">
-          <rect x="14" y="2" width="152" height="7" rx="2" fill="url(#qc-col-shaft)" stroke="#9d9078" stroke-width="1" />
-          <rect x="22" y="9" width="136" height="17" fill="url(#qc-col-shaft)" stroke="#a3957c" stroke-width="0.9" />
-          {[56, 73, 90, 107, 124].map((ex) => (
-            <ellipse cx={ex} cy="27" rx="4.2" ry="4.5" fill="#faf5e8" stroke="#968870" stroke-width="0.9" />
-          ))}
-          <circle cx="22" cy="20" r="14" fill="url(#qc-col-shaft)" stroke="#95876f" stroke-width="1.2" />
-          <circle cx="22" cy="20" r="9" fill="none" stroke="#8b7d66" stroke-width="1.4" />
-          <circle cx="22" cy="20" r="3.5" fill="#95876f" />
-          <circle cx="158" cy="20" r="14" fill="url(#qc-col-shaft)" stroke="#95876f" stroke-width="1.2" />
-          <circle cx="158" cy="20" r="9" fill="none" stroke="#8b7d66" stroke-width="1.4" />
-          <circle cx="158" cy="20" r="3.5" fill="#95876f" />
-        </svg>
-        <span class="drum-dd-drum">
-          <span>Menu</span>
-          <span class="drum-dd-caret" aria-hidden="true">▾</span>
-        </span>
-      </summary>
-      <ul class="drum-dd-list">
-        {
-          cols.map((c) => (
-            <li>
-              <a href={c.href} aria-current={c.id === active ? 'page' : undefined}>
-                {c.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </details>
+  <!-- top-left nav: a campus lamppost on the lawn with wayfinding blades bolted to the pole -->
+  <nav class="post-nav" aria-label="Main">
+    <svg class="lantern" viewBox="0 0 60 92" aria-hidden="true">
+      <defs>
+        <radialGradient id="qc-lamp-glow" cx="50%" cy="55%" r="50%">
+          <stop offset="0" stop-color="#fff4c8" /><stop offset=".6" stop-color="#f6d77d" /><stop offset="1" stop-color="#e3b24a" />
+        </radialGradient>
+      </defs>
+      <circle cx="30" cy="6" r="4" fill="#f1b82d" />
+      <path d="M27 10h6v6h-6z" fill="#1d1b19" />
+      <path d="M10 26 30 14l20 12z" fill="#1d1b19" />
+      <rect x="9" y="25" width="42" height="4" rx="1" fill="#2c2925" />
+      <path d="M14 29h32l-4 40H18z" fill="url(#qc-lamp-glow)" />
+      <path d="M30 29v40M14 29l4 40M46 29l-4 40" stroke="#1d1b19" stroke-width="2.4" fill="none" />
+      <rect x="15" y="68" width="30" height="5" rx="1" fill="#2c2925" />
+      <path d="M21 73h18l-4 10H25z" fill="#1d1b19" />
+      <rect x="27" y="83" width="6" height="9" fill="#1d1b19" />
+    </svg>
+    <ul class="blades">
+      {
+        cols.map((c, i) => (
+          <li style={`--tilt:${[-1.5, 1, -0.5, 1.5, -1, 0.5][i]}deg`}>
+            <a
+              href={c.href}
+              class:list={['blade', { active: c.id === active }]}
+              aria-current={c.id === active ? 'page' : undefined}
+            >
+              {c.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <span class="post-base" aria-hidden="true"></span>
   </nav>
 </section>
 
 <script>
-  document.addEventListener('click', (e) => {
-    document.querySelectorAll<HTMLDetailsElement>('.drum-dd[open]').forEach((dd) => {
-      if (!dd.contains(e.target as Node)) dd.open = false;
+  import { runSky, southView, starShadow } from '../scripts/columbia-sky';
+
+  const quad = document.querySelector<HTMLElement>('.quad');
+  if (quad) {
+    quad.querySelector<HTMLElement>('.sky-stars')!.style.boxShadow = starShadow(220, 11, 2200, 460);
+    // a lit copy of Jesse Hall's windows, shown after dusk (about two thirds of rooms on)
+    const hall = quad.querySelector<SVGSVGElement>('svg.jesse');
+    if (hall) {
+      const lit = hall.cloneNode(true) as SVGSVGElement;
+      lit.classList.add('jesse-lights');
+      lit.querySelectorAll('defs').forEach((d) => d.remove());
+      let k = 0;
+      lit.querySelectorAll<SVGElement>('*').forEach((el) => {
+        if (el.tagName === 'g') return;
+        if (el.getAttribute('fill') !== 'url(#qc-glass)' || (k++ * 7919) % 10 < 3) el.remove();
+        else {
+          el.setAttribute('fill', k % 4 ? '#ffd98a' : '#ffe9b8');
+          el.removeAttribute('stroke');
+        }
+      });
+      hall.after(lit);
+    }
+    const caption = quad.querySelector<HTMLElement>('.sky-caption')!;
+    runSky(quad, (s) => {
+      const st = quad.style;
+      const sun = southView(s.sunAz, s.sunAlt, 240), moon = southView(s.moonAz, s.moonAlt, 240);
+      const clampX = (x: number) => Math.min(0.93, Math.max(0.2, x)); // keep clear of the lamppost
+      sun.x = clampX(sun.x);
+      moon.x = clampX(moon.x);
+      st.setProperty('--sun-x', `${(sun.x * 100).toFixed(2)}%`);
+      st.setProperty('--sun-y', sun.y.toFixed(3));
+      st.setProperty('--sun-o', s.sunAlt > -1 ? '1' : '0');
+      st.setProperty('--moon-x', `${(moon.x * 100).toFixed(2)}%`);
+      st.setProperty('--moon-y', moon.y.toFixed(3));
+      st.setProperty('--moon-o', s.moonAlt > 2 ? (0.35 + 0.65 * (1 - s.daylight)).toFixed(2) : '0');
+      // the buildings, trees and lawn follow the light; a little warmth near sunrise and sunset
+      st.setProperty('--scene-b', (0.38 + 0.62 * s.daylight).toFixed(3));
+      st.setProperty('--scene-s', (0.78 + 0.22 * s.daylight).toFixed(3));
+      st.setProperty('--cloud-b', (0.42 + 0.58 * s.daylight).toFixed(3));
+      st.setProperty('--cloud-sep', (0.75 * s.warm).toFixed(3));
+      st.setProperty('--cloud-o', (0.28 + 0.62 * s.daylight).toFixed(3));
+      st.setProperty('--scene-sep', (0.28 * s.warm * s.daylight).toFixed(3));
+      st.setProperty('--windows', (1 - Math.min(1, Math.max(0, (s.sunAlt + 8) / 7))).toFixed(3));
+      caption.textContent = `Live sky over Columbia, MO · ${s.label}`;
     });
-  });
+  }
 </script>
 
 <style>
@@ -785,7 +800,95 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     position: relative;
     height: clamp(470px, 48vw, 640px);
     overflow: hidden;
-    background: linear-gradient(180deg, #5d95ce 0%, #8bb7e3 36%, #bed9f0 70%, #e4eef5 92%, #eef2ec 100%);
+    background: linear-gradient(
+      180deg,
+      var(--sky-top, #5d95ce) 0%,
+      var(--sky-mid, #8bb7e3) 36%,
+      var(--sky-low, #bed9f0) 70%,
+      var(--sky-hz, #e4eef5) 92%,
+      var(--sky-hz, #eef2ec) 100%
+    );
+    transition: background 2s linear;
+    --hz: 72%;
+  }
+
+  /* ---- live sky ---- */
+  .sky-stars {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: var(--stars, 0);
+    transition: opacity 2s linear;
+  }
+  .sky-warm {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--warm, 0);
+    background: radial-gradient(60% 34% at var(--sun-x, 50%) var(--hz), rgba(255, 168, 96, 0.55), transparent 70%);
+    transition: opacity 2s linear;
+  }
+  .sky-sun,
+  .sky-moon {
+    position: absolute;
+    left: var(--sun-x, 50%);
+    top: calc(var(--hz) - var(--sun-y, 0.6) * (var(--hz) - 6%));
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border-radius: 50%;
+    opacity: var(--sun-o, 1);
+    transition: opacity 2s linear, top 2s linear, left 2s linear;
+    pointer-events: none;
+  }
+  .sky-sun {
+    background: radial-gradient(circle, #fffbea 0 42%, #ffe48a 72%, rgba(255, 214, 110, 0.9));
+    box-shadow:
+      0 0 40px 18px rgba(255, 236, 160, 0.75),
+      0 0 120px 60px rgba(255, 244, 205, 0.35);
+  }
+  .sky-moon {
+    left: var(--moon-x, 50%);
+    top: calc(var(--hz) - var(--moon-y, 0.5) * (var(--hz) - 6%));
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    opacity: var(--moon-o, 0);
+    overflow: hidden;
+    background: radial-gradient(circle at 40% 40%, #fbf8ec, #dcd8c8);
+    box-shadow: 0 0 28px 8px rgba(225, 232, 255, 0.35);
+  }
+  /* the dark part of the moon: a disc of night sky slid across by the phase */
+  .sky-moon span {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: var(--sky-mid, #14224a);
+    transform: translateX(calc(var(--moon-waxing, 1) * -1 * var(--moon-lit, 1) * 42px));
+    opacity: 0.94;
+  }
+  .sky-caption {
+    position: absolute;
+    right: clamp(12px, 2vw, 28px);
+    top: 12px;
+    z-index: 4;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 1px 3px rgba(10, 20, 40, 0.6);
+  }
+  .jesse.jesse-lights {
+    filter: drop-shadow(0 0 3px rgba(255, 205, 110, 0.8));
+    opacity: var(--windows, 0);
+    transition: opacity 3s linear;
+    pointer-events: none;
+  }
+  .quad[data-lamps='on'] .lantern path[fill^='url'] {
+    filter: drop-shadow(0 0 16px rgba(255, 214, 120, 0.95)) drop-shadow(0 0 40px rgba(255, 200, 100, 0.5));
   }
 
   .sky-glow {
@@ -862,6 +965,24 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     }
   }
 
+  .lawn,
+  .sky-glow {
+    filter: brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
+  }
+  /* clouds catch the sunrise and sunset, and thin out at night */
+  .cloud {
+    filter: brightness(var(--cloud-b, 1)) sepia(var(--cloud-sep, 0)) saturate(calc(1 + var(--cloud-sep, 0))) hue-rotate(calc(var(--cloud-sep, 0) * -18deg));
+  }
+  .quad .cloud {
+    opacity: var(--cloud-o, 0.9);
+  }
+  .sky-glow {
+    opacity: var(--daylight, 1);
+  }
+  .quad[data-phase='night'] .birds {
+    display: none;
+  }
+
   .birds {
     position: absolute;
     top: 13%;
@@ -890,7 +1011,8 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     width: min(84%, 1080px);
     transform: translateX(-50%);
     overflow: visible;
-    filter: drop-shadow(0 8px 18px rgba(32, 42, 52, 0.14));
+    filter: drop-shadow(0 8px 18px rgba(32, 42, 52, 0.14)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
+    transition: filter 2s linear;
   }
 
   .trees {
@@ -899,7 +1021,7 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     width: clamp(170px, 22vw, 310px);
     z-index: 1;
     pointer-events: none;
-    filter: drop-shadow(0 10px 14px rgba(25, 42, 18, 0.22));
+    filter: drop-shadow(0 10px 14px rgba(25, 42, 18, 0.22)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
   }
   .trees.left {
     left: -2.5%;
@@ -955,182 +1077,107 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     height: auto;
     aspect-ratio: 130 / 500;
     overflow: visible;
-    filter: drop-shadow(7px 9px 8px rgba(32, 44, 22, 0.28));
+    filter: drop-shadow(7px 9px 8px rgba(32, 44, 22, 0.28)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
   }
 
-  /* ---- top-left drum-column nav ---- */
-  .drum-nav {
+  /* ---- top-left nav: lamppost with wayfinding blades ---- */
+  .post-nav {
     position: absolute;
-    top: 16px;
-    left: clamp(12px, 2vw, 34px);
-    z-index: 20;
-    filter: drop-shadow(6px 10px 12px rgba(26, 36, 24, 0.32));
-  }
-  .drum-desktop {
+    top: 0;
+    bottom: 4%;
+    left: clamp(18px, 3vw, 44px);
+    z-index: 4;
+    width: clamp(150px, 13vw, 176px);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    width: clamp(106px, 9.8vw, 138px);
+    align-items: flex-start;
+    pointer-events: none;
+    filter: drop-shadow(4px 8px 8px rgba(20, 28, 20, 0.28));
   }
-  .drum-cap-svg {
-    width: 122%;
+  /* the pole runs from the lantern down to the lawn */
+  .post-nav::before {
+    content: '';
+    position: absolute;
+    left: 25px;
+    top: 80px;
+    bottom: 10px;
+    width: 10px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #0f0e0d, #3a3631 45%, #141210);
+  }
+  .lantern {
+    position: relative;
+    width: 60px;
     height: auto;
-    display: block;
-    margin-bottom: -1px;
+    margin-top: 6px;
   }
-  .drum-desktop ul {
+  .lantern path[fill^='url'] {
+    filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.7));
+  }
+  .blades {
+    position: relative;
     list-style: none;
-    margin: 0;
-    padding: 0;
-    width: 100%;
+    margin: 6px 0 0;
+    padding: 0 0 0 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: auto;
   }
-  .drum {
+  .blades li {
+    transform: rotate(var(--tilt));
+    transform-origin: 0 50%;
+  }
+  /* an arrow-shaped sign blade: square end at the pole, pointed end out */
+  .blade {
+    position: relative;
     display: block;
-    margin-top: 2px;
-    padding: 0.48rem 0.3rem;
-    text-align: center;
-    text-decoration: none;
+    width: clamp(122px, 10.5vw, 142px);
+    padding: 0.36rem 1.3rem 0.36rem 1.15rem;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+    background: linear-gradient(180deg, #2a2724, #121110);
+    color: #f6efe0;
     font-family: var(--font-display);
-    font-size: clamp(0.78rem, 1vw, 0.92rem);
-    letter-spacing: 0.02em;
-    color: #352e23;
-    border-top: 1px solid rgba(255, 252, 244, 0.65);
-    border-bottom: 1px solid rgba(120, 108, 86, 0.45);
-    background:
-      repeating-linear-gradient(90deg, rgba(85, 74, 56, 0.1) 0 1.5px, rgba(255, 252, 244, 0.22) 1.5px 4px, transparent 4px 12px),
-      linear-gradient(90deg, #cbbda4, #fbf6ea 28%, #ebe1cd 68%, #b0a288);
-    border-radius: 2px;
+    font-size: clamp(0.78rem, 0.95vw, 0.9rem);
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    box-shadow: inset 0 0 0 2px rgba(241, 184, 45, 0.55);
     transition: transform 0.18s ease, color 0.18s ease;
   }
-  .drum:hover,
-  .drum:focus-visible {
-    color: #9e4a36;
+  /* bolt where the blade meets the pole */
+  .blade::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 50%;
+    background: #8f8676;
+  }
+  .blade:hover,
+  .blade:focus-visible {
+    color: #f1b82d;
     transform: translateX(4px);
     outline: none;
   }
-  .drum:focus-visible {
-    box-shadow: 0 0 0 3px #f1b82d;
+  .blade:focus-visible {
+    box-shadow: inset 0 0 0 3px #f1b82d;
   }
-  .drum.active {
-    color: #f1b82d;
-    border-color: #c9961a;
-    background:
-      linear-gradient(180deg, #f1b82d 0 3px, transparent 3px calc(100% - 3px), #f1b82d calc(100% - 3px)),
-      linear-gradient(90deg, #121110, #2c2823 48%, #121110);
+  .blade.active {
+    background: linear-gradient(180deg, #f6c544, #e0a91f);
+    color: #121110;
+    box-shadow: inset 0 0 0 2px rgba(18, 17, 16, 0.6);
   }
-  .drum-base {
-    width: 126%;
-    height: 18px;
-    margin-top: 2px;
-    background:
-      linear-gradient(180deg, #ede4d1 0 5px, #b5a78d 5px 8px, #dfd3bc 8px 13px, #bfb197 13px);
-    border: 1px solid #968870;
-    border-radius: 2px;
-  }
-
-  /* ---- narrow-screen dropdown (hidden on desktop, mirrors Home's KnobNav) ---- */
-  .drum-dd {
-    display: none;
-    position: relative;
-  }
-  .drum-dd summary {
-    list-style: none;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 108px;
-    user-select: none;
-  }
-  .drum-dd summary::-webkit-details-marker {
-    display: none;
-  }
-  .drum-dd summary::marker {
-    content: '';
-  }
-  .drum-dd-cap {
-    width: 120%;
-    height: auto;
-    display: block;
-    margin-bottom: -1px;
-  }
-  .drum-dd-drum {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-    padding: 0.46rem 0.55rem;
-    font-family: var(--font-display);
-    font-size: 0.96rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: #2f281e;
-    border-top: 1px solid rgba(255, 252, 244, 0.7);
-    border-bottom: 3px solid #968870;
-    border-left: 1px solid #968870;
-    border-right: 1px solid #968870;
-    border-radius: 2px 2px 4px 4px;
-    background:
-      repeating-linear-gradient(90deg, rgba(85, 74, 56, 0.1) 0 1.5px, rgba(255, 252, 244, 0.24) 1.5px 4px, transparent 4px 12px),
-      linear-gradient(90deg, #cbbda4, #fbf6ea 28%, #ebe1cd 68%, #b0a288);
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  }
-  .drum-dd-caret {
-    font-size: 0.78rem;
-    line-height: 1;
-    transition: transform 0.22s ease;
-  }
-  .drum-dd[open] .drum-dd-drum {
-    color: #f1b82d;
-    border-color: #c9961a;
-    background:
-      linear-gradient(180deg, #f1b82d 0 2.5px, transparent 2.5px calc(100% - 2.5px), #f1b82d calc(100% - 2.5px)),
-      linear-gradient(90deg, #121110, #2c2823 48%, #121110);
-  }
-  .drum-dd[open] .drum-dd-caret {
-    transform: rotate(180deg);
-  }
-  .drum-dd summary:focus-visible {
-    outline: 2px solid #f1b82d;
-    outline-offset: 3px;
-    border-radius: 4px;
-  }
-  .drum-dd-list {
+  .post-base {
     position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 40;
-    min-width: 176px;
-    margin: 0;
-    padding: 6px;
-    list-style: none;
-    background: #faf6ec;
-    border: 1px solid #968870;
-    border-top: 3px solid #9e4a36;
-    border-radius: 10px;
-    box-shadow: 0 14px 28px rgba(28, 24, 18, 0.36);
-  }
-  .drum-dd-list li {
-    margin: 0;
-  }
-  .drum-dd-list a {
-    display: block;
-    padding: 9px 12px;
-    border-radius: 6px;
-    text-decoration: none;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    color: #2b251d;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .drum-dd-list a:hover {
-    background: rgba(158, 74, 54, 0.1);
-    color: #9e4a36;
-  }
-  .drum-dd-list a[aria-current='page'] {
-    color: #f1b82d;
-    background: linear-gradient(90deg, #181614, #2c2823 50%, #181614);
+    left: 18px;
+    bottom: 0;
+    width: 24px;
+    height: 18px;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, #0f0e0d, #3a3631 45%, #141210);
   }
 
   @media (max-width: 920px) and (min-width: 761px) {
@@ -1143,15 +1190,30 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
   }
 
   @media (max-width: 760px) {
-    .drum-desktop {
-      display: none;
+    .post-nav {
+      left: 10px;
+      width: 118px;
     }
-    .drum-dd {
-      display: block;
+    .post-nav::before {
+      left: 19px;
+      top: 58px;
+      width: 8px;
     }
-    .drum-nav {
-      top: 12px;
-      left: 14px;
+    .lantern {
+      width: 46px;
+    }
+    .blades {
+      padding-left: 17px;
+      gap: 4px;
+    }
+    .blade {
+      width: 100px;
+      padding: 0.26rem 1rem 0.26rem 0.95rem;
+      font-size: 0.72rem;
+    }
+    .post-base {
+      left: 13px;
+      width: 20px;
     }
   }
 

@@ -32,6 +32,7 @@ function fromGenerated(w: GeneratedWork): PublicationItem {
     type: (w.type as PublicationItem['type']) || 'Article',
     firstAuthor: w.firstAuthor,
     summary: '',
+    abstract: (w as { abstract?: string }).abstract || '',
     metricsTag: '',
     doi: w.doi,
     url: w.url,
@@ -55,6 +56,7 @@ export function getPublications(): PublicationItem[] {
       doi: curated.doi || auto.doi,
       url: auto.url || curated.url,
       year: curated.year || auto.year,
+      abstract: auto.abstract || curated.abstract || '',
     };
   });
 

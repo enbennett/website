@@ -1,181 +1,164 @@
 ---
+/**
+ * Feature matching, replayed from the original CS 8690 HW2 code. The notebook's own functions
+ * (color Harris–Stephens, 200 peak-local-max points, 9×9 color-patch descriptors, L2 distance
+ * matrix, three matching rules, 25 px homography check) were run offline on the Oxford bikes and
+ * leuven sets; matches.json holds their outputs, so every number here is what that code produced.
+ */
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <div class="demo" data-demo="match" data-base={base}>
   <div class="demo-tabs" role="group" aria-label="Image set">
-    <button type="button" class="on" data-set="wall">Wall · viewpoint</button>
-    <button type="button" data-set="bikes">Bikes · blur</button>
+    <button type="button" class="on" data-set="bikes">Bikes · blur</button>
     <button type="button" data-set="leuven">Leuven · lighting</button>
   </div>
   <canvas data-c="pair" class="pair"></canvas>
-  <p class="legend"><i class="sw ok"></i>correct match (within 8 px of the true homography) <i class="sw bad"></i>wrong match</p>
+  <p class="legend"><i class="sw ok"></i>true match (lands within 25 px of the homography) <i class="sw bad"></i>false match</p>
+  <div class="demo-tabs" role="group" aria-label="Descriptor">
+    <button type="button" class="on" data-desc="raw">Raw 9×9 color patch</button>
+    <button type="button" data-desc="norm">Mean/std-normalized patch</button>
+  </div>
   <div class="demo-tabs" role="group" aria-label="Matching rule">
     <button type="button" data-rule="thresh">Distance threshold</button>
     <button type="button" data-rule="nn">Nearest neighbor</button>
-    <button type="button" class="on" data-rule="ratio">Ratio test</button>
+    <button type="button" class="on" data-rule="ratio">Distance ratio</button>
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>How hard: image 1 vs image <output data-o="k">2</output></span>
-      <input type="range" min="2" max="4" step="1" value="2" data-in="k" />
+      <span>Image 1 vs image <output data-o="k">2</output></span>
+      <input type="range" min="2" max="6" step="1" value="2" data-in="k" />
     </label>
     <label class="ctl">
-      <span data-o="tlabel">Ratio threshold</span>
+      <span data-o="tlabel">Threshold</span>
       <input type="range" min="0" max="100" step="1" value="50" data-in="t" />
     </label>
     <div class="stats">
-      <div><b data-o="m">–</b><span>matches kept</span></div>
-      <div><b data-o="c">–</b><span>correct</span></div>
-      <div><b data-o="p">–</b><span>precision</span></div>
+      <div><b data-o="m">–</b><span>matches</span></div>
+      <div><b data-o="tpr">–</b><span>TPR</span></div>
+      <div><b data-o="fpr">–</b><span>FPR</span></div>
     </div>
   </div>
+  <p class="note" data-o="note"></p>
 </div>
 
 <script>
-  import { loadRGB, toGray, blur, gradients, whenVisible, debounce, type Gray, type RGB } from '../../scripts/imgkit';
+  import { whenVisible } from '../../scripts/imgkit';
 
-  type Feat = { x: number; y: number; d: Float32Array };
+  type Pair = { th: number[]; report: Record<string, number[]>; nn: number[][]; thresh: number[][] };
+  type SetData = { size: number[]; scale: number; points: number[][][]; H: Record<string, number[][]>; pairs: Record<string, Pair> };
 
-  function corners(g: Gray, n = 200): [number, number][] {
-    const { ix, iy } = gradients(blur(g, 1));
-    const { w, h } = g;
-    const xx = blur({ w, h, d: ix.d.map((v) => v * v) }, 1.5).d;
-    const yy = blur({ w, h, d: iy.d.map((v) => v * v) }, 1.5).d;
-    const xy = blur({ w, h, d: ix.d.map((v, i) => v * iy.d[i]) }, 1.5).d;
-    const R = xx.map((a, i) => a * yy[i] - xy[i] * xy[i] - 0.05 * (a + yy[i]) ** 2);
-    const c: [number, number, number][] = [];
-    const m = 12;
-    for (let y = m; y < h - m; y++)
-      for (let x = m; x < w - m; x++) {
-        const v = R[y * w + x];
-        if (v <= 0) continue;
-        let ok = true;
-        for (let j = -3; j <= 3 && ok; j++) for (let i = -3; i <= 3; i++) if ((i || j) && R[(y + j) * w + x + i] >= v) { ok = false; break; }
-        if (ok) c.push([v, x, y]);
-      }
-    return c.sort((a, b) => b[0] - a[0]).slice(0, n).map(([, x, y]) => [x, y]);
-  }
-
-  // 11×11 normalized patch descriptor (zero mean, unit length) from a lightly blurred image
-  function describe(g: Gray, pts: [number, number][]): Feat[] {
-    const b = blur(g, 1.2);
-    return pts.map(([x, y]) => {
-      const d = new Float32Array(121);
-      let k = 0, mean = 0;
-      for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) mean += d[k++] = b.d[(y + j) * g.w + x + i];
-      mean /= 121;
-      let nrm = 0;
-      for (let i = 0; i < 121; i++) nrm += (d[i] -= mean) ** 2;
-      nrm = Math.sqrt(nrm) || 1;
-      for (let i = 0; i < 121; i++) d[i] /= nrm;
-      return { x, y, d };
+  const loadImg = (src: string) =>
+    new Promise<HTMLImageElement>((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = src;
     });
-  }
 
   document.querySelectorAll<HTMLElement>('[data-demo="match"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const base = root.dataset.base;
-      const Hs = await (await fetch(`${base}/darkroom/match/homographies.json`)).json();
+      const data: Record<string, SetData> = await (await fetch(`${base}/darkroom/match/matches.json`)).json();
       const kIn = q<HTMLInputElement>('[data-in="k"]');
       const tIn = q<HTMLInputElement>('[data-in="t"]');
-      let set = 'wall', rule = 'ratio';
-      let A: RGB, B: RGB, fa: Feat[], fb: Feat[], D: Float32Array;
+      let set = 'bikes', desc = 'raw', rule = 'ratio';
+      const imgs = new Map<string, HTMLImageElement>();
+      const img = async (name: string) => {
+        if (!imgs.has(name)) imgs.set(name, await loadImg(`${base}/darkroom/match/${name}.jpg`));
+        return imgs.get(name)!;
+      };
+      const RULES: Record<string, string> = { thresh: 'Distance threshold', nn: 'Nearest-neighbor threshold', ratio: 'Distance ratio' };
 
-      const prepare = async () => {
+      // slider position → threshold; the original setting sits in the middle of the range
+      const thrOf = (orig: number) => {
+        const t = Number(tIn.value) / 50; // 0..2, 1 = original
+        return rule === 'ratio' ? Math.min(0.99, Math.max(0.3, orig * (0.55 + 0.45 * t))) : orig * (0.25 + 0.75 * t);
+      };
+      const fmt = (v: number) => (v >= 1000 ? Math.round(v).toLocaleString() : v < 10 ? v.toFixed(2) : v.toFixed(0));
+
+      const draw = async () => {
         const k = Number(kIn.value);
         q('[data-o="k"]').textContent = String(k);
-        [A, B] = await Promise.all([loadRGB(`${base}/darkroom/match/${set}1.jpg`, 440), loadRGB(`${base}/darkroom/match/${set}${k}.jpg`, 440)]);
-        const ga = toGray(A), gb = toGray(B);
-        fa = describe(ga, corners(ga));
-        fb = describe(gb, corners(gb));
-        D = new Float32Array(fa.length * fb.length);
-        for (let i = 0; i < fa.length; i++)
-          for (let j = 0; j < fb.length; j++) {
-            let s = 0;
-            for (let t = 0; t < 121; t++) s += (fa[i].d[t] - fb[j].d[t]) ** 2;
-            D[i * fb.length + j] = s; // SSD between unit vectors, 0..4
-          }
-        match();
-      };
+        const S = data[set];
+        const P = S.pairs[`${k}-${desc}`];
+        const orig = P.th[{ thresh: 0, nn: 1, ratio: 2 }[rule]!];
+        const thr = thrOf(orig);
+        q('[data-o="tlabel"]').textContent = `${RULES[rule]} < ${fmt(thr)} (original setting ${fmt(orig)})`;
+        // the same three rules as the notebook's Distance2Matches_* functions
+        let matches: [number, number][] = [];
+        if (rule === 'thresh') matches = P.thresh.filter((m) => m[2] < thr).map((m) => [m[0], m[1]]);
+        else if (rule === 'nn') P.nn.forEach(([j, d1], i) => d1 < thr && matches.push([i, j]));
+        else P.nn.forEach(([j, d1, d2], i) => d1 / d2 < thr && matches.push([i, j]));
+        // the notebook's error(): warp image-1 point by H, true if |dx| and |dy| are both < 25 px
+        const [x1, y1] = S.points[0], [x2, y2] = S.points[k - 1], H = S.H[String(k)];
+        const scored = matches.map(([i, j]) => {
+          const w = H[2][0] * x1[i] + H[2][1] * y1[i] + H[2][2];
+          const px = (H[0][0] * x1[i] + H[0][1] * y1[i] + H[0][2]) / w;
+          const py = (H[1][0] * x1[i] + H[1][1] * y1[i] + H[1][2]) / w;
+          return { i, j, ok: Math.abs(px - x2[j]) < 25 && Math.abs(py - y2[j]) < 25 };
+        });
+        const tp = scored.filter((s) => s.ok).length, fp = scored.length - tp;
+        const N = x1.length - scored.length;
+        q('[data-o="m"]').textContent = String(scored.length);
+        q('[data-o="tpr"]').textContent = scored.length ? (tp / scored.length).toFixed(2) : '–';
+        q('[data-o="fpr"]').textContent = N ? (fp / N).toFixed(2) : '–';
+        const rep = P.report[rule];
+        q('[data-o="note"]').textContent =
+          Number(tIn.value) === 50
+            ? `Original setting: ${rep[0]} matches, TPR ${rep[1].toFixed(2)}, FPR ${rep[2].toFixed(2)}, straight from the course code.`
+            : 'Return the threshold slider to the middle for the original setting.';
 
-      const match = () => {
-        const t = Number(tIn.value) / 100;
-        const H = Hs[set][kIn.value];
-        q('[data-o="tlabel"]').textContent =
-          rule === 'ratio' ? `Ratio threshold d₁/d₂ < ${(0.4 + t * 0.6).toFixed(2)}` : `SSD threshold < ${(0.2 + t * 1.6).toFixed(2)}`;
-        const pairs: [Feat, Feat, boolean][] = [];
-        const nb = fb.length;
-        for (let i = 0; i < fa.length; i++) {
-          let b1 = -1, d1 = Infinity, d2 = Infinity;
-          for (let j = 0; j < nb; j++) {
-            const d = D[i * nb + j];
-            if (d < d1) { d2 = d1; d1 = d; b1 = j; } else if (d < d2) d2 = d;
-          }
-          const thr = 0.2 + t * 1.6;
-          if (rule === 'thresh') {
-            for (let j = 0; j < nb; j++) if (D[i * nb + j] < thr) pairs.push([fa[i], fb[j], false]);
-            continue;
-          }
-          if (rule === 'nn' && d1 >= thr) continue;
-          if (rule === 'ratio' && d1 / d2 >= 0.4 + t * 0.6) continue;
-          pairs.push([fa[i], fb[b1], false]);
-        }
-        let correct = 0;
-        for (const p of pairs) {
-          const [a, b] = p;
-          const w = H[2][0] * a.x + H[2][1] * a.y + H[2][2];
-          const px = (H[0][0] * a.x + H[0][1] * a.y + H[0][2]) / w;
-          const py = (H[1][0] * a.x + H[1][1] * a.y + H[1][2]) / w;
-          p[2] = Math.hypot(px - b.x, py - b.y) < 8;
-          if (p[2]) correct++;
-        }
+        const [A, B] = await Promise.all([img(`${set}1`), img(`${set}${k}`)]);
         const c = q<HTMLCanvasElement>('[data-c="pair"]');
-        const gap = 12;
-        c.width = A.w + gap + B.w;
-        c.height = Math.max(A.h, B.h);
+        const gap = 12, sc = S.scale;
+        c.width = A.width + gap + B.width;
+        c.height = Math.max(A.height, B.height);
         const ctx = c.getContext('2d')!;
         ctx.fillStyle = '#0c0c0c';
         ctx.fillRect(0, 0, c.width, c.height);
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(A.d), A.w, A.h), 0, 0);
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(B.d), B.w, B.h), A.w + gap, 0);
+        ctx.drawImage(A, 0, 0);
+        ctx.drawImage(B, A.width + gap, 0);
         ctx.fillStyle = 'rgba(0,0,0,0.25)';
         ctx.fillRect(0, 0, c.width, c.height);
+        // all 200 detected corners in each image
+        ctx.fillStyle = 'rgba(255, 220, 120, 0.7)';
+        x1.forEach((x, i) => ctx.fillRect(x * sc - 1, y1[i] * sc - 1, 2, 2));
+        x2.forEach((x, i) => ctx.fillRect(x * sc + A.width + gap - 1, y2[i] * sc - 1, 2, 2));
         ctx.lineWidth = 1.2;
-        for (const [a, b, ok] of pairs.slice(0, 400)) {
-          ctx.strokeStyle = ok ? 'rgba(64, 240, 160, 0.85)' : 'rgba(255, 80, 70, 0.7)';
+        for (const s of scored) {
+          ctx.strokeStyle = s.ok ? 'rgba(64, 240, 160, 0.85)' : 'rgba(255, 80, 70, 0.75)';
           ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x + A.w + gap, b.y);
+          ctx.moveTo(x1[s.i] * sc, y1[s.i] * sc);
+          ctx.lineTo(x2[s.j] * sc + A.width + gap, y2[s.j] * sc);
           ctx.stroke();
-          ctx.fillStyle = ctx.strokeStyle;
-          ctx.fillRect(a.x - 1.5, a.y - 1.5, 3, 3);
-          ctx.fillRect(b.x + A.w + gap - 1.5, b.y - 1.5, 3, 3);
         }
-        q('[data-o="m"]').textContent = String(pairs.length);
-        q('[data-o="c"]').textContent = String(correct);
-        q('[data-o="p"]').textContent = pairs.length ? `${Math.round((correct / pairs.length) * 100)}%` : '–';
       };
 
-      root.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) =>
-        b.addEventListener('click', () => {
-          set = b.dataset.set!;
-          root.querySelectorAll('[data-set]').forEach((x) => x.classList.toggle('on', x === b));
-          prepare();
-        }),
-      );
-      root.querySelectorAll<HTMLButtonElement>('[data-rule]').forEach((b) =>
-        b.addEventListener('click', () => {
-          rule = b.dataset.rule!;
-          root.querySelectorAll('[data-rule]').forEach((x) => x.classList.toggle('on', x === b));
-          tIn.value = rule === 'ratio' ? '50' : '30';
-          match();
-        }),
-      );
-      kIn.addEventListener('input', debounce(prepare, 120));
-      tIn.addEventListener('input', match);
-      await prepare();
+      const tabs = (attr: string, set_: (v: string) => void) =>
+        root.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`).forEach((b) =>
+          b.addEventListener('click', () => {
+            set_(b.getAttribute(`data-${attr}`)!);
+            root.querySelectorAll(`[data-${attr}]`).forEach((x) => x.classList.toggle('on', x === b));
+            tIn.value = '50';
+            draw();
+          }),
+        );
+      tabs('set', (v) => (set = v));
+      tabs('desc', (v) => (desc = v));
+      tabs('rule', (v) => (rule = v));
+      kIn.addEventListener('input', draw);
+      tIn.addEventListener('input', draw);
+      await draw();
     });
   });
 </script>
+
+<style>
+  .note {
+    margin: 0;
+    font-size: 0.82rem;
+    opacity: 0.8;
+  }
+</style>

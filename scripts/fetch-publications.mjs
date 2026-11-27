@@ -77,6 +77,24 @@ async function advisorCoauthoredDois() {
   return dois;
 }
 
+// OpenAlex stores abstracts as { word: [positions] }; put the words back in order.
+function abstractOf(w) {
+  const inv = w.abstract_inverted_index;
+  if (!inv) return '';
+  const words = [];
+  for (const [word, positions] of Object.entries(inv)) for (const i of positions) words[i] = word;
+  return words
+    .filter(Boolean)
+    .join(' ')
+    .replace(/^abstract[:.]?\s+/i, '')
+    // arXiv abstracts keep a little LaTeX
+    .replace(/\$\\approx\$\s*/g, '≈')
+    .replace(/\$\\sim\$\s*/g, '~')
+    .replace(/---?/g, '–')
+    .replace(/\$([^$]*)\$/g, '$1')
+    .trim();
+}
+
 function toRecord(w, sources) {
   const src = w.primary_location?.source;
   const authors = (w.authorships || []).map((a) => a.author?.display_name || a.raw_author_name || '');
@@ -94,6 +112,7 @@ function toRecord(w, sources) {
     firstAuthor: isMe(authors[0]),
     url: w.doi || w.primary_location?.landing_page_url || '',
     citedBy: w.cited_by_count ?? 0,
+    abstract: abstractOf(w),
     sources,
   };
 }
@@ -133,7 +152,9 @@ async function main() {
   for (const [doi, srcs] of sourcesByDoi) {
     try {
       const w = await getJson(`https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`);
-      works.push(toRecord(w, [...srcs]));
+      const rec = toRecord(w, [...srcs]);
+      if (!rec.abstract && prevByDoi.get(doi)?.abstract) rec.abstract = prevByDoi.get(doi).abstract;
+      works.push(rec);
     } catch (e) {
       const cached = prevByDoi.get(doi);
       if (cached) works.push({ ...cached, sources: [...srcs] });

@@ -18,7 +18,7 @@ const talks = [
     venue: 'Oral Presentation · International Joint Conference on Neural Networks (IJCNN)',
   },
   {
-    year: '2025–2026',
+    year: '2025',
     title: 'Quantum Graph Neural Networks for Aerial Navigation',
     venue: 'Expo Oral Presentation at SC25 (St. Louis) · MU Quantum Day · MU Engineering Research Day',
   },
@@ -105,7 +105,12 @@ function formatAuthors(authors: string, highlight: string) {
                   <p class="venue">
                     {pub.venue && <em>{pub.venue}</em>} ({pub.year})
                   </p>
-                  {pub.summary && <p class="summary">{pub.summary}</p>}
+                  {pub.abstract && (
+                    <details class="abstract" open>
+                      <summary>Abstract</summary>
+                      <p>{pub.abstract}</p>
+                    </details>
+                  )}
 
                   <div class="pub-links">
                     {pub.url && (
@@ -146,14 +151,15 @@ function formatAuthors(authors: string, highlight: string) {
             and agricultural AI venues, plus mentoring undergraduate researchers in benchmarking and paper writing:
           </p>
           <ul class="venue-list">
-            <li>NeurIPS 2026</li>
-            <li>International Joint Conference on Neural Networks (IJCNN), 3 papers</li>
+            <li>Conference on Neural Information Processing Systems (NeurIPS)</li>
+            <li>International Joint Conference on Neural Networks (IJCNN) <span class="times">×3</span></li>
             <li>IEEE Transactions on Aerospace and Electronic Systems (TAES)</li>
             <li>IEEE International Conference on Bioinformatics and Biomedicine (BIBM)</li>
-            <li>Geospatial Information Science (multiple revision rounds)</li>
-            <li>Computers and Electronics in Agriculture (with revision round)</li>
+            <li>Geospatial Information Science</li>
+            <li>Computers and Electronics in Agriculture</li>
             <li>ACM Computing Surveys</li>
-            <li>VISAPP 2027 · The Computer Journal</li>
+            <li>International Conference on Computer Vision Theory and Applications (VISAPP)</li>
+            <li>The Computer Journal</li>
           </ul>
         </div>
       </section>
@@ -287,10 +293,27 @@ function formatAuthors(authors: string, highlight: string) {
     font-size: 0.9rem;
     color: #7a2f1e;
   }
-  .summary {
+  .abstract {
     margin: 0 0 0.65rem;
-    font-size: 0.9rem;
-    color: #3f3b35;
+  }
+  .abstract summary {
+    cursor: pointer;
+    width: fit-content;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: #9e4a36;
+  }
+  .abstract p {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #4a453e;
+  }
+  .times {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    color: #9e4a36;
   }
   .pub-links a {
     font-family: var(--font-mono);

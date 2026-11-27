@@ -36,6 +36,8 @@ export interface PublicationItem {
   type: 'Journal Article' | 'Conference Paper' | 'Preprint' | 'Article';
   firstAuthor: boolean;
   summary: string;
+  /** official abstract; filled from OpenAlex at build time, set here only when OpenAlex has none */
+  abstract?: string;
   metricsTag: string;
   url?: string;
   doi?: string;
@@ -86,6 +88,8 @@ export const PUBLICATIONS: PublicationItem[] = [
     firstAuthor: true,
     metricsTag: 'Oral Presentation · SPIE DCS 2025',
     doi: '10.1117/12.3056192',
+    abstract:
+      "Aerial visual localization is the process of determining the position of aerial platforms, such as Unmanned Aerial Vehicles (UAVs), by analyzing visual data captured by onboard cameras. The captured images are compared with known geospatial references, such as satellite imagery or regional maps, to identify landmarks and other distinguishable features on the ground. This comparison helps to determine the precise location of the UAV. Visual localization is especially crucial in GPS-denied environments, where traditional positioning systems are not available. In this paper, we propose a novel graph-based building neighborhood pattern search pipeline for robust aerial visual localization in environments lacking unique landmarks. We use building detection results in a preloaded reference image and a set of query images acquired during flight. Using Delaunay triangulation, we generate building neighborhood graphs, where graph nodes denote the buildings, and graph edges link neighboring buildings. The spatial relationships between buildings are then encoded as graph node or edge attributes using relative position and orientation information between neighboring buildings. Compared to direct image matching, the proposed graph-based representation and search enhances robustness against variations in imaging conditions, degraded environmental conditions, weather, and season-based dynamic changes in the scene; decouples image analysis from pattern matching processes, allowing the proposed system to exploit advances in deep learning-based building detection and segmentation; and enables exploitation of multimodal data such as UAV images, satellite images, map, etc. We introduce two novel methods, Bag-of-Graph-Attributes (BoGA) and Sparse Graph Integral Histograms (S-GIH), to enable computationally efficient approximate subgraph search while maintaining robustness against errors in building detection or segmentation. The preliminary results demonstrate a significant speedup in graph search; over 2,000× speedup for graphs with approximately 150K nodes and significant robustness against up to 20% segmentation error in query subgraphs.",
     summary:
       'Formulates rotation- and scale-resilient Bag-of-Graph-Attributes descriptors over pruned relative neighborhood graphs for cross-view UAV-to-satellite visual localization.',
     url: 'https://scholar.google.com/citations?user=BQ_TuuYAAAAJ&hl=en',
@@ -101,6 +105,8 @@ export const PUBLICATIONS: PublicationItem[] = [
     firstAuthor: false,
     metricsTag: 'Mentored Undergrad First-Author · Oral Talk',
     doi: '10.1117/12.3056196',
+    abstract:
+      "Accurate localization is essential for the safe and autonomous operation of Unmanned Aerial Vehicles (UAVs). Visual localization provides a robust alternative to GPS signals by matching images captured by onboard cameras with a pre-existing database of geo-referenced imagery. This technique relies on identifying and aligning visual features across varying viewpoints and scales, which makes it particularly effective in GPS-denied environments. In this paper, we introduce a novel graph-based framework for UAV visual localization that uses Weisfeiler-Lehman (WL) graph embeddings. Our approach transforms image data into graph-level representations, improving robustness to image variations and ensuring compatibility across different data sources such as UAV imagery, satellite images, or maps. Using a preloaded reference image, we apply building segmentation and represent the detected buildings as graph nodes connected by edges via Delaunay triangulation. Spatial relationships between neighboring buildings are encoded and used as graph node attributes. WL graph embeddings convert complex graph structures into compact, fixed-size vectors, enabling fast and scalable comparisons without the high computational cost of graph isomorphism checks. This allows for efficient approximate matching, which is more practical than exact graph searches in real-world conditions where segmentation errors and environmental changes are common. Preliminary experiments show promising localization accuracy across diverse datasets and scenarios. To further enhance performance, we also introduce a novel subgraph extraction technique inspired by bucket sort that accelerates embedding generation within a sliding-window search space. By assigning graph nodes to search windows in a single pass, this method minimizes redundant computations and significantly improves efficiency, leading to highly scalable and well-suited pipeline for real-time UAV applications.",
     summary:
       'Evaluates Weisfeiler–Lehman subtree kernel embeddings for topological aerial scene matching; mentored the undergraduate first author through experimental benchmarking and presented the talk at SPIE DCS.',
     url: 'https://scholar.google.com/citations?user=BQ_TuuYAAAAJ&hl=en',
@@ -158,13 +164,12 @@ export const PROJECTS: ProjectCard[] = [
     category: 'graph-ml',
     contributionBadge: 'First Author · JARS 2026, SPIE 2025, IJCNN 2026',
     contributionDetail:
-      'First author and lead developer across all three papers. I designed the building-neighborhood graph pipeline, the Bag-of-Graph-Attributes descriptors and the Sparse Graph Integral Histogram search; ran the four-dataset evaluation, GNN baseline and segmentation-error study for the journal extension; and built the hybrid quantum-classical GNN for IJCNN. Sponsor code (U.S. Army ERDC) is not public, so the published methods and figures are shown here.',
+      'First author and lead developer across three papers. I designed the building-neighborhood graph pipeline, the Bag-of-Graph-Attributes descriptors and the Sparse Graph Integral Histogram search; ran the four-dataset evaluation, GNN baseline and segmentation-error study for the journal extension; and built the hybrid quantum-classical GNN for IJCNN. Sponsor code (U.S. Army ERDC) is not public, so the published methods and figures are shown here.',
     tech: ['Python', 'NumPy / SciPy', 'NetworkX', 'PyTorch Geometric', 'SegFormer', 'Qiskit Runtime', 'PennyLane'],
-    heroImage: 'projects/localization/graph_construction.jpg',
+    heroImage: 'projects/localization/boga.png',
     secondaryImage: 'projects/localization/sgih_jars.jpg',
     secondaryCaption: 'Sparse Graph Integral Histogram: a lookup matrix and pseudo-nodes turn any rectangular region of a 150k-node reference graph into an O(1) histogram query.',
     extraImages: [
-      { src: 'projects/localization/split_segmentation.jpg', caption: 'Journal extension: topology-aware SegFormer segmentation with a separation-preserving loss, so touching buildings are not merged into one node.' },
       { src: 'projects/localization/quantum_circuits.jpg', caption: 'IJCNN 2026: global (one 8-qubit circuit per graph) vs. local (one 4-qubit circuit per node) quantum feature maps.' },
     ],
     demoTab: 'sgih',
@@ -196,8 +201,8 @@ export const PROJECTS: ProjectCard[] = [
     category: 'graph-ml',
     contributionBadge: 'Sole Author of Tracing & Segmentation Codebase',
     contributionDetail:
-      'Sole developer of the end-to-end Python/PyTorch Geometric codebase: reverse-engineered simulator-to-crop coordinate projection, source-disjoint split verification, directed anisotropic graph construction, TransformerConv tracer, exact LAPJVsp minimum path-cover decoder, U-Net + self-attention layer segmenter, and Nautilus GPU orchestration.',
-    tech: ['Python', 'PyTorch Geometric', 'TransformerConv', 'Synthetic Rendering', 'U-Net + Attention', 'SciPy LAPJVsp', 'Weights & Biases'],
+      'Sole developer of the end-to-end Python/PyTorch Geometric codebase: reverse-engineered simulator-to-crop coordinate projection, source-disjoint split verification, directed anisotropic graph construction, TransformerConv tracer, exact minimum path-cover decoder, U-Net + self-attention layer segmenter, and Nautilus GPU orchestration.',
+    tech: ['Python', 'PyTorch Geometric', 'TransformerConv', 'Synthetic Rendering', 'U-Net + Attention', 'Weights & Biases'],
     heroImage: 'projects/cnt/decoded_paths.png',
     secondaryImage: 'projects/cnt/candidates.png',
     secondaryCaption: 'Directed anisotropic candidate cone (left) and dense multi-strand candidate graph (right).',

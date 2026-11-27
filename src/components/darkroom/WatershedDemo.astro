@@ -67,7 +67,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const rIn = q<HTMLInputElement>('[data-in="r"]');
       const dIn = q<HTMLInputElement>('[data-in="d"]');
       const base = root.dataset.base;
-      const [maskImg, photo]: [RGB, RGB] = await Promise.all([loadRGB(`${base}/darkroom/glomus_mask.jpg`, 420), loadRGB(`${base}/darkroom/glomus_crop.jpg`, 420)]);
+      const [maskImg, photo]: [RGB, RGB] = await Promise.all([loadRGB(`${base}/darkroom/glomus_mask.jpg`, 324), loadRGB(`${base}/darkroom/glomus_crop.jpg`, 324)]);
       const { w, h } = maskImg;
       const raw = new Uint8Array(w * h);
       toGray(maskImg).d.forEach((v, i) => (raw[i] = v > 128 ? 1 : 0));

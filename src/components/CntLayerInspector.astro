@@ -61,13 +61,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p data-role="explain-copy">
         Toggle individual simulated depth layers (<strong>L0 background → L4 foreground</strong>) on composite
         <code>1_L5</code> (30 CNTs/layer, 13.8% occlusion). In the single-channel SEM render, foreground tubes
-        occlude deeper strands (`Spearman ρ = 1.0` depth-intensity ordering) and crossings create hundreds of
+        occlude deeper strands (Spearman ρ = 1.0 depth-intensity ordering) and crossings create hundreds of
         plausible continuations.
       </p>
       <ul class="cnt-facts">
         <li><strong>Projection QA:</strong> 99.84% exact-pixel hit rate reconstructed from finite-element simulator coordinates.</li>
         <li><strong>Graph + Model:</strong> Directed anisotropic neighborhood cone → bidirectional <code>TransformerConv</code> + learned top-<em>k</em> edge scorer.</li>
-        <li><strong>Exact Decoder:</strong> Minimum path cover solved via sparse linear assignment (<code>LAPJVsp</code>) prevents branching &amp; enforces 1-to-1 strand continuity.</li>
+        <li><strong>Exact Decoder:</strong> Minimum path cover solved via sparse linear assignment prevents branching &amp; enforces 1-to-1 strand continuity.</li>
+        <li><strong>Decoded view:</strong> one validation composite from the oracle-layer baseline. The model is given each point’s true layer and the points are resampled along known tubes, so these traces are an upper bound for real SEM images.</li>
       </ul>
     </div>
   </div>

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-27T02:30:47.202Z",
+  "updated": "2026-11-27T21:46:53.636Z",
   "works": [
     {
       "doi": "10.1117/1.jrs.20.041604",
@@ -20,6 +20,7 @@
       "firstAuthor": true,
       "url": "https://doi.org/10.1117/1.jrs.20.041604",
       "citedBy": 0,
+      "abstract": "Visual localization for unmanned aerial vehicles in satellite-denied environments traditionally relies on matching onboard camera imagery to geospatial reference maps. However, direct image-based matching is highly susceptible to seasonal, environmental, and temporal variations. To overcome these limitations, we propose a modality-agnostic, graph-based visual localization pipeline that abstracts building neighborhoods into robust structural representations. By extracting building footprints and applying Delaunay triangulation, we construct spatial graphs where nodes represent buildings and edges encode their relative positions. To facilitate rapid and scalable matching within this framework, we introduce two methods: the bag-of-graph-attributes for generating efficient subgraph descriptors and the sparse graph integral histogram data structure for highly accelerated approximate subgraph search. Furthermore, this extended work investigates the pipeline’s structural breaking points by comparing synthetic graph perturbations against real-world artifacts from various segmentation models, alongside a graph neural network baseline. Because under-segmentation critically degrades matching performance by effectively deleting structural nodes, we integrate a topology-aware segmentation model utilizing a separation-preserving loss for instance topology to explicitly prevent instance merging. Comprehensive evaluations across four diverse datasets demonstrate that our end-to-end approach achieves over a 2000× speedup for reference graphs exceeding 150,000 nodes, maintains high retrieval accuracy under severe structural noise, and maximizes localization reliability in the presence of real-world detection errors.",
       "sources": [
         "orcid",
         "openalex-advisor"
@@ -46,6 +47,7 @@
       "firstAuthor": false,
       "url": "https://doi.org/10.48550/arxiv.2606.07766",
       "citedBy": 0,
+      "abstract": "We present a quantum–classical hybrid pipeline for polarimetric material classification that casts this as a point-matching problem. Voxel cubes, containing polarized light reflections, are used to train an encoder to produce 32-dimensional embeddings for the voxels of the cubes. At inference, the encoder head is discarded and the embeddings are encoded as probability amplitudes of quantum states. Next, a SWAP-test circuit estimates the fidelity between each of the 32D embeddings from the query cube and a dataset of anchor cubes. The aggregated fidelity serves as materials similarity scores, and the class of the anchor with highest aggregated fidelity is deemed as the class of the queried material. We evaluate our approach on a dataset of 23 materials (≈800 samples each) derived from their Mueller matrices. The point-matching approaches from the proposed quantum SWAP-test and a classical classifier using Optimal Transport are compared. Our results demonstrate the competitive classification accuracy alongside open-set discrimination potential, establishing it as a viable path toward NISQ-based material recognition.",
       "sources": [
         "orcid",
         "openalex-advisor"
@@ -66,6 +68,7 @@
       "firstAuthor": true,
       "url": "https://doi.org/10.1109/ijcnn69854.2026.11729238",
       "citedBy": 0,
+      "abstract": "Robust aerial localization in GNSS-denied environments is a critical challenge for autonomous navigation. This paper introduces a hybrid Quantum-Classical Graph Neural Network (QGNN) framework for visual localization, treating the task as an approximate subgraph matching problem robust to structural perturbations. We propose and evaluate two architectures for integrating quantum feature maps into a classical graph convolution backbone: a hardware-efficient global projection, where a single quantum circuit processes the pooled graph embedding, and a structurally expressive local projection, where quantum circuits are applied to individual node embeddings prior to aggregation. The models are trained via triplet loss on geospatial graphs constructed from the Massachusetts Buildings dataset. We demonstrate that while global methods are computationally tractable on current IBM Quantum hardware, the local quantum-classical hybrid significantly outperforms classical baselines in high-noise regimes. Specifically, the local quantum architecture improves Recall@1 by up to 20 percentage points under severe structural perturbations (e.g., node deletions and additions), suggesting that node-level quantum feature mapping provides improved regularization against topological noise.",
       "sources": [
         "openalex-advisor"
       ]
@@ -88,6 +91,7 @@
       "firstAuthor": false,
       "url": "https://doi.org/10.1117/12.3056196",
       "citedBy": 3,
+      "abstract": "",
       "sources": [
         "orcid",
         "openalex-advisor"
@@ -111,6 +115,7 @@
       "firstAuthor": true,
       "url": "https://doi.org/10.1117/12.3056192",
       "citedBy": 3,
+      "abstract": "",
       "sources": [
         "orcid",
         "openalex-advisor"

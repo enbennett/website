@@ -8,78 +8,77 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <button type="button" data-img="cancer">Metastatic breast cancer</button>
   </div>
   <div class="demo-figs two">
-    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Detected nuclei</figcaption></figure>
+    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Binary mask over the slide</figcaption></figure>
     <figure><canvas data-c="resp"></canvas><figcaption>Scale-normalized response σ²∇²G<sub>σ</sub> ∗ I (red channel)</figcaption></figure>
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Scale σ <output data-o="s">3.5</output> <small>(finds blobs of radius ≈ σ√2)</small></span>
-      <input type="range" min="1" max="7" step="0.5" value="3.5" data-in="s" />
+      <span>Scale σ <output data-o="s">3</output> <small>(pixels of the original slide)</small></span>
+      <input type="range" min="1" max="5" step="0.5" value="3" data-in="s" />
     </label>
     <label class="ctl">
-      <span>Detection threshold <output data-o="t">30%</output></span>
-      <input type="range" min="5" max="80" step="5" value="30" data-in="t" />
+      <span>Mask threshold <output data-o="t">20</output> <small data-o="tnote"></small></span>
+      <input type="range" min="5" max="60" step="1" value="20" data-in="t" />
     </label>
   </div>
 </div>
 
 <script>
+  // Mirrors the CS 7650 HW4 pipeline: red channel of the raw slide, Laplacian of Gaussian at σ,
+  // multiplied by σ², thresholded into a binary mask (20 for the glomus slide, 25 for the cancer
+  // slide). σ is given in original-slide pixels and rescaled for the smaller browser copy; the
+  // σ²-normalized response is scale invariant, so the original thresholds still apply.
   import { loadRGB, channel, blur, convolve3, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+
+  const SLIDES: Record<string, { width: number; thr: number }> = {
+    glomus: { width: 650, thr: 20 },
+    cancer: { width: 980, thr: 25 },
+  };
 
   document.querySelectorAll<HTMLElement>('[data-demo="log"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const tIn = q<HTMLInputElement>('[data-in="t"]');
-      let img: RGB;
+      let img: RGB, slide = SLIDES.glomus;
 
       const run = () => {
         const sigma = Number(sIn.value);
-        q('[data-o="s"]').textContent = sigma.toFixed(1);
-        q('[data-o="t"]').textContent = `${tIn.value}%`;
-        const red = channel(img, 0);
-        const lap = convolve3(blur(red, sigma), [0, 1, 0, 1, -4, 1, 0, 1, 0]);
+        const sd = sigma * (img.w / slide.width); // σ in the browser copy's pixels
+        q('[data-o="s"]').textContent = String(sigma);
+        q('[data-o="t"]').textContent = tIn.value;
+        q('[data-o="tnote"]').textContent = `(original setting ${slide.thr})`;
+        const lap = convolve3(blur(channel(img, 0), sd), [0, 1, 0, 1, -4, 1, 0, 1, 0]);
         const { w, h } = lap;
         let mx = 0;
         for (let i = 0; i < lap.d.length; i++) {
-          lap.d[i] *= sigma * sigma; // scale normalization
+          lap.d[i] *= sd * sd; // scale normalization
           if (lap.d[i] > mx) mx = lap.d[i];
         }
         drawHeat(q<HTMLCanvasElement>('[data-c="resp"]'), lap, [0, mx]);
-
-        // dark nuclei on a lighter background → positive peaks; keep 3×3 local maxima above threshold
-        const thr = (Number(tIn.value) / 100) * mx;
-        const r = Math.max(1, Math.round(sigma));
-        const peaks: [number, number][] = [];
-        for (let y = r; y < h - r; y++)
-          for (let x = r; x < w - r; x++) {
-            const v = lap.d[y * w + x];
-            if (v < thr) continue;
-            let isMax = true;
-            for (let j = -r; j <= r && isMax; j++)
-              for (let i = -r; i <= r; i++) if ((i || j) && lap.d[(y + j) * w + x + i] > v) { isMax = false; break; }
-            if (isMax) peaks.push([x, y]);
-          }
-
+        const thr = Number(tIn.value);
         const c = q<HTMLCanvasElement>('[data-c="det"]');
         c.width = w;
         c.height = h;
         const ctx = c.getContext('2d')!;
         const id = ctx.createImageData(w, h);
-        id.data.set(img.d);
-        ctx.putImageData(id, 0, 0);
-        ctx.strokeStyle = '#2ff0a0';
-        ctx.lineWidth = 1.4;
-        for (const [x, y] of peaks) {
-          ctx.beginPath();
-          ctx.arc(x, y, sigma * Math.SQRT2, 0, Math.PI * 2);
-          ctx.stroke();
+        let on = 0;
+        for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+          const m = lap.d[i] > thr;
+          if (m) on++;
+          id.data[p] = m ? 47 : img.d[p] * 0.55;
+          id.data[p + 1] = m ? 240 : img.d[p + 1] * 0.55;
+          id.data[p + 2] = m ? 160 : img.d[p + 2] * 0.55;
+          id.data[p + 3] = 255;
         }
-        q('[data-o="cap"]').textContent = `${peaks.length} nuclei detected at σ = ${sigma.toFixed(1)}`;
+        ctx.putImageData(id, 0, 0);
+        q('[data-o="cap"]').textContent = `Mask σ²∇²G ∗ I > ${thr}: ${((on / (w * h)) * 100).toFixed(1)}% of the slide at σ = ${sigma}`;
       };
 
       const load = async (name: string) => {
-        img = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 400);
+        slide = SLIDES[name];
+        tIn.value = String(slide.thr);
+        img = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 420);
         run();
       };
       root.querySelectorAll<HTMLButtonElement>('[data-img]').forEach((b) =>

@@ -16,8 +16,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Salt-and-pepper density <output data-o="p">40%</output></span>
-      <input type="range" min="0" max="80" step="5" value="40" data-in="p" />
+      <span>Salt-and-pepper density <output data-o="p">70%</output></span>
+      <input type="range" min="0" max="80" step="5" value="70" data-in="p" />
     </label>
     <label class="ctl" data-only="adaptive">
       <span>Largest window S<sub>max</sub> <output data-o="s">7</output></span>
@@ -63,6 +63,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         let s = 3;
         for (;;) {
           const r = (s - 1) / 2;
+          // as in the HW3 code: a window that would cross the image edge leaves the pixel as is
+          if (x < r || y < r || x > w - 1 - r || y > h - 1 - r) {
+            out[y * w + x] = zxy;
+            break;
+          }
           let n = 0;
           for (let j = -r; j <= r; j++)
             for (let i = -r; i <= r; i++) win[n++] = g.d[Math.min(h - 1, Math.max(0, y + j)) * w + Math.min(w - 1, Math.max(0, x + i))];
@@ -87,7 +92,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   document.querySelectorAll<HTMLElement>('[data-demo="noise"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-      const clean = toGray(await loadRGB(`${root.dataset.base}/darkroom/aerial.jpg`, 360));
+      const clean = toGray(await loadRGB(`${root.dataset.base}/darkroom/aerial_full.png`, 1200));
       const pIn = q<HTMLInputElement>('[data-in="p"]');
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const mapIn = q<HTMLInputElement>('[data-in="map"]');

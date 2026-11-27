@@ -77,7 +77,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       };
 
       const load = async (name: string) => {
-        img = toGray(await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 420));
+        img = toGray(await loadRGB(`${root.dataset.base}/darkroom/orig/${name}.png`, 2000)); // the original course image, unscaled
         hist = histogram(img);
         curve = otsuCurve(hist);
         drawGray(q<HTMLCanvasElement>('[data-c="orig"]'), img);

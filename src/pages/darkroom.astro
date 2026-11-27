@@ -19,7 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const tex = (s: string) => katex.renderToString(s, { displayMode: true, throwOnError: false });
 const repo = SITE_META.repos.visionFromScratch;
 
-// Each chapter is one of my course experiments, rebuilt to run live.
+// Each chapter is one course method; the notes keep the wording of the original reports.
 const chapters = [
   {
     no: 'I',
@@ -29,8 +29,8 @@ const chapters = [
     thumb: 'night',
     folder: 'image-processing/02-histograms-contrast-stretching',
     Demo: ContrastDemo,
-    did: 'I wrote histogram builders from scratch (any bin count, optional masks) and compared a brute-force double loop against indexing by intensity ÷ bin width, which was dramatically faster. Then I tried to rescue a very dark night photo with contrast stretching.',
-    found: 'Plain min–max stretching did almost nothing: a handful of bright lights already sat near 255, so the extremes were pinned at both ends. Ignoring the darkest and brightest 1–5% of pixels before stretching is what finally pulled detail out of the shadows.',
+    did: 'Histograms can be built from scratch for any bin count, with optional masks; indexing each pixel by intensity ÷ bin width is dramatically faster than a brute-force double loop. Contrast stretching then remaps the intensity range to fill 0–255, here on a very dark night photo.',
+    found: 'Plain min–max stretching does almost nothing on this photo: a handful of bright lights already sit near 255, so the extremes are pinned at both ends. Ignoring the darkest and brightest 1–5% of pixels before stretching is what finally pulls detail out of the shadows.',
     math: [
       String.raw`s = 255\cdot\frac{r - r_{\min}}{r_{\max} - r_{\min}}`,
       String.raw`r_{\min} = P_{p}(I),\quad r_{\max} = P_{1-p}(I)`,
@@ -44,7 +44,7 @@ const chapters = [
     thumb: 'lungs',
     folder: 'image-processing/03-otsu-thresholding',
     Demo: OtsuDemo,
-    did: 'I implemented Otsu’s method directly from the histogram, so the cost depends on the 256 intensity bins rather than the number of pixels, and used it to separate a lung cross-section, a central square, and a river from their backgrounds.',
+    did: 'Otsu’s method can be computed directly from the histogram, so the cost depends on the 256 intensity bins rather than the number of pixels. Here it separates a lung cross-section, a central square, and a river from their backgrounds.',
     found: 'Otsu works when the histogram is bimodal: the lung scan splits almost perfectly. The river photo is shadowy and low-contrast, with no clean valley between peaks, so any single global threshold struggles and it needs preprocessing first.',
     math: [
       String.raw`\sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,\big[\mu_0(t) - \mu_1(t)\big]^2`,
@@ -59,8 +59,8 @@ const chapters = [
     thumb: 'aerial',
     folder: 'image-processing/04-noise-filtering-adaptive-median',
     Demo: NoiseDemo,
-    did: 'I scored Gaussian and median filters against Gaussian and salt-and-pepper noise with mean squared error, then implemented the adaptive median filter by hand, including a count of how many pixels each window size recovered.',
-    found: 'On heavy Gaussian noise a small Gaussian (σ = 2) narrowly won, MSE 66 vs. 68 for a 7×7 median, while σ = 7 blurred away detail (MSE 281). On dense salt-and-pepper the adaptive median wins because it only grows its window where the median itself is an impulse, so edges survive. Try pushing the density to 70%.',
+    did: 'Gaussian and median filters are scored against Gaussian and salt-and-pepper noise with mean squared error, alongside an adaptive median filter that also counts how many pixels each window size recovers.',
+    found: 'On heavy Gaussian noise a small Gaussian (σ = 2) narrowly wins, MSE 66 vs. 68 for a 7×7 median, while σ = 7 blurs away detail (MSE 281). On dense salt-and-pepper the adaptive median wins because it only grows its window where the median itself is an impulse, so edges survive: on the 70% aerial test image shown here it cut MSE from 14,175 to 1,127 with Smax = 7 and to 869 with Smax = 19.',
     math: [
       String.raw`\textbf{A: } z_{\min} < z_{\text{med}} < z_{\max} \;\Rightarrow\; \text{go to } \textbf{B}`,
       String.raw`\text{otherwise } S_{xy} \leftarrow S_{xy} + 2 \;\; (S_{xy} \le S_{\max})`,
@@ -76,8 +76,8 @@ const chapters = [
     thumb: 'glomus',
     folder: 'image-processing/05-log-blobs-kmeans-segmentation',
     Demo: LogDemo,
-    did: 'I looked for cell nuclei in two histology slides with a scale-normalized Laplacian of Gaussian, run on the red channel because it gave the strongest contrast between nuclei and background, and compared it against k-means color segmentation.',
-    found: 'For the glomus tumor, σ = 3–4 isolated the nuclei best. Below that the filter only lit up nucleus edges instead of one consolidated peak; above it, small nuclei fragmented or vanished. Multiplying by σ² is what makes responses comparable across scales.',
+    did: 'A scale-normalized Laplacian of Gaussian looks for cell nuclei in two histology slides, run on the red channel because it gives the strongest contrast between nuclei and background, with k-means color segmentation as a comparison.',
+    found: 'For the glomus tumor, σ = 3–4 isolates the nuclei best. Below that the filter only lights up nucleus edges instead of one consolidated peak; above it, small nuclei fragment or vanish. Multiplying by σ² is what makes responses comparable across scales.',
     math: [
       String.raw`\nabla^2_{\text{norm}} L = \sigma^2 \left(\frac{\partial^2}{\partial x^2} + \frac{\partial^2}{\partial y^2}\right)\big(G_\sigma \ast I\big)`,
       String.raw`\text{blob of radius } r \text{ peaks at } \sigma = r/\sqrt{2}`,
@@ -91,8 +91,8 @@ const chapters = [
     thumb: 'glomus_crop',
     folder: 'image-processing/06-watershed-cell-counting',
     Demo: WatershedDemo,
-    did: 'To count touching cells I chained k-means color clustering, opening and closing, a distance transform, local-maxima markers, connected components and marker-controlled watershed, then measured the cell-area distribution.',
-    found: 'My pipeline counted 252 cells. The decisions that moved the count most were applying both opening and closing, the minimum spacing between distance-transform peaks, and labeling components both before and after watershed. The browser version uses a geodesic flood from each marker as a lightweight stand-in for watershed.',
+    did: 'Counting touching cells takes a chain of steps: k-means color clustering, opening and closing, a distance transform, local-maxima markers, connected components and marker-controlled watershed, followed by the cell-area distribution.',
+    found: 'The full pipeline counted 252 cells. The decisions that move the count most are applying both opening and closing, the minimum spacing between distance-transform peaks, and labeling components both before and after watershed. The browser version uses a geodesic flood from each marker as a lightweight stand-in for watershed.',
     math: [
       String.raw`D(p) = \min_{q \notin F}\, \lVert p - q \rVert`,
       String.raw`\text{markers} = \big\{\,p : D(p) = \max_{\lVert u-p\rVert_\infty \le d} D(u)\,\big\}`,
@@ -107,7 +107,7 @@ const chapters = [
     thumb: 'naka',
     folder: 'image-processing/07-geometric-transforms-gradients',
     Demo: TransformDemo,
-    did: 'I applied affine transforms (flips, rotation, scaling, translation, cropping) with inverse mapping, then computed x and y derivatives, gradient magnitude and orientation at two scales on a photo of a brick building.',
+    did: 'Affine transforms (flips, rotation, scaling, translation, cropping) are applied with inverse mapping, then x and y derivatives, gradient magnitude and orientation are computed at two scales on a photo of a brick building.',
     found: 'Larger derivative scales give stronger responses on prominent edges but lose fine ones: the individual bricks are outlined at scale 3 and gone at 11. Because the scene is mostly bricks, windows and corners, the orientation histogram peaks at 0°, 90°, 180° and 270°, and smooths out between those peaks at the larger scale.',
     math: [
       String.raw`\begin{bmatrix} x' \\ y' \end{bmatrix} = \begin{bmatrix} t_{11} & t_{12} \\ t_{21} & t_{22}\end{bmatrix}\begin{bmatrix} x \\ y \end{bmatrix} + \begin{bmatrix} t_x \\ t_y \end{bmatrix}`,
@@ -123,7 +123,7 @@ const chapters = [
     thumb: 'cat',
     folder: 'computer-vision/01-hybrid-images',
     Demo: HybridDemo,
-    did: 'I split each photo into a Gaussian low-pass and its high-pass residual, then built hybrid images by adding the low frequencies of one photo to the high frequencies of another, and used the same residual for unsharp-mask sharpening.',
+    did: 'Each photo splits into a Gaussian low-pass and its high-pass residual. Adding the low frequencies of one photo to the high frequencies of another makes a hybrid image, and the same residual drives unsharp-mask sharpening.',
     found: 'At small σ the high-pass image is just a faint outline over the low-pass one; as σ grows the balance tips and the close-up image takes over. Sharpening re-adds the high frequencies, making darks darker and lights lighter, which shows up as new histogram peaks at 0 and 255.',
     math: [String.raw`H = G_\sigma \ast I_1 \;+\; \big(I_2 - G_\sigma \ast I_2\big)`],
   },
@@ -135,11 +135,11 @@ const chapters = [
     thumb: 'cells',
     folder: 'computer-vision/02-color-edges-structure-tensor',
     Demo: TensorDemo,
-    did: 'I computed derivatives for each color channel of a fluorescence image and combined them into a color structure tensor, comparing it against gradients taken after converting to grayscale, at several integration scales.',
+    did: 'Derivatives are taken for each color channel of a fluorescence image and combined into a color structure tensor, then compared against gradients taken after converting to grayscale, at several integration scales.',
     found: 'Converting to grayscale first erases these edges: the dark blue nuclei, dark red filaments and black background all land on similar grays. Summing the tensor over channels keeps both structures, and a larger integration scale trades fine detail for a cleaner, more stable response.',
     math: [
-      String.raw`J_\sigma = G_\sigma \ast \sum_{c\in\{R,G,B\}} \begin{bmatrix} I_{x,c}^2 & I_{x,c} I_{y,c} \\ I_{x,c} I_{y,c} & I_{y,c}^2 \end{bmatrix}`,
-      String.raw`R = \det J_\sigma - k\,\big(\operatorname{tr} J_\sigma\big)^2`,
+      String.raw`J_\sigma = \sum_{c\in\{R,G,B\}} \begin{bmatrix} (G_\sigma \ast I_{x,c})^2 & (G_\sigma \ast I_{x,c})(G_\sigma \ast I_{y,c}) \\ (G_\sigma \ast I_{x,c})(G_\sigma \ast I_{y,c}) & (G_\sigma \ast I_{y,c})^2 \end{bmatrix}`,
+      String.raw`\operatorname{tr} J_\sigma = \sum_{c} (G_\sigma \ast I_{x,c})^2 + (G_\sigma \ast I_{y,c})^2`,
     ],
   },
   {
@@ -147,28 +147,29 @@ const chapters = [
     id: 'match',
     title: 'Feature detection & matching',
     course: 'cv',
-    thumb: 'match/wall1',
+    thumb: 'match/bikes1',
     folder: 'computer-vision/03-feature-detection-matching',
     Demo: MatchDemo,
-    did: 'I built a full feature pipeline: Harris–Stephens corners with adaptive non-maximal suppression (200 points worked best), window descriptors plus an illumination-robust variant, and three matching rules: distance threshold, nearest neighbor, and nearest-neighbor distance ratio, scored against ground-truth homographies on the Oxford sets.',
-    found: 'The ratio test won, especially as the second image moved further from the first: comparing bikes 1 and 6, its true-positive rate (0.44) was more than double the next method (0.17) at a low false-positive rate (0.03). The plain window descriptor collapsed under lighting changes on Leuven, and the illumination-robust version raised its true-positive rate from about 0.2 to 0.8.',
+    did: 'The pipeline: Harris–Stephens corners from a color structure tensor (α = 0.06), non-maximal suppression keeping the 200 strongest points, flattened 9×9 color-patch descriptors plus a mean/std-normalized variant for illumination, an L2 distance matrix, and three matching rules: distance threshold, nearest neighbor, and nearest-neighbor distance ratio, scored against ground-truth homographies on the Oxford bikes and Leuven sets. The matches shown are the original course code’s output.',
+    found: 'The ratio test wins, especially as the second image moves further from the first: comparing bikes 1 and 6, its true-positive rate (0.44) is more than double the next method (0.17) at a low false-positive rate (0.03). The plain window descriptor collapses under the lighting changes in Leuven, and the illumination-robust version raises its true-positive rate from about 0.2 to 0.8. The distance thresholds had to be tuned by hand for each image set, while 0.7 works as an easy, normalized ratio.',
     math: [
       String.raw`\text{accept } (i, j_1) \text{ if } \frac{d(f_i, f_{j_1})}{d(f_i, f_{j_2})} < \tau \; (\tau = 0.7)`,
-      String.raw`\text{correct if } \big\lVert H\,\tilde{\mathbf{x}}_i - \mathbf{x}'_{j_1} \big\rVert < \epsilon`,
+      String.raw`\text{true positive if } \big\lVert H\,\tilde{\mathbf{x}}_i - \mathbf{x}'_{j_1} \big\rVert_\infty < 25\text{ px}`,
     ],
   },
   {
     no: 'X',
     id: 'cnn',
-    title: 'From filters to CNNs',
+    title: 'Convolution kernels & feature maps',
     course: 'cv',
     thumb: 'dog',
     folder: 'computer-vision/04-cnn-image-classification',
     Demo: ConvDemo,
-    did: 'A convolutional layer is the same 3×3 filtering as the rest of this room, except the network learns the kernel weights, follows each with a nonlinearity, and pools to grow its receptive field. I trained and compared CNNs on CIFAR-10 in PyTorch.',
-    found: 'My redesigned network reached 68% mean per-class accuracy against 59% for the PyTorch tutorial baseline, with cat the hardest class. Restricting the task to four classes pushed accuracy to 71%. Edit the kernel to see what a single learned filter might respond to.',
+    did: 'Convolution slides a small kernel over the image and sums the weighted neighborhood; the blurs, derivatives and sharpening filters elsewhere in this room are all 3×3 kernels like these. A ReLU keeps only positive responses, and 2×2 max-pooling halves the map while keeping the strongest response in each block.',
+    found: 'Edit the kernel to see what a single filter responds to. A convolutional network stacks exactly these operations but learns the kernel weights; in a CIFAR-10 comparison in PyTorch, a redesigned network reached 68% mean per-class accuracy against 59% for the PyTorch tutorial baseline, with cat the hardest class.',
     math: [
-      String.raw`y_{ij} = \max\Big(0,\; b + \sum_{u,v} W_{uv}\, x_{i+u,\, j+v}\Big)`,
+      String.raw`y_{ij} = \sum_{u,v} W_{uv}\, x_{i+u,\, j+v}`,
+      String.raw`\operatorname{ReLU}(y) = \max(0,\, y)`,
       String.raw`p_{ij} = \max_{(u,v)\in 2\times2} y_{2i+u,\,2j+v}`,
     ],
   },
@@ -241,8 +242,9 @@ const chapters = [
       <aside class="card-note" aria-label="About this room">
         <span class="tack" aria-hidden="true"></span>
         <p>
-          Ten experiments from my image-processing and computer-vision coursework, rebuilt to run in your browser on the
-          images I first wrote them for. Pull a print off the line and develop it yourself.
+          Ten classic image-processing and computer-vision methods. I implemented each one from scratch for my
+          coursework; here they run live in your browser on the original course images. Pull a print off the line
+          and develop it yourself.
         </p>
         <ul class="key">
           <li><span class="tape dip" aria-hidden="true"></span>Digital Image Processing</li>
@@ -447,7 +449,7 @@ const chapters = [
                 <c.Demo />
               </div>
               <div class="ch-notes">
-                <h3>What I built</h3>
+                <h3>The method</h3>
                 <p>{c.did}</p>
                 <h3>The math</h3>
                 <div class="math">
@@ -455,7 +457,7 @@ const chapters = [
                     <Fragment set:html={tex(m)} />
                   ))}
                 </div>
-                <h3>What I found</h3>
+                <h3>Notes</h3>
                 <p>{c.found}</p>
                 {repo && (
                   <a class="code-link" href={`${repo}/tree/main/${c.folder}`} target="_blank" rel="noopener noreferrer">

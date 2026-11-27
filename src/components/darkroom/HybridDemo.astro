@@ -14,8 +14,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Gaussian σ <output data-o="s">6</output></span>
-      <input type="range" min="1" max="14" step="1" value="6" data-in="s" />
+      <span>Gaussian σ <output data-o="s">8</output> <small>(pixels of the original 500 px photos)</small></span>
+      <input type="range" min="1" max="14" step="1" value="8" data-in="s" />
     </label>
     <label class="ctl" data-only="sharpen">
       <span>Detail added back <output data-o="k">1.0</output>×</span>
@@ -63,6 +63,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       const run = () => {
         const sigma = Number(sIn.value);
+        const sd = sigma * (cat.w / 500); // σ in the smaller browser copy
         const k = Number(kIn.value);
         q('[data-o="s"]').textContent = String(sigma);
         q('[data-o="k"]').textContent = k.toFixed(1);
@@ -72,8 +73,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         const { w, h } = low;
         const cv = (n: string) => q<HTMLCanvasElement>(`[data-c="${n}"]`);
         if (view === 'hybrid') {
-          const L = split(low, sigma).lo;
-          const Hh = split(high, sigma).hi;
+          const L = split(low, sd).lo;
+          const Hh = split(high, sd).hi;
           drawRGB(cv('a'), toRGB(w, h, (i, c) => L[i * 3 + c]));
           drawRGB(cv('b'), toRGB(w, h, (i, c) => 128 + 2 * Hh[i * 3 + c]));
           drawRGB(cv('c'), toRGB(w, h, (i, c) => L[i * 3 + c] + Hh[i * 3 + c]));
@@ -82,7 +83,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           q('[data-o="cc"]').textContent = 'Hybrid: sum of the two. Lean back from the screen';
         } else {
           const src = high;
-          const { lo, hi } = split(src, sigma);
+          const { lo, hi } = split(src, sd);
           drawRGB(cv('a'), src);
           drawRGB(cv('b'), toRGB(w, h, (i, c) => 128 + 2 * hi[i * 3 + c]));
           drawRGB(cv('c'), toRGB(w, h, (i, c) => lo[i * 3 + c] + (1 + k) * hi[i * 3 + c]));
