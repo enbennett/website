@@ -1,0 +1,120 @@
+{
+  "updated": "2026-11-27T02:30:47.202Z",
+  "works": [
+    {
+      "doi": "10.1117/1.jrs.20.041604",
+      "title": "Graph attribute encoding and sparse graph integral histograms for efficient aerial localization",
+      "year": 2026,
+      "date": "2026-09-12",
+      "type": "Journal Article",
+      "venue": "Journal of Applied Remote Sensing",
+      "authors": [
+        "Emma Bennett",
+        "Sara Shojaei",
+        "Johanna R. Arredondo",
+        "Elena Sava",
+        "Richard D. Massaro",
+        "Kannappan Palaniappan",
+        "Filiz Bunyak"
+      ],
+      "firstAuthor": true,
+      "url": "https://doi.org/10.1117/1.jrs.20.041604",
+      "citedBy": 0,
+      "sources": [
+        "orcid",
+        "openalex-advisor"
+      ]
+    },
+    {
+      "doi": "10.48550/arxiv.2606.07766",
+      "title": "Quantum-Enhanced Similarity Measures for Polarimetric Materials Classification",
+      "year": 2026,
+      "date": "2026-06-05",
+      "type": "Preprint",
+      "venue": "arXiv",
+      "authors": [
+        "Sara Shojaei",
+        "Seyed Mohamad Ali Tousi",
+        "Emma Bennett",
+        "Param Sangani",
+        "Ali Shiri Sichani",
+        "Ilker Ersoy",
+        "Hadi Aliakbarpour",
+        "Filiz Bunyak",
+        "Guilherme N. DeSouza"
+      ],
+      "firstAuthor": false,
+      "url": "https://doi.org/10.48550/arxiv.2606.07766",
+      "citedBy": 0,
+      "sources": [
+        "orcid",
+        "openalex-advisor"
+      ]
+    },
+    {
+      "doi": "10.1109/ijcnn69854.2026.11729238",
+      "title": "Integrating Quantum Feature Maps into Graph Neural Networks for Robust Visual Localization",
+      "year": 2026,
+      "date": "2026-06-01",
+      "type": "Conference Paper",
+      "venue": "International Joint Conference on Neural Networks (IJCNN)",
+      "authors": [
+        "Emma Bennett",
+        "Ricky D. Massaro",
+        "Filiz Bunyak"
+      ],
+      "firstAuthor": true,
+      "url": "https://doi.org/10.1109/ijcnn69854.2026.11729238",
+      "citedBy": 0,
+      "sources": [
+        "openalex-advisor"
+      ]
+    },
+    {
+      "doi": "10.1117/12.3056196",
+      "title": "Aerial visual localization through novel applications of Weisfeiler-Lehman graph embeddings",
+      "year": 2025,
+      "date": "2025-05-30",
+      "type": "Conference Paper",
+      "venue": "",
+      "authors": [
+        "Tom Winterton",
+        "Emma Bennett",
+        "Burak Atmaca",
+        "Sara Shojaei",
+        "Kannappan Palaniappan",
+        "Filiz Bunyak"
+      ],
+      "firstAuthor": false,
+      "url": "https://doi.org/10.1117/12.3056196",
+      "citedBy": 3,
+      "sources": [
+        "orcid",
+        "openalex-advisor"
+      ]
+    },
+    {
+      "doi": "10.1117/12.3056192",
+      "title": "Bag-of-graph-attributes and sparse graph structures for efficient UAV localization in complex environments",
+      "year": 2025,
+      "date": "2025-05-30",
+      "type": "Conference Paper",
+      "venue": "",
+      "authors": [
+        "Emma Bennett",
+        "Johanna R. Arredondo",
+        "Elena Sava",
+        "Ricky D. Massaro",
+        "Kannappan Palaniappan",
+        "Filiz Bunyak"
+      ],
+      "firstAuthor": true,
+      "url": "https://doi.org/10.1117/12.3056192",
+      "citedBy": 3,
+      "sources": [
+        "orcid",
+        "openalex-advisor"
+      ]
+    }
+  ]
+}

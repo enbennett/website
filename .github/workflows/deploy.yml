@@ -6,6 +6,9 @@ on:
     branches: [main]
   # ...and allow manual runs from the Actions tab
   workflow_dispatch:
+  # Rebuild weekly so new papers from ORCID / OpenAlex show up without a push
+  schedule:
+    - cron: '0 13 * * 1' # Mondays 13:00 UTC
 
 # Permissions the deploy needs
 permissions:

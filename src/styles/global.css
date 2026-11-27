@@ -4,12 +4,12 @@
    Color is per-page, set via [data-theme] (see PALETTES.md).
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Yeseva+One&family=Lora:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Sorts+Mill+Goudy:ital@0;1&display=swap');
 
 :root {
   /* --- shared typography --- */
-  --font-display: 'Yeseva One', Georgia, 'Times New Roman', serif;
-  --font-body: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-display: 'IM Fell English', Georgia, 'Times New Roman', serif;
+  --font-body: 'Sorts Mill Goudy', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
 
   /* --- shared spacing scale --- */
@@ -81,6 +81,28 @@
   --ink-dim: #6b5d4e;
 }
 
+[data-theme='darkroom'] {
+  --bg: #0d0504;
+  --surface: #1a0907;
+  --surface-light: #2e1410;
+  --accent: #ff6a4d;
+  --accent-bright: #ffb39c;
+  --metal: #9a9a9a;
+  --ink: #f1dccf;
+  --ink-dim: #cfa999;
+}
+
+[data-theme='columns'] {
+  --bg: #dce6ef;
+  --surface: #efe8d8; /* weathered Mizzou limestone */
+  --surface-light: #faf6ec;
+  --accent: #9e4a36; /* Francis Quad red brick */
+  --accent-bright: #7a2f1e;
+  --metal: #5f8f3e; /* quad lawn */
+  --ink: #252320;
+  --ink-dim: #5c564e;
+}
+
 /* ============================================================
    Base
    ============================================================ */
@@ -109,7 +131,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 400; /* Yeseva One ships a single (display) weight */
+  font-weight: 400; /* IM Fell English ships a single weight (letterpress) */
   line-height: 1.12;
   margin: 0 0 var(--space-3);
 }
@@ -127,6 +149,12 @@ img {
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 0 var(--space-4);
+}
+
+/* the `hidden` attribute must always win over component display rules
+   (demo panels, the CNT decoded view and the palette's mask button toggle it) */
+[hidden] {
+  display: none !important;
 }
 
 /* visually hidden but available to screen readers */

@@ -13,5 +13,6 @@ node_modules/
 npm-debug.log*
 # local-only files (kept on disk, not in the repo)
 .claude/
+archive/
 REDESIGN_PLAN.md
 PALETTES.md

@@ -1,0 +1,97 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="log" data-base={base}>
+  <div class="demo-tabs" role="group" aria-label="Slide">
+    <button type="button" class="on" data-img="glomus">Glomus tumor</button>
+    <button type="button" data-img="cancer">Metastatic breast cancer</button>
+  </div>
+  <div class="demo-figs two">
+    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Detected nuclei</figcaption></figure>
+    <figure><canvas data-c="resp"></canvas><figcaption>Scale-normalized response σ²∇²G<sub>σ</sub> ∗ I (red channel)</figcaption></figure>
+  </div>
+  <div class="demo-controls">
+    <label class="ctl">
+      <span>Scale σ <output data-o="s">3.5</output> <small>(finds blobs of radius ≈ σ√2)</small></span>
+      <input type="range" min="1" max="7" step="0.5" value="3.5" data-in="s" />
+    </label>
+    <label class="ctl">
+      <span>Detection threshold <output data-o="t">30%</output></span>
+      <input type="range" min="5" max="80" step="5" value="30" data-in="t" />
+    </label>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, channel, blur, convolve3, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+
+  document.querySelectorAll<HTMLElement>('[data-demo="log"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const sIn = q<HTMLInputElement>('[data-in="s"]');
+      const tIn = q<HTMLInputElement>('[data-in="t"]');
+      let img: RGB;
+
+      const run = () => {
+        const sigma = Number(sIn.value);
+        q('[data-o="s"]').textContent = sigma.toFixed(1);
+        q('[data-o="t"]').textContent = `${tIn.value}%`;
+        const red = channel(img, 0);
+        const lap = convolve3(blur(red, sigma), [0, 1, 0, 1, -4, 1, 0, 1, 0]);
+        const { w, h } = lap;
+        let mx = 0;
+        for (let i = 0; i < lap.d.length; i++) {
+          lap.d[i] *= sigma * sigma; // scale normalization
+          if (lap.d[i] > mx) mx = lap.d[i];
+        }
+        drawHeat(q<HTMLCanvasElement>('[data-c="resp"]'), lap, [0, mx]);
+
+        // dark nuclei on a lighter background → positive peaks; keep 3×3 local maxima above threshold
+        const thr = (Number(tIn.value) / 100) * mx;
+        const r = Math.max(1, Math.round(sigma));
+        const peaks: [number, number][] = [];
+        for (let y = r; y < h - r; y++)
+          for (let x = r; x < w - r; x++) {
+            const v = lap.d[y * w + x];
+            if (v < thr) continue;
+            let isMax = true;
+            for (let j = -r; j <= r && isMax; j++)
+              for (let i = -r; i <= r; i++) if ((i || j) && lap.d[(y + j) * w + x + i] > v) { isMax = false; break; }
+            if (isMax) peaks.push([x, y]);
+          }
+
+        const c = q<HTMLCanvasElement>('[data-c="det"]');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d')!;
+        const id = ctx.createImageData(w, h);
+        id.data.set(img.d);
+        ctx.putImageData(id, 0, 0);
+        ctx.strokeStyle = '#2ff0a0';
+        ctx.lineWidth = 1.4;
+        for (const [x, y] of peaks) {
+          ctx.beginPath();
+          ctx.arc(x, y, sigma * Math.SQRT2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        q('[data-o="cap"]').textContent = `${peaks.length} nuclei detected at σ = ${sigma.toFixed(1)}`;
+      };
+
+      const load = async (name: string) => {
+        img = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 400);
+        run();
+      };
+      root.querySelectorAll<HTMLButtonElement>('[data-img]').forEach((b) =>
+        b.addEventListener('click', () => {
+          root.querySelectorAll('[data-img]').forEach((x) => x.classList.toggle('on', x === b));
+          load(b.dataset.img!);
+        }),
+      );
+      const rerun = debounce(run, 60);
+      sIn.addEventListener('input', rerun);
+      tIn.addEventListener('input', rerun);
+      await load('glomus');
+    });
+  });
+</script>

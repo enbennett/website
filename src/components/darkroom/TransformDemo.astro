@@ -1,0 +1,111 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="transform" data-base={base}>
+  <div class="demo-tabs" role="group" aria-label="View">
+    <button type="button" class="on" data-v="warp">Affine warp</button>
+    <button type="button" data-v="mag">Gradient magnitude</button>
+    <button type="button" data-v="ori">Gradient orientation</button>
+  </div>
+  <div class="demo-figs two">
+    <figure><canvas data-c="in"></canvas><figcaption>Input</figcaption></figure>
+    <figure><canvas data-c="out" class="pixelated"></canvas><figcaption data-o="cap"></figcaption></figure>
+  </div>
+  <div class="demo-controls">
+    <label class="ctl" data-only="warp"><span>Rotate <output data-o="r">20</output>°</span><input type="range" min="-180" max="180" value="20" data-in="r" /></label>
+    <label class="ctl" data-only="warp"><span>Scale <output data-o="s">1.0</output>×</span><input type="range" min="0.3" max="3" step="0.1" value="1" data-in="s" /></label>
+    <label class="ctl" data-only="warp"><span>Shear <output data-o="h">0.0</output></span><input type="range" min="-1" max="1" step="0.05" value="0" data-in="h" /></label>
+    <label class="check" data-only="warp"><input type="checkbox" data-in="bil" checked /> Bilinear interpolation</label>
+    <label class="ctl" data-only="grad"><span>Derivative scale σ <output data-o="g">3</output></span><input type="range" min="1" max="11" step="1" value="3" data-in="g" /></label>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, toGray, drawGray, blur, gradients, whenVisible, debounce } from '../../scripts/imgkit';
+
+  document.querySelectorAll<HTMLElement>('[data-demo="transform"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const img = toGray(await loadRGB(`${root.dataset.base}/darkroom/naka.jpg`, 360));
+      const { w, h } = img;
+      drawGray(q<HTMLCanvasElement>('[data-c="in"]'), img);
+      const inp = (n: string) => q<HTMLInputElement>(`[data-in="${n}"]`);
+      let view = 'warp';
+
+      const sample = (x: number, y: number, bil: boolean) => {
+        if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return 20;
+        if (!bil) return img.d[Math.round(y) * w + Math.round(x)];
+        const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+        const fx = x - x0, fy = y - y0;
+        const a = img.d[y0 * w + x0], b = img.d[y0 * w + x1], c = img.d[y1 * w + x0], d = img.d[y1 * w + x1];
+        return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+      };
+
+      const run = () => {
+        root.querySelectorAll<HTMLElement>('[data-only="warp"]').forEach((el) => (el.style.display = view === 'warp' ? '' : 'none'));
+        root.querySelectorAll<HTMLElement>('[data-only="grad"]').forEach((el) => (el.style.display = view === 'warp' ? 'none' : ''));
+        const out = q<HTMLCanvasElement>('[data-c="out"]');
+        if (view === 'warp') {
+          const r = (Number(inp('r').value) * Math.PI) / 180, s = Number(inp('s').value), sh = Number(inp('h').value);
+          q('[data-o="r"]').textContent = inp('r').value;
+          q('[data-o="s"]').textContent = s.toFixed(1);
+          q('[data-o="h"]').textContent = sh.toFixed(2);
+          // forward T = R·Sh·S about the centre; sample with the inverse (no holes)
+          const a = s * Math.cos(r), b = s * (Math.cos(r) * sh - Math.sin(r)), c = s * Math.sin(r), d = s * (Math.sin(r) * sh + Math.cos(r));
+          const det = a * d - b * c;
+          const ia = d / det, ib = -b / det, ic = -c / det, id = a / det;
+          const cx = w / 2, cy = h / 2;
+          const bil = inp('bil').checked;
+          const o = new Float32Array(w * h);
+          for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+              const u = x - cx, v = y - cy;
+              o[y * w + x] = sample(ia * u + ib * v + cx, ic * u + id * v + cy, bil);
+            }
+          drawGray(out, { w, h, d: o });
+          q('[data-o="cap"]').textContent = `Inverse-mapped with ${bil ? 'bilinear' : 'nearest-neighbor'} interpolation`;
+          return;
+        }
+        const sg = Number(inp('g').value);
+        q('[data-o="g"]').textContent = String(sg);
+        const { ix, iy } = gradients(blur(img, sg / 2));
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext('2d')!;
+        const id2 = ctx.createImageData(w, h);
+        let mx = 1e-6;
+        const mag = ix.d.map((v, i) => Math.hypot(v, iy.d[i]));
+        for (const v of mag) if (v > mx) mx = v;
+        for (let i = 0, p = 0; i < mag.length; i++, p += 4) {
+          const m = Math.min(1, (mag[i] / mx) * 1.6);
+          if (view === 'mag') {
+            id2.data[p] = id2.data[p + 1] = id2.data[p + 2] = m * 255;
+          } else {
+            const hue = (Math.atan2(iy.d[i], ix.d[i]) + Math.PI) / (2 * Math.PI); // orientation → hue, magnitude → brightness
+            const k = (n: number) => (n + hue * 6) % 6;
+            const f = (n: number) => m * 255 * (1 - Math.max(0, Math.min(k(n), 4 - k(n), 1)));
+            id2.data[p] = f(5);
+            id2.data[p + 1] = f(3);
+            id2.data[p + 2] = f(1);
+          }
+          id2.data[p + 3] = 255;
+        }
+        ctx.putImageData(id2, 0, 0);
+        q('[data-o="cap"]').textContent = view === 'mag' ? '√(Iₓ² + I_y²)' : 'atan2(I_y, Iₓ) as hue, brightness = magnitude';
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) =>
+        b.addEventListener('click', () => {
+          view = b.dataset.v!;
+          root.querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === b));
+          run();
+        }),
+      );
+      const rerun = debounce(run, 30);
+      ['r', 's', 'h', 'g'].forEach((n) => inp(n).addEventListener('input', rerun));
+      inp('bil').addEventListener('change', run);
+      run();
+    });
+  });
+</script>

@@ -1,0 +1,429 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const dataUrl = `${base}/projects/soybean/plots_3d.json`;
+---
+
+<div class="soy-viewer" data-url={dataUrl}>
+  <div class="soy-toolbar">
+    <div class="soy-group">
+      <span class="soy-label">Plot Stage</span>
+      <div class="soy-pills" data-role="plot-select">
+        <button type="button" class="soy-pill" data-idx="0">Early (sim. LAI 0.4)</button>
+        <button type="button" class="soy-pill active" data-idx="1">Mid-Season (sim. LAI 3.1)</button>
+        <button type="button" class="soy-pill" data-idx="2">Dense Canopy (sim. LAI 5.8)</button>
+      </div>
+    </div>
+
+    <div class="soy-group">
+      <span class="soy-label">3D Channel</span>
+      <div class="soy-pills" data-role="mode-select">
+        <button type="button" class="soy-pill active" data-mode="rgb">RGB</button>
+        <button type="button" class="soy-pill" data-mode="height">Canopy Height</button>
+        <button type="button" class="soy-pill" data-mode="density">Point Density</button>
+        <button type="button" class="soy-pill" data-mode="vdvi">VDVI Index</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="soy-stage">
+    <canvas class="soy-canvas" width="760" height="420" aria-label="Interactive 3D viewer of a synthetic soybean canopy point cloud"></canvas>
+    <div class="soy-hud">
+      <span data-role="hud-plot">Synthetic plot SYN-02</span>
+      <span>·</span>
+      <span data-role="hud-lai">Simulated LAI: 3.10</span>
+      <span>·</span>
+      <span data-role="hud-pts">Loading 3D points…</span>
+    </div>
+    <div class="soy-controls-overlay">
+      <button type="button" class="soy-mini-btn active" data-role="spin-btn" title="Toggle turntable rotation">⟳ Auto-Orbit</button>
+      <button type="button" class="soy-mini-btn" data-role="reset-btn" title="Reset camera">Reset View</button>
+    </div>
+    <p class="soy-hint">Drag to orbit · Scroll to zoom · Synthetic canopy generated to mirror the real pipeline's format (field data is not public)</p>
+  </div>
+</div>
+
+<script>
+  function viridis(t: number): [number, number, number] {
+    const c = Math.max(0, Math.min(1, t));
+    // Smooth 4-stop Viridis approximation
+    const stops = [
+      [68, 1, 84],
+      [49, 104, 142],
+      [53, 183, 121],
+      [253, 231, 37],
+    ];
+    const s = c * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(s));
+    const f = s - i;
+    return [
+      Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * f),
+      Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * f),
+      Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * f),
+    ];
+  }
+
+  function plasma(t: number): [number, number, number] {
+    const c = Math.max(0, Math.min(1, t));
+    const stops = [
+      [25, 18, 68],
+      [126, 3, 168],
+      [218, 90, 105],
+      [248, 219, 68],
+    ];
+    const s = c * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(s));
+    const f = s - i;
+    return [
+      Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * f),
+      Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * f),
+      Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * f),
+    ];
+  }
+
+  document.querySelectorAll<HTMLElement>('.soy-viewer').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('.soy-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const url = root.dataset.url || '';
+    const hudPlot = root.querySelector<HTMLElement>('[data-role="hud-plot"]');
+    const hudLai = root.querySelector<HTMLElement>('[data-role="hud-lai"]');
+    const hudPts = root.querySelector<HTMLElement>('[data-role="hud-pts"]');
+    const spinBtn = root.querySelector<HTMLButtonElement>('[data-role="spin-btn"]');
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-role="reset-btn"]');
+
+    type PlotData = {
+      id: string;
+      label: string;
+      lai: number;
+      pointCount: number;
+      points: number[][]; // [x, y, z, r, g, b, density, vdvi]
+    };
+
+    let plots: PlotData[] = [];
+    let currentIdx = 1;
+    let colorMode: 'rgb' | 'height' | 'density' | 'vdvi' = 'rgb';
+    let yaw = 0.68;
+    let pitch = 0.56;
+    let zoom = 1.05;
+    let autoSpin = true;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let visible = true;
+
+    function updateHud() {
+      const p = plots[currentIdx];
+      if (!p) return;
+      if (hudPlot) hudPlot.textContent = `Synthetic plot ${p.id}`;
+      if (hudLai) hudLai.textContent = `Simulated LAI: ${p.lai.toFixed(2)}`;
+      if (hudPts) hudPts.textContent = `${p.pointCount.toLocaleString()} 3D points`;
+    }
+
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => {
+        plots = data.plots || [];
+        if (plots.length <= currentIdx) currentIdx = 0;
+        updateHud();
+      })
+      .catch(() => {
+        if (hudPts) hudPts.textContent = 'Offline preview';
+      });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-role="plot-select"] .soy-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        root.querySelectorAll('[data-role="plot-select"] .soy-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentIdx = Number(btn.dataset.idx || 0);
+        updateHud();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-role="mode-select"] .soy-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        root.querySelectorAll('[data-role="mode-select"] .soy-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        colorMode = (btn.dataset.mode as typeof colorMode) || 'rgb';
+      });
+    });
+
+    spinBtn?.addEventListener('click', () => {
+      autoSpin = !autoSpin;
+      spinBtn.classList.toggle('active', autoSpin);
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      yaw = 0.68;
+      pitch = 0.56;
+      zoom = 1.05;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      autoSpin = false;
+      spinBtn?.classList.remove('active');
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw += dx * 0.0085;
+      pitch = Math.max(0.12, Math.min(1.38, pitch + dy * 0.0075));
+    });
+    const stopDrag = () => {
+      dragging = false;
+    };
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        zoom = Math.max(0.65, Math.min(2.1, zoom * (e.deltaY < 0 ? 1.08 : 0.93)));
+      },
+      { passive: false }
+    );
+
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+    });
+    io.observe(canvas);
+
+    function project(x: number, y: number, z: number, w: number, h: number, cy: number, sy: number, cp: number, sp: number) {
+      const rx = x * cy - y * sy;
+      const ry = x * sy + y * cy;
+      const cz = z - 0.24;
+      const py = ry * sp - cz * cp;
+      const pz = ry * cp + cz * sp + 3.35;
+      const scale = (Math.min(w, h) * 0.66 * zoom) / Math.max(0.6, pz);
+      return {
+        sx: w * 0.5 + rx * scale,
+        sy: h * 0.54 + py * scale,
+        depth: pz,
+        scale,
+      };
+    }
+
+    function render() {
+      requestAnimationFrame(render);
+      if (!visible) return;
+      if (autoSpin && !dragging) yaw += 0.0045;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const cw = Math.max(320, Math.round(rect.width * dpr));
+      const ch = Math.max(240, Math.round(rect.height * dpr));
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+
+      ctx.fillStyle = '#120b1f';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Subtle radial glow
+      const grad = ctx.createRadialGradient(cw * 0.5, ch * 0.52, 10, cw * 0.5, ch * 0.52, cw * 0.55);
+      grad.addColorStop(0, 'rgba(91, 42, 110, 0.32)');
+      grad.addColorStop(1, 'rgba(18, 11, 31, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+
+      // Draw normalized bare-soil ground reference grid (z = 0)
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.22)';
+      ctx.lineWidth = Math.max(1, dpr * 0.9);
+      for (let g = -1; g <= 1.001; g += 0.5) {
+        const a = project(g, -1, 0, cw, ch, cy, sy, cp, sp);
+        const b = project(g, 1, 0, cw, ch, cy, sy, cp, sp);
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
+        ctx.stroke();
+
+        const c = project(-1, g, 0, cw, ch, cy, sy, cp, sp);
+        const d = project(1, g, 0, cw, ch, cy, sy, cp, sp);
+        ctx.beginPath();
+        ctx.moveTo(c.sx, c.sy);
+        ctx.lineTo(d.sx, d.sy);
+        ctx.stroke();
+      }
+
+      const plot = plots[currentIdx];
+      if (!plot) return;
+
+      const pts = plot.points;
+      const n = pts.length;
+      const order = new Array<{ sx: number; sy: number; depth: number; r: number; g: number; b: number; sz: number }>(n);
+
+      for (let i = 0; i < n; i++) {
+        const p = pts[i];
+        const pr = project(p[0], p[1], p[2], cw, ch, cy, sy, cp, sp);
+        let r = p[3];
+        let g = p[4];
+        let b = p[5];
+        if (colorMode === 'height') {
+          [r, g, b] = viridis(p[2] / 0.72);
+        } else if (colorMode === 'density') {
+          [r, g, b] = plasma(p[6]);
+        } else if (colorMode === 'vdvi') {
+          [r, g, b] = viridis(p[7]);
+        } else {
+          // Boost slightly for dark background readability while keeping true canopy greens/soil tones
+          r = Math.min(255, Math.round(r * 1.18 + 14));
+          g = Math.min(255, Math.round(g * 1.24 + 18));
+          b = Math.min(255, Math.round(b * 1.12 + 12));
+        }
+        order[i] = {
+          sx: pr.sx,
+          sy: pr.sy,
+          depth: pr.depth,
+          r,
+          g,
+          b,
+          sz: Math.max(1.6 * dpr, Math.min(4.4 * dpr, pr.scale * 0.022)),
+        };
+      }
+
+      order.sort((a, b) => b.depth - a.depth);
+
+      for (let i = 0; i < n; i++) {
+        const o = order[i];
+        ctx.fillStyle = `rgb(${o.r},${o.g},${o.b})`;
+        ctx.fillRect(o.sx - o.sz * 0.5, o.sy - o.sz * 0.5, o.sz, o.sz);
+      }
+    }
+
+    requestAnimationFrame(render);
+  });
+</script>
+
+<style>
+  .soy-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .soy-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .soy-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .soy-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+  }
+  .soy-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .soy-pill {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    padding: 0.3rem 0.68rem;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: rgba(25, 15, 43, 0.65);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .soy-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent-bright);
+  }
+  .soy-pill.active {
+    background: var(--accent);
+    color: #1c1026;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .soy-stage {
+    position: relative;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    background: #120b1f;
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6);
+  }
+  .soy-canvas {
+    width: 100%;
+    height: clamp(290px, 42vw, 410px);
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  .soy-canvas:active {
+    cursor: grabbing;
+  }
+  .soy-hud {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 6px;
+    background: rgba(18, 11, 31, 0.82);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .soy-controls-overlay {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: flex;
+    gap: 0.4rem;
+  }
+  .soy-mini-btn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.26rem 0.58rem;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: rgba(25, 15, 43, 0.85);
+    color: var(--ink-dim);
+    cursor: pointer;
+  }
+  .soy-mini-btn.active,
+  .soy-mini-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .soy-hint {
+    margin: 0;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.76rem;
+    font-family: var(--font-mono);
+    color: var(--ink-dim);
+    background: rgba(15, 9, 26, 0.9);
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+    text-align: center;
+  }
+</style>

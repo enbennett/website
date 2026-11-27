@@ -1,47 +1,371 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import KnobNav from '../components/KnobNav.astro';
+import QuadColumns from '../components/QuadColumns.astro';
+import { SITE_META } from '../data/siteConfig';
+import { getPublications, PUBLICATIONS_UPDATED } from '../data/publications';
+
+const PUBLICATIONS = getPublications();
+const updatedLabel = PUBLICATIONS_UPDATED
+  ? new Date(PUBLICATIONS_UPDATED).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  : null;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const talks = [
+  {
+    year: '2026',
+    title: 'Integrating Quantum Feature Maps into Graph Neural Networks for Robust Visual Localization',
+    venue: 'Oral Presentation · International Joint Conference on Neural Networks (IJCNN)',
+  },
+  {
+    year: '2025–2026',
+    title: 'Quantum Graph Neural Networks for Aerial Navigation',
+    venue: 'Expo Oral Presentation at SC25 (St. Louis) · MU Quantum Day · MU Engineering Research Day',
+  },
+  {
+    year: '2025',
+    title: 'Bag-of-Graph-Attributes & Weisfeiler–Lehman Embeddings for Aerial Visual Localization (2 Oral Talks)',
+    venue: 'SPIE Defense + Commercial Sensing: Geospatial Informatics XV',
+  },
+  {
+    year: '2025',
+    title: 'Deep Learning in the Field: Vision Transformers and CNNs for UAV-Based Soybean Canopy Analysis',
+    venue: 'Missouri Soybean Center Symposium (Lightning Talk) · Digital Agriculture Symposium · MU AI Symposium',
+  },
+  {
+    year: '2024',
+    title: 'Automated Burned Area Delineation from Satellite Imagery',
+    venue: 'Poster Presentation · Taylor Geospatial Geo-Resolution',
+  },
+];
+
+function formatAuthors(authors: string, highlight: string) {
+  const idx = authors.indexOf(highlight);
+  if (idx < 0) return { before: authors, match: '', after: '' };
+  return {
+    before: authors.slice(0, idx),
+    match: highlight,
+    after: authors.slice(idx + highlight.length),
+  };
+}
 ---
 
-<Layout title="Publications — Emma Bennett" theme="home">
-  <main class="wrap stub">
-    <KnobNav active="publications" />
-    <div class="stub-body">
-      <h1>Coming later…</h1>
-      <p>
-        My publications will live here — set against Mizzou's Columns — with links
-        out to my Google Scholar and ORCID profiles. Building it is on the
-        roadmap.
-      </p>
+<Layout
+  title="Publications & Talks — Emma N. Bennett"
+  description="Peer-reviewed computer vision, graph localization, and quantum machine learning publications and conference talks by Emma N. Bennett."
+  theme="columns"
+>
+  <div class="quad-page">
+    <QuadColumns active="publications" />
+
+    <div class="wrap content-shell">
+      <header class="pub-header">
+        <div class="pub-hero-card">
+          <h1>Publications &amp; Presentations</h1>
+          <p class="lead">
+            First-author and collaborative publications in computer vision, graph-based aerial localization, and
+            hybrid quantum-classical graph learning at the University of Missouri MAVI Research Lab.
+          </p>
+          <div class="profile-links">
+            <a href={SITE_META.scholar} target="_blank" rel="noopener noreferrer" class="brick-btn">
+              Google Scholar ↗
+            </a>
+            <a href={SITE_META.orcid} target="_blank" rel="noopener noreferrer" class="stone-btn">
+              ORCID ↗
+            </a>
+            <a href={`${base}/portfolio`} class="stone-btn">
+              Interactive Project Demos →
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <section class="pub-section" aria-labelledby="papers-heading">
+        <h2 id="papers-heading">Journal &amp; Conference Articles</h2>
+        {updatedLabel && (
+          <p class="synced">Synced from ORCID and OpenAlex · last checked {updatedLabel}</p>
+        )}
+        <div class="pub-list">
+          {
+            PUBLICATIONS.map((pub) => {
+              const parts = formatAuthors(pub.authors, pub.highlightAuthor);
+              return (
+                <article class="stone-card">
+                  <p class="pub-meta-row">
+                    {pub.year} · {pub.type}{pub.firstAuthor && ' · First author'}
+                    {pub.metricsTag && <span class="metrics-note">{pub.metricsTag}</span>}
+                  </p>
+
+                  <h3>{pub.title}</h3>
+                  <p class="authors">
+                    {parts.before}
+                    <strong>{parts.match}</strong>
+                    {parts.after}
+                  </p>
+                  <p class="venue">
+                    {pub.venue && <em>{pub.venue}</em>} ({pub.year})
+                  </p>
+                  {pub.summary && <p class="summary">{pub.summary}</p>}
+
+                  <div class="pub-links">
+                    {pub.url && (
+                      <a href={pub.url} target="_blank" rel="noopener noreferrer">
+                        {pub.doi ? `DOI: ${pub.doi} ↗` : 'View on Google Scholar ↗'}
+                      </a>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          }
+        </div>
+      </section>
+
+      <section class="two-col" aria-label="Presentations and peer review">
+        <div class="stone-card">
+          <h2>Selected Conference Talks &amp; Posters</h2>
+          <ul class="talk-list">
+            {
+              talks.map((t) => (
+                <li>
+                  <span class="talk-yr">{t.year}</span>
+                  <div>
+                    <strong>{t.title}</strong>
+                    <span>{t.venue}</span>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="stone-card">
+          <h2>Peer Review &amp; Research Service</h2>
+          <p class="service-copy">
+            Reviewer for <strong>10+ manuscripts</strong> across computer vision, machine learning, remote sensing,
+            and agricultural AI venues, plus mentoring undergraduate researchers in benchmarking and paper writing:
+          </p>
+          <ul class="venue-list">
+            <li>NeurIPS 2026</li>
+            <li>International Joint Conference on Neural Networks (IJCNN), 3 papers</li>
+            <li>IEEE Transactions on Aerospace and Electronic Systems (TAES)</li>
+            <li>IEEE International Conference on Bioinformatics and Biomedicine (BIBM)</li>
+            <li>Geospatial Information Science (multiple revision rounds)</li>
+            <li>Computers and Electronics in Agriculture (with revision round)</li>
+            <li>ACM Computing Surveys</li>
+            <li>VISAPP 2027 · The Computer Journal</li>
+          </ul>
+        </div>
+      </section>
     </div>
-  </main>
+
+    <div class="quad-lawn" aria-hidden="true"></div>
+  </div>
 </Layout>
 
 <style>
-  .stub {
+  .quad-page {
+    position: relative;
     min-height: 100vh;
+    background: #ece6d9;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+  }
+  .content-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1140px;
+    flex: 1;
+    margin-top: -2.2rem; /* the title card overlaps the lawn */
+    padding-bottom: var(--space-5);
+  }
+  .pub-header {
+    margin-bottom: var(--space-5);
+  }
+
+  .pub-hero-card {
+    background: rgba(250, 246, 236, 0.94);
+    border: 1px solid rgba(37, 35, 32, 0.14);
+    border-top: 4px solid #9e4a36;
+    border-radius: var(--radius-md);
+    padding: clamp(1.2rem, 2.8vw, 1.9rem);
+    box-shadow: 0 16px 36px rgba(37, 35, 32, 0.12);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #9e4a36;
+    margin: 0 0 0.35rem;
+  }
+  .pub-hero-card h1 {
+    color: #252320;
+    font-size: clamp(1.9rem, 3.8vw, 2.7rem);
+    margin-bottom: 0.5rem;
+  }
+  .lead {
+    color: #4f4a43;
+    max-width: 66ch;
+    margin: 0 0 1rem;
+  }
+  .profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+  .brick-btn,
+  .stone-btn {
+    padding: 0.46rem 0.95rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .brick-btn {
+    background: #9e4a36;
+    color: #fff;
+  }
+  .stone-btn {
+    background: #e6dfcf;
+    color: #252320;
+    border: 1px solid rgba(37, 35, 32, 0.2);
+  }
+  .brick-btn:hover,
+  .stone-btn:hover {
+    filter: brightness(0.95);
+  }
+
+  .pub-section {
+    margin-bottom: var(--space-5);
+  }
+  .pub-section h2,
+  .stone-card h2 {
+    color: #9e4a36;
+    font-size: 1.55rem;
+    margin-bottom: 1rem;
+  }
+  .pub-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .stone-card {
+    background: #faf6ec;
+    border: 1px solid rgba(37, 35, 32, 0.14);
+    border-left: 4px solid #9e4a36;
+    border-radius: 10px;
+    padding: clamp(1rem, 2.2vw, 1.45rem);
+    box-shadow: 0 8px 22px rgba(37, 35, 32, 0.08);
+  }
+  .pub-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.3rem 1rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.88rem;
+    color: #6b5d4e;
+  }
+  .metrics-note {
+    color: #9e4a36;
+    font-style: italic;
+  }
+  .stone-card h3 {
+    font-size: 1.22rem;
+    color: #252320;
+    margin: 0 0 0.35rem;
+  }
+  .authors {
+    margin: 0 0 0.2rem;
+    font-size: 0.92rem;
+    color: #4a453e;
+  }
+  .venue {
+    margin: 0 0 0.55rem;
+    font-size: 0.9rem;
+    color: #7a2f1e;
+  }
+  .summary {
+    margin: 0 0 0.65rem;
+    font-size: 0.9rem;
+    color: #3f3b35;
+  }
+  .pub-links a {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #9e4a36;
+    text-decoration: none;
+  }
+  .pub-links a:hover {
+    text-decoration: underline;
+  }
+
+  .two-col {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-5);
-    align-items: center;
-    padding-top: var(--space-6);
-    padding-bottom: var(--space-6);
+    grid-template-columns: 1.3fr 1fr;
+    gap: 1.25rem;
   }
-  .stub-body {
-    max-width: 30rem;
+  .talk-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
-  .stub-body h1 {
-    font-size: clamp(2rem, 4vw, 3rem);
-    color: var(--accent-bright);
+  .talk-list li {
+    display: grid;
+    grid-template-columns: 82px 1fr;
+    gap: 0.65rem;
+    font-size: 0.88rem;
   }
-  .stub-body p {
-    color: var(--ink-dim);
+  .talk-yr {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: #9e4a36;
+    font-size: 0.78rem;
   }
-  @media (max-width: 760px) {
-    .stub {
+  .talk-list strong {
+    display: block;
+    color: #252320;
+  }
+  .talk-list div span {
+    color: #5c564e;
+    font-size: 0.82rem;
+  }
+  .service-copy {
+    font-size: 0.9rem;
+    color: #3f3b35;
+    margin-top: 0;
+  }
+  .venue-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    font-size: 0.88rem;
+    color: #3f3b35;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .quad-lawn {
+    height: 28px;
+    background: linear-gradient(180deg, #5f8f3e, #466d2c);
+    border-top: 3px solid #9e4a36;
+  }
+
+  @media (max-width: 840px) {
+    .two-col {
       grid-template-columns: 1fr;
-      justify-items: center;
-      text-align: center;
     }
+  }
+  .synced {
+    margin: -0.6rem 0 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: #7a6f62;
   }
 </style>

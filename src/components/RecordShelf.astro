@@ -1,0 +1,223 @@
+---
+/**
+ * Home-page "record shelf": each featured project is an LP sleeve. Hovering
+ * slides the record out; clicking opens that project's write-up on Portfolio.
+ */
+import { PROJECTS } from '../data/siteConfig';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f8f3e'];
+---
+
+<section class="shelf-wrap" aria-labelledby="shelf-title">
+  <div class="shelf-head">
+    <h2 id="shelf-title">From the Record Shelf</h2>
+    <p>Six projects I built or led. Pull one out for the liner notes.</p>
+  </div>
+
+  <ul class="records">
+    {
+      PROJECTS.map((p, i) => (
+        <li style={`--label:${labelColors[i % labelColors.length]}`}>
+          <a href={`${base}/portfolio#reading-${p.id}`} class="lp">
+            <span class="vinyl" aria-hidden="true">
+              <span class="vinyl-label" />
+            </span>
+            <span class="sleeve">
+              <img src={`${base}/${p.cardImage}`} alt="" loading="lazy" />
+              <span class="sleeve-sticker">{p.arcanaNumeral}</span>
+            </span>
+            <span class="lp-title">{p.cardTitle}</span>
+            <span class="lp-meta">
+              {p.metrics[0].value} · {p.metrics[0].label}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="shelf-more"><a href={`${base}/portfolio`}>See the full spread &amp; live demos →</a></p>
+</section>
+
+<style>
+  .shelf-wrap {
+    max-width: 1180px;
+    margin: clamp(2.5rem, 5vw, 4rem) auto 0;
+    padding: 0 clamp(0.5rem, 2vw, 1.5rem);
+  }
+  .shelf-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1.2rem;
+    margin-bottom: 1.4rem;
+  }
+  .shelf-head h2 {
+    margin: 0;
+    color: var(--accent-bright);
+    font-size: clamp(1.5rem, 2.8vw, 2rem);
+  }
+  .shelf-head p {
+    margin: 0;
+    color: var(--ink-dim);
+  }
+
+  .records {
+    list-style: none;
+    margin: 0;
+    padding: 0 clamp(0.5rem, 2vw, 1.5rem);
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(0.9rem, 2.2vw, 1.8rem);
+    align-items: start;
+  }
+  .records li {
+    position: relative;
+  }
+
+  .lp {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .sleeve {
+    position: relative;
+    z-index: 1;
+    display: block;
+    aspect-ratio: 1;
+    padding: 6px;
+    background: linear-gradient(135deg, #f6efe0, #e5d8bf);
+    border-radius: 3px;
+    box-shadow:
+      inset 3px 0 0 rgba(255, 255, 255, 0.45),
+      inset 5px 0 0 rgba(70, 48, 28, 0.16),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.18),
+      0 14px 20px rgba(0, 0, 0, 0.52);
+    transition: transform 0.3s ease;
+  }
+  /* each sleeve's slice of the wooden shelf; slices overlap into one plank */
+  .sleeve::after {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    left: calc(-1 * clamp(0.9rem, 2.2vw, 1.8rem));
+    right: calc(-1 * clamp(0.9rem, 2.2vw, 1.8rem));
+    bottom: -18px;
+    height: 18px;
+    background:
+      linear-gradient(180deg, rgba(255, 240, 212, 0.28) 0 2px, transparent 2px 12px, rgba(0, 0, 0, 0.28) 12px),
+      repeating-linear-gradient(90deg, rgba(40, 22, 10, 0.08) 0 2px, transparent 2px 38px),
+      linear-gradient(180deg, #ab784f 0%, #7d502d 68%, #54341c 100%);
+    box-shadow: 0 12px 18px rgba(0, 0, 0, 0.58);
+  }
+  .lp:hover .sleeve::after,
+  .lp:focus-visible .sleeve::after {
+    transform: translateX(6%) translateY(4px); /* keep the shelf still while the sleeve moves */
+  }
+  .sleeve img {
+    position: absolute;
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    object-fit: cover;
+    border-radius: 1px;
+    filter: saturate(1.05) contrast(1.02);
+  }
+  .sleeve-sticker {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    color: #2b1c10;
+    background: var(--label);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  }
+  .vinyl {
+    position: absolute;
+    top: 4%;
+    left: 4%;
+    width: 92%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      conic-gradient(from 35deg, transparent 0deg, rgba(255, 255, 255, 0.16) 22deg, transparent 46deg, transparent 180deg, rgba(255, 255, 255, 0.14) 202deg, transparent 226deg),
+      radial-gradient(circle, transparent 0 15%, rgba(255, 255, 255, 0.08) 15.5% 16%, transparent 16.5%),
+      repeating-radial-gradient(circle, #101012 0 2px, #1e1c22 2px 3.2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55);
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .vinyl-label {
+    position: absolute;
+    inset: 33%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #e5dfd3 0 9%, #1a1512 10% 14%, transparent 15%),
+      radial-gradient(circle, transparent 58%, rgba(255, 255, 255, 0.45) 60% 65%, transparent 67%),
+      var(--label);
+  }
+  .lp:hover .vinyl,
+  .lp:focus-visible .vinyl {
+    transform: translateX(42%) rotate(160deg);
+  }
+  .lp:hover .sleeve,
+  .lp:focus-visible .sleeve {
+    transform: translateX(-6%) translateY(-4px);
+  }
+  .lp:focus-visible {
+    outline: none;
+  }
+  .lp:focus-visible .sleeve {
+    box-shadow:
+      0 0 0 3px var(--accent-bright),
+      0 14px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .lp-title {
+    margin-top: 1.6rem;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .lp-meta {
+    font-size: 0.75rem;
+    color: var(--ink-dim);
+  }
+
+  .shelf-more {
+    margin: 1.6rem 0 0;
+    text-align: right;
+  }
+  .shelf-more a {
+    color: var(--accent-bright);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .shelf-more a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 900px) {
+    .records {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 2rem;
+    }
+  }
+  @media (max-width: 520px) {
+    .records {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lp:hover .vinyl {
+      transform: translateX(22%) rotate(160deg);
+    }
+  }
+</style>

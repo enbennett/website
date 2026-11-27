@@ -1,0 +1,123 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="tensor" data-base={base}>
+  <div class="demo-tabs" role="group" aria-label="View">
+    <button type="button" data-v="gray">Grayscale gradient</button>
+    <button type="button" class="on" data-v="trace">Color tensor trace</button>
+    <button type="button" data-v="harris">Harris corners</button>
+  </div>
+  <div class="demo-figs two">
+    <figure><canvas data-c="in"></canvas><figcaption data-o="cap0">Input: fluorescent cells (blue nuclei, red filaments)</figcaption></figure>
+    <figure><canvas data-c="out"></canvas><figcaption data-o="cap1"></figcaption></figure>
+  </div>
+  <div class="demo-controls">
+    <label class="ctl">
+      <span>Integration scale σ <output data-o="s">1.5</output></span>
+      <input type="range" min="0.5" max="6" step="0.5" value="1.5" data-in="s" />
+    </label>
+    <label class="ctl" data-only="harris">
+      <span>Corners shown <output data-o="n">80</output></span>
+      <input type="range" min="10" max="250" step="10" value="80" data-in="n" />
+    </label>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, channel, toGray, gradients, blur, drawHeat, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
+
+  document.querySelectorAll<HTMLElement>('[data-demo="tensor"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const sIn = q<HTMLInputElement>('[data-in="s"]');
+      const nIn = q<HTMLInputElement>('[data-in="n"]');
+      const img = await loadRGB(`${root.dataset.base}/darkroom/cells.jpg`, 360);
+      const { w, h } = img;
+      let view = 'trace';
+
+      // per-channel gradients, summed into one tensor (computed once)
+      const N = w * h;
+      const Jxx = new Float32Array(N), Jxy = new Float32Array(N), Jyy = new Float32Array(N);
+      for (const c of [0, 1, 2] as const) {
+        const { ix, iy } = gradients(channel(img, c));
+        for (let i = 0; i < N; i++) {
+          Jxx[i] += ix.d[i] * ix.d[i];
+          Jxy[i] += ix.d[i] * iy.d[i];
+          Jyy[i] += iy.d[i] * iy.d[i];
+        }
+      }
+      const gGray = gradients(toGray(img));
+      const inC = q<HTMLCanvasElement>('[data-c="in"]');
+
+      const drawInput = (corners: [number, number][] = []) => {
+        inC.width = w;
+        inC.height = h;
+        const ctx = inC.getContext('2d')!;
+        const id = ctx.createImageData(w, h);
+        id.data.set(img.d);
+        ctx.putImageData(id, 0, 0);
+        ctx.strokeStyle = '#ffe566';
+        ctx.lineWidth = 1.3;
+        for (const [x, y] of corners) {
+          ctx.beginPath();
+          ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      };
+
+      const run = () => {
+        const s = Number(sIn.value);
+        q('[data-o="s"]').textContent = s.toFixed(1);
+        q('[data-o="n"]').textContent = nIn.value;
+        root.querySelectorAll<HTMLElement>('[data-only="harris"]').forEach((el) => (el.style.display = view === 'harris' ? '' : 'none'));
+        const out = q<HTMLCanvasElement>('[data-c="out"]');
+        if (view === 'gray') {
+          const g = blur({ w, h, d: Float32Array.from(gGray.ix.d, (v, i) => Math.hypot(v, gGray.iy.d[i])) }, s);
+          drawHeat(out, g);
+          drawInput();
+          q('[data-o="cap1"]').textContent = 'Gradient magnitude after converting to gray: red and blue collapse to similar grays, so edges fade';
+          return;
+        }
+        const bxx = blur({ w, h, d: Jxx }, s).d, bxy = blur({ w, h, d: Jxy }, s).d, byy = blur({ w, h, d: Jyy }, s).d;
+        if (view === 'trace') {
+          const tr: Gray = { w, h, d: Float32Array.from(bxx, (v, i) => Math.sqrt(v + byy[i])) };
+          drawHeat(out, tr);
+          drawInput();
+          q('[data-o="cap1"]').textContent = 'Trace of the color structure tensor: nuclei and filaments both come through';
+          return;
+        }
+        const k = 0.05;
+        const R = Float32Array.from(bxx, (a, i) => a * byy[i] - bxy[i] * bxy[i] - k * (a + byy[i]) ** 2);
+        let mx = 0;
+        for (const v of R) if (v > mx) mx = v;
+        const cand: [number, number, number][] = [];
+        for (let y = 2; y < h - 2; y++)
+          for (let x = 2; x < w - 2; x++) {
+            const v = R[y * w + x];
+            if (v < 0.01 * mx) continue;
+            let ok = true;
+            for (let j = -2; j <= 2 && ok; j++) for (let i = -2; i <= 2; i++) if ((i || j) && R[(y + j) * w + x + i] >= v) { ok = false; break; }
+            if (ok) cand.push([v, x, y]);
+          }
+        cand.sort((a, b) => b[0] - a[0]);
+        const top = cand.slice(0, Number(nIn.value)).map(([, x, y]) => [x, y] as [number, number]);
+        drawHeat(out, { w, h, d: Float32Array.from(R, (v) => Math.sign(v) * Math.sqrt(Math.abs(v))) }, [0, Math.sqrt(mx)]);
+        drawInput(top);
+        q('[data-o="cap1"]').textContent = `Harris response R = det(J) − k·tr(J)², strongest ${top.length} corners circled at left`;
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) =>
+        b.addEventListener('click', () => {
+          view = b.dataset.v!;
+          root.querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === b));
+          run();
+        }),
+      );
+      const rerun = debounce(run, 60);
+      sIn.addEventListener('input', rerun);
+      nIn.addEventListener('input', rerun);
+      run();
+    });
+  });
+</script>

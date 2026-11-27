@@ -1,0 +1,80 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="conv" data-base={base}>
+  <div class="demo-tabs" role="group" aria-label="Kernel presets">
+    <button type="button" data-k="0,0,0,0,1,0,0,0,0">Identity</button>
+    <button type="button" data-k="0.0625,0.125,0.0625,0.125,0.25,0.125,0.0625,0.125,0.0625">Gaussian blur</button>
+    <button type="button" data-k="0,-1,0,-1,5,-1,0,-1,0">Sharpen</button>
+    <button type="button" class="on" data-k="-1,0,1,-2,0,2,-1,0,1">Sobel x</button>
+    <button type="button" data-k="-1,-2,-1,0,0,0,1,2,1">Sobel y</button>
+    <button type="button" data-k="0,1,0,1,-4,1,0,1,0">Laplacian</button>
+    <button type="button" data-k="-2,-1,0,-1,1,1,0,1,2">Emboss</button>
+  </div>
+  <div class="conv-row">
+    <figure><canvas data-c="in"></canvas><figcaption>Input</figcaption></figure>
+    <div class="kernel">
+      <span class="kernel-label">3×3 kernel (edit me)</span>
+      <div class="kgrid">{Array.from({ length: 9 }, (_, i) => <input type="number" step="0.25" data-k-i={i} aria-label={`Kernel weight ${i + 1}`} />)}</div>
+      <div class="kernel-checks">
+        <label class="check"><input type="checkbox" data-in="relu" checked /> ReLU</label>
+        <label class="check"><input type="checkbox" data-in="pool" /> 2×2 max-pool</label>
+      </div>
+    </div>
+    <figure><canvas data-c="out" class="pixelated"></canvas><figcaption data-o="cap">Feature map</figcaption></figure>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, toGray, convolve3, drawGray, minMax, whenVisible, type Gray } from '../../scripts/imgkit';
+
+  document.querySelectorAll<HTMLElement>('[data-demo="conv"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const img = toGray(await loadRGB(`${root.dataset.base}/darkroom/dog.jpg`, 240));
+      drawGray(q<HTMLCanvasElement>('[data-c="in"]'), img);
+      const cells = Array.from(root.querySelectorAll<HTMLInputElement>('[data-k-i]'));
+      const relu = q<HTMLInputElement>('[data-in="relu"]');
+      const pool = q<HTMLInputElement>('[data-in="pool"]');
+
+      const setKernel = (k: number[]) => cells.forEach((c, i) => (c.value = String(+k[i].toFixed(4))));
+      const run = () => {
+        const k = cells.map((c) => Number(c.value) || 0);
+        let f: Gray = convolve3(img, k);
+        if (relu.checked) f = { ...f, d: f.d.map((v) => Math.max(0, v)) };
+        if (pool.checked) {
+          const w = f.w >> 1, h = f.h >> 1;
+          const d = new Float32Array(w * h);
+          for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+              const i = 2 * y * f.w + 2 * x;
+              d[y * w + x] = Math.max(f.d[i], f.d[i + 1], f.d[i + f.w], f.d[i + f.w + 1]);
+            }
+          f = { w, h, d };
+        }
+        const [lo, hi] = minMax(f.d);
+        drawGray(q<HTMLCanvasElement>('[data-c="out"]'), f, [lo, hi]);
+        q('[data-o="cap"]').textContent = `Feature map ${f.w}×${f.h}${relu.checked ? ' · ReLU' : ''}${pool.checked ? ' · pooled' : ''}`;
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) =>
+        b.addEventListener('click', () => {
+          root.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x === b));
+          setKernel(b.dataset.k!.split(',').map(Number));
+          run();
+        }),
+      );
+      cells.forEach((c) =>
+        c.addEventListener('input', () => {
+          root.querySelectorAll('[data-k]').forEach((x) => x.classList.remove('on'));
+          run();
+        }),
+      );
+      relu.addEventListener('change', run);
+      pool.addEventListener('change', run);
+      setKernel([-1, 0, 1, -2, 0, 2, -1, 0, 1]);
+      run();
+    });
+  });
+</script>

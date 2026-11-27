@@ -1,0 +1,111 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="hybrid" data-base={base}>
+  <div class="demo-tabs" role="group" aria-label="View">
+    <button type="button" class="on" data-v="hybrid">Hybrid image</button>
+    <button type="button" data-v="sharpen">Sharpening</button>
+  </div>
+  <div class="demo-figs three">
+    <figure><canvas data-c="a"></canvas><figcaption data-o="ca"></figcaption></figure>
+    <figure><canvas data-c="b"></canvas><figcaption data-o="cb"></figcaption></figure>
+    <figure><canvas data-c="c"></canvas><figcaption data-o="cc"></figcaption></figure>
+  </div>
+  <div class="demo-controls">
+    <label class="ctl">
+      <span>Gaussian σ <output data-o="s">6</output></span>
+      <input type="range" min="1" max="14" step="1" value="6" data-in="s" />
+    </label>
+    <label class="ctl" data-only="sharpen">
+      <span>Detail added back <output data-o="k">1.0</output>×</span>
+      <input type="range" min="0" max="3" step="0.1" value="1" data-in="k" />
+    </label>
+    <button type="button" class="demo-btn" data-only="hybrid" data-act="swap">Swap which animal is low-pass</button>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, channel, blur, drawRGB, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+
+  document.querySelectorAll<HTMLElement>('[data-demo="hybrid"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const sIn = q<HTMLInputElement>('[data-in="s"]');
+      const kIn = q<HTMLInputElement>('[data-in="k"]');
+      const base = root.dataset.base;
+      const [cat, dog] = await Promise.all([loadRGB(`${base}/darkroom/cat.jpg`, 300), loadRGB(`${base}/darkroom/dog.jpg`, 300)]);
+      let swapped = false;
+      let view = 'hybrid';
+
+      // per-channel low-pass and high-pass (high-pass kept signed)
+      const split = (img: RGB, sigma: number) => {
+        const N = img.w * img.h;
+        const lo = new Float32Array(N * 3), hi = new Float32Array(N * 3);
+        for (const c of [0, 1, 2] as const) {
+          const src = channel(img, c);
+          const b = blur(src, sigma);
+          for (let i = 0; i < N; i++) {
+            lo[i * 3 + c] = b.d[i];
+            hi[i * 3 + c] = src.d[i] - b.d[i];
+          }
+        }
+        return { lo, hi };
+      };
+      const toRGB = (w: number, h: number, f: (i: number, c: number) => number): RGB => {
+        const d = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < w * h; i++) {
+          for (let c = 0; c < 3; c++) d[i * 4 + c] = f(i, c);
+          d[i * 4 + 3] = 255;
+        }
+        return { w, h, d };
+      };
+
+      const run = () => {
+        const sigma = Number(sIn.value);
+        const k = Number(kIn.value);
+        q('[data-o="s"]').textContent = String(sigma);
+        q('[data-o="k"]').textContent = k.toFixed(1);
+        root.querySelectorAll<HTMLElement>('[data-only="sharpen"]').forEach((el) => (el.style.display = view === 'sharpen' ? '' : 'none'));
+        root.querySelectorAll<HTMLElement>('[data-only="hybrid"]').forEach((el) => (el.style.display = view === 'hybrid' ? '' : 'none'));
+        const [low, high]: [RGB, RGB] = swapped ? [cat, dog] : [dog, cat];
+        const { w, h } = low;
+        const cv = (n: string) => q<HTMLCanvasElement>(`[data-c="${n}"]`);
+        if (view === 'hybrid') {
+          const L = split(low, sigma).lo;
+          const Hh = split(high, sigma).hi;
+          drawRGB(cv('a'), toRGB(w, h, (i, c) => L[i * 3 + c]));
+          drawRGB(cv('b'), toRGB(w, h, (i, c) => 128 + 2 * Hh[i * 3 + c]));
+          drawRGB(cv('c'), toRGB(w, h, (i, c) => L[i * 3 + c] + Hh[i * 3 + c]));
+          q('[data-o="ca"]').textContent = `Low-pass: G_σ ∗ ${swapped ? 'cat' : 'dog'}`;
+          q('[data-o="cb"]').textContent = `High-pass: ${swapped ? 'dog' : 'cat'} − G_σ ∗ ${swapped ? 'dog' : 'cat'} (shown around gray)`;
+          q('[data-o="cc"]').textContent = 'Hybrid: sum of the two. Lean back from the screen';
+        } else {
+          const src = high;
+          const { lo, hi } = split(src, sigma);
+          drawRGB(cv('a'), src);
+          drawRGB(cv('b'), toRGB(w, h, (i, c) => 128 + 2 * hi[i * 3 + c]));
+          drawRGB(cv('c'), toRGB(w, h, (i, c) => lo[i * 3 + c] + (1 + k) * hi[i * 3 + c]));
+          q('[data-o="ca"]').textContent = 'Original';
+          q('[data-o="cb"]').textContent = 'Detail: I − G_σ ∗ I';
+          q('[data-o="cc"]').textContent = `Sharpened: I + ${k.toFixed(1)}·(I − G_σ ∗ I)`;
+        }
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) =>
+        b.addEventListener('click', () => {
+          view = b.dataset.v!;
+          root.querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === b));
+          run();
+        }),
+      );
+      sIn.addEventListener('input', debounce(run, 80));
+      kIn.addEventListener('input', debounce(run, 60));
+      q('[data-act="swap"]').addEventListener('click', () => {
+        swapped = !swapped;
+        run();
+      });
+      run();
+    });
+  });
+</script>

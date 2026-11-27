@@ -1,0 +1,68 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="contrast" data-base={base}>
+  <div class="demo-figs two">
+    <figure><canvas data-c="orig"></canvas><figcaption>Original</figcaption><canvas class="hist" data-c="h0" width="360" height="90"></canvas></figure>
+    <figure><canvas data-c="out"></canvas><figcaption>Stretched</figcaption><canvas class="hist" data-c="h1" width="360" height="90"></canvas></figure>
+  </div>
+  <div class="demo-controls">
+    <label class="ctl">
+      <span>Discard from each tail <output data-o="p">1%</output></span>
+      <input type="range" min="0" max="10" step="0.5" value="1" data-in="p" />
+    </label>
+    <p class="readout" data-o="read"></p>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, toGray, histogram, percentile, drawGray, whenVisible } from '../../scripts/imgkit';
+
+  function drawHist(c: HTMLCanvasElement, h: Float64Array, lo?: number, hi?: number) {
+    const ctx = c.getContext('2d')!;
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+    const max = Math.max(...h);
+    ctx.fillStyle = 'rgba(255, 207, 185, 0.85)';
+    for (let v = 0; v < 256; v++) {
+      const bh = Math.sqrt(h[v] / max) * (H - 6);
+      ctx.fillRect((v / 256) * W, H - bh, W / 256 + 0.5, bh);
+    }
+    ctx.strokeStyle = '#ff6a4d';
+    ctx.lineWidth = 1.5;
+    for (const m of [lo, hi]) {
+      if (m === undefined) continue;
+      ctx.beginPath();
+      ctx.moveTo((m / 255) * W, 0);
+      ctx.lineTo((m / 255) * W, H);
+      ctx.stroke();
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-demo="contrast"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+      const img = toGray(await loadRGB(`${root.dataset.base}/darkroom/night.jpg`, 420));
+      const hist = histogram(img);
+      drawGray(q('[data-c="orig"]') as HTMLCanvasElement, img);
+      const input = q('[data-in="p"]') as HTMLInputElement;
+      const run = () => {
+        const p = Number(input.value) / 100;
+        q('[data-o="p"]').textContent = `${input.value}%`;
+        const lo = percentile(hist, p);
+        const hi = Math.max(lo + 1, percentile(hist, 1 - p));
+        const out = { w: img.w, h: img.h, d: img.d.map((v) => Math.max(0, Math.min(255, ((v - lo) / (hi - lo)) * 255))) };
+        drawGray(q('[data-c="out"]') as HTMLCanvasElement, out);
+        drawHist(q('[data-c="h0"]') as HTMLCanvasElement, hist, lo, hi);
+        drawHist(q('[data-c="h1"]') as HTMLCanvasElement, histogram(out));
+        q('[data-o="read"]').textContent =
+          p === 0
+            ? `Plain min–max: r_min = ${lo}, r_max = ${hi}. A few bright pixels pin r_max near 255, so almost nothing changes.`
+            : `Ignoring the darkest and brightest ${input.value}%: r_min = ${lo}, r_max = ${hi}.`;
+      };
+      input.addEventListener('input', run);
+      run();
+    });
+  });
+</script>

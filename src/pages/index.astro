@@ -2,26 +2,32 @@
 import Layout from '../layouts/Layout.astro';
 import KnobNav from '../components/KnobNav.astro';
 import RecordPlayer from '../components/RecordPlayer.astro';
+import RecordShelf from '../components/RecordShelf.astro';
+import { SITE_META } from '../data/siteConfig';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-// --- Spotify ---------------------------------------------------------------
-// TODO(Emma): replace these with your own links.
-//  • Profile: open Spotify → your profile → ··· → Share → Copy link to profile
-//  • Playlist IDs: open a playlist → ··· → Share → Copy link, then paste just the
-//    id from open.spotify.com/playlist/<THIS_PART>?... below.
-const spotifyProfile = 'https://open.spotify.com/user/emmanbennett';
-// TODO(Emma): add more playlist ids here anytime (the part after /playlist/).
-const playlists: string[] = [
-  '7aQTHt0FiN8z02NJgMda3Z', // Emma's monthly playlist
-];
+// --- Spotify: profile + playlist live in src/data/siteConfig.ts -------------
+const spotifyProfile = SITE_META.spotifyProfile;
+const playlists: string[] = [SITE_META.spotifyPlaylist];
 ---
 
-<Layout title="Emma Bennett" theme="home">
+<Layout title="Emma N. Bennett — Computer Vision, 3D & Graph ML" theme="home">
   <main>
-    <!-- Hero: the turntable spans the page; nav knobs mount on the deck -->
+    <!-- Hero: brass identity plaque + turntable console -->
     <section class="hero">
-      <h1 class="sr-only">Emma Bennett</h1>
+      <div class="console-banner">
+        <div class="banner-id">
+          <h1>Emma N. Bennett</h1>
+          <p>CS Ph.D. Candidate at Mizzou · Computer Vision, 3D Point Clouds &amp; Graph Deep Learning</p>
+        </div>
+        <div class="banner-actions">
+          <a class="selector lit" href={`${base}/files/cv.pdf`} target="_blank" rel="noopener noreferrer">
+            <span class="led" aria-hidden="true"></span><span class="sel-label">CV ↗<small>PDF · new tab</small></span>
+          </a>
+        </div>
+      </div>
+
       <div class="deck">
         <div class="deck-controls">
           <KnobNav active="home" labels="left" />
@@ -44,6 +50,8 @@ const playlists: string[] = [
           <span class="detail-brand">hi&middot;fi</span>
         </div>
       </div>
+
+      <RecordShelf />
     </section>
 
     <!-- About me, styled as the back of a record sleeve ("Side B") -->
@@ -65,31 +73,57 @@ const playlists: string[] = [
               </figure>
 
               <ul class="tracklist" aria-label="A few things about me">
-                <li><span>B1</span> Chemical engineer turned computer scientist</li>
-                <li><span>B2</span> CS PhD student at Mizzou 🐯</li>
-                <li><span>B3</span> Computer vision &amp; graph ML researcher</li>
-                <li><span>B4</span> Quantum machine learning dabbler</li>
+                <li><span>B1</span> CS Ph.D. candidate at Mizzou (4.00 M.S. CS) 🐯</li>
+                <li><span>B2</span> 3D SfM point-cloud &amp; graph deep learning (PyTorch)</li>
+                <li><span>B3</span> 3× first-author researcher (JARS, IJCNN, SPIE)</li>
+                <li><span>B4</span> Former consulting engineer at Burns &amp; McDonnell</li>
               </ul>
             </div>
 
             <div class="notes">
               <p>
-                Welcome to my webpage! This is a personal project to sharpen my
-                coding — flip through the knobs above to see my finished work
-                under Portfolio, or leave me a note on the Friends tab.
+                Hi, I'm Emma! I research computer vision, 3D point-cloud and graph deep learning, and large-scale
+                synthetic data pipelines in the MAVI Research Lab at the University of Missouri—building models and
+                fast, reproducible Python/PyTorch workflows that hold up on messy real-world and simulated scenes.
               </p>
               <p>
-                I earned my bachelor's in chemical engineering at Mizzou (go
-                tigers!) in 2019 and spent about four years as an industrial
-                water process engineer. I'd always been drawn to coding, so I
-                went back for it — I finished my master's in computer science in
-                2025 and I'm now a PhD student, researching computer vision and
-                graph neural networks.
+                Before returning to Mizzou for my M.S. and Ph.D. in Computer Science, I earned my B.S. in Chemical
+                Engineering (Minor in Mathematics) and spent nearly four years at Burns &amp; McDonnell modeling
+                hydraulic and industrial process systems. Flip to <a href={`${base}/portfolio`}><strong>Portfolio</strong></a>
+                to try interactive 3D point-cloud, multi-layer CNT tracing, and perceptual color-quantization demos
+                right in your browser, or step into the <a href={`${base}/darkroom`}><strong>Darkroom</strong></a> to
+                develop the image-processing algorithms from my coursework yourself.
               </p>
 
-              <a class="resume-sticker" href={`${base}/files/resume.pdf`}>
-                RESUME <span aria-hidden="true">↗</span>
-              </a>
+              <div class="credits">
+                <p class="credits-head"><span>Also on this record</span></p>
+                <ul class="credit-grid">
+                  <li>
+                    <a class="credit cv" href={`${base}/files/cv.pdf`} target="_blank" rel="noopener noreferrer">
+                      <span class="disc" aria-hidden="true">CV</span>
+                      <span class="credit-text"><strong>Curriculum vitae</strong><small>PDF · opens in a new tab</small></span>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="credit" href={SITE_META.github} target="_blank" rel="noopener noreferrer">
+                      <span class="disc" aria-hidden="true">GH</span>
+                      <span class="credit-text"><strong>GitHub</strong><small>Code &amp; project repos ↗</small></span>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="credit" href={SITE_META.scholar} target="_blank" rel="noopener noreferrer">
+                      <span class="disc" aria-hidden="true">GS</span>
+                      <span class="credit-text"><strong>Google Scholar</strong><small>Papers &amp; citations ↗</small></span>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="credit" href={SITE_META.linkedin} target="_blank" rel="noopener noreferrer">
+                      <span class="disc" aria-hidden="true">in</span>
+                      <span class="credit-text"><strong>LinkedIn</strong><small>Experience &amp; contact ↗</small></span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </article>
@@ -104,18 +138,43 @@ const playlists: string[] = [
               </a>
             </div>
             <div class="amp-meters">
-              <div class="vu">
-                <span class="vu-glass"></span>
-                <span class="vu-peak"></span>
-                <span class="vu-needle"></span>
-                <span class="vu-tag">L</span>
-              </div>
-              <div class="vu">
-                <span class="vu-glass"></span>
-                <span class="vu-peak vu-peak-r"></span>
-                <span class="vu-needle vu-needle-r"></span>
-                <span class="vu-tag">R</span>
-              </div>
+              {
+                ['L', 'R'].map((ch, idx) => (
+                  <div class="vu">
+                    <svg class="vu-scale" viewBox="0 0 180 76" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                      {/* Normal dB scale arc (-20 to 0) */}
+                      <path d="M24 56 A82 82 0 0 1 124 27" fill="none" stroke="#3b3629" stroke-width="1.4" />
+                      {/* Red overload zone (0 to +3 dB) */}
+                      <path d="M124 27 A82 82 0 0 1 156 56" fill="none" stroke="#c0392b" stroke-width="3.2" />
+                      {/* Radial dB tick marks */}
+                      {[-38, -26, -15, -6, 3, 12, 22, 31, 39].map((ang, ti) => (
+                        <line
+                          x1="90"
+                          y1="14"
+                          x2="90"
+                          y2={ti === 6 ? '22' : '19'}
+                          stroke={ti >= 6 ? '#c0392b' : '#3b3629'}
+                          stroke-width={ti % 2 === 0 ? '1.3' : '0.8'}
+                          transform={`rotate(${ang} 90 96)`}
+                        />
+                      ))}
+                      <g font-family="ui-monospace, monospace" font-size="6.4" font-weight="700" fill="#464030" text-anchor="middle">
+                        <text x="34" y="42">-20</text>
+                        <text x="56" y="29">-10</text>
+                        <text x="79" y="23">-5</text>
+                        <text x="102" y="22">-3</text>
+                        <text x="122" y="24" fill="#b02e20">0</text>
+                        <text x="147" y="39" fill="#b02e20">+3</text>
+                        <text x="90" y="46" font-size="7.5" letter-spacing="1.8" opacity="0.72">VU</text>
+                      </g>
+                    </svg>
+                    <span class:list={['vu-peak', { 'vu-peak-r': idx === 1 }]}></span>
+                    <span class:list={['vu-needle', { 'vu-needle-r': idx === 1 }]}></span>
+                    <span class="vu-hub"></span>
+                    <span class="vu-tag">{ch}</span>
+                  </div>
+                ))
+              }
             </div>
             <div class="amp-controls">
               <span class="ctl"><span class="amp-knob"></span><em>bass</em></span>
@@ -173,7 +232,7 @@ const playlists: string[] = [
     /* dark cabinet wood: vertical grain (contrasts the deck's horizontal grain) */
     background-image:
       radial-gradient(130% 80% at 50% -12%, rgba(255, 228, 190, 0.12), transparent 55%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.055 0.0026' numOctaves='4' seed='6'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.16 0 0 0 0 0.09 0 0 0 0 0.04 0.6 0 0 0 0'/%3E%3C/filter%3E%3Crect width='560' height='560' filter='url(%23d)'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.055 0.0026' numOctaves='4' seed='6' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.16 0 0 0 0 0.09 0 0 0 0 0.04 0.6 0 0 0 0'/%3E%3C/filter%3E%3Crect width='560' height='560' filter='url(%23d)'/%3E%3C/svg%3E"),
       linear-gradient(180deg, #2d1c10, #1c1209);
     background-size: cover, 560px 560px, cover;
     box-shadow: inset 0 -22px 40px rgba(0, 0, 0, 0.5);
@@ -527,27 +586,7 @@ const playlists: string[] = [
     flex: 0 0 auto;
   }
 
-  .resume-sticker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: var(--space-2);
-    background: var(--accent);
-    color: #3a2708;
-    text-decoration: none;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    padding: 0.55rem 1.3rem;
-    border-radius: 999px;
-    transform: rotate(-1.5deg);
-    box-shadow: 0 3px 0 #9c7415, 0 6px 12px rgba(0, 0, 0, 0.3);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
 
-  .resume-sticker:hover {
-    transform: rotate(-1.5deg) translateY(-2px);
-    box-shadow: 0 5px 0 #9c7415, 0 9px 16px rgba(0, 0, 0, 0.35);
-  }
 
   /* ---------- Side B: two columns on the shag ---------- */
   .sideb-grid {
@@ -604,18 +643,34 @@ const playlists: string[] = [
   }
   .vu {
     position: relative;
-    height: 74px;
+    height: 78px;
     border-radius: 5px;
     overflow: hidden;
-    background: linear-gradient(180deg, #eef1e4, #d3d8c4);
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), inset 0 0 0 2px #7d7360, 0 1px 0 rgba(255, 255, 255, 0.5);
+    background:
+      radial-gradient(120% 95% at 50% 105%, rgba(255, 206, 112, 0.42), transparent 68%),
+      linear-gradient(180deg, #f6f0dc 0%, #e7dec2 60%, #d4c9ab 100%);
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.34),
+      inset 0 0 0 2px #6e6451,
+      0 1px 0 rgba(255, 255, 255, 0.55);
   }
-  .vu-glass {
+  .vu-scale {
     position: absolute;
     inset: 0;
-    background-image:
-      radial-gradient(120% 150% at 50% 130%, transparent 61%, rgba(30, 40, 20, 0.18) 62%, transparent 63.5%),
-      radial-gradient(120% 150% at 50% 130%, transparent 73%, rgba(30, 40, 20, 0.18) 74%, transparent 75.5%);
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .vu-hub {
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 30%, #6b655c, #1c1916);
+    z-index: 1;
   }
   .vu::after {
     content: '';
@@ -840,7 +895,7 @@ const playlists: string[] = [
     font-weight: 700;
     font-size: 0.85rem;
     padding: 0.4rem 0.9rem;
-    border-radius: 999px;
+    border-radius: 6px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
@@ -862,6 +917,218 @@ const playlists: string[] = [
     color: #f3ece0;
     font-style: italic;
     opacity: 0.85;
+  }
+
+  /* ---------- brushed-brass console identity banner ---------- */
+  .console-banner {
+    max-width: 1180px;
+    margin: 0 auto 1.15rem;
+    padding: 0.85rem 1.35rem;
+    border-radius: var(--radius-md);
+    background:
+      linear-gradient(180deg, rgba(216, 169, 58, 0.14), rgba(18, 11, 5, 0.55));
+    border: 1px solid rgba(216, 169, 58, 0.42);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+  }
+  .banner-id h1 {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.8vw, 2rem);
+    color: var(--accent-bright);
+  }
+  .banner-id p {
+    margin: 0.15rem 0 0;
+    font-size: 0.9rem;
+    color: var(--ink);
+    opacity: 0.92;
+  }
+  /* hi-fi input-selector buttons: brushed aluminum keys with an indicator LED */
+  .banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 5px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #120b06, #2a1c10);
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.7),
+      0 1px 0 rgba(255, 230, 190, 0.12);
+  }
+  .selector {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 120px;
+    padding: 0.55rem 1.1rem 0.55rem 0.85rem;
+    text-decoration: none;
+    color: #2a2118;
+    background:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, #f1ece2 0%, #cfc6b6 55%, #b9ae9b 100%);
+    border-right: 1px solid rgba(0, 0, 0, 0.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  }
+  .selector:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+  .selector:last-child {
+    border-right: 0;
+    border-radius: 0 5px 5px 0;
+  }
+  .selector:hover {
+    filter: brightness(1.05);
+  }
+  .selector:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+  .selector:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+    z-index: 1;
+  }
+  .led {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #6b5a3a, #2a2014);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+  .selector.lit .led,
+  .selector:hover .led {
+    background: radial-gradient(circle at 35% 30%, #fff3c4, #f2b33a 55%, #a86a10);
+    box-shadow: 0 0 8px 2px rgba(242, 179, 58, 0.65);
+  }
+  .sel-label {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+  }
+  .sel-label small {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b5d4c;
+  }
+
+  .notes a {
+    color: #7d4e12;
+  }
+
+
+  /* ---------- liner-notes credits (CV + profiles) ---------- */
+  .credits {
+    margin-top: var(--space-4);
+  }
+  .credits-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8a6a48;
+  }
+  .credits-head::before,
+  .credits-head::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(58, 42, 28, 0.22);
+  }
+  .credit-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .credit {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 100%;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--ink-dark);
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(58, 42, 28, 0.16);
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .credit:hover,
+  .credit:focus-visible {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(110, 69, 39, 0.5);
+    transform: translateY(-1px);
+  }
+  /* a tiny record label */
+  .disc {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    color: #f4ecdd;
+    background:
+      radial-gradient(circle, #1a1410 0 2px, transparent 2.5px),
+      radial-gradient(circle, #6e4527 0 58%, transparent 59%),
+      repeating-radial-gradient(circle, #1d1a17 0 1px, #2c2824 1px 2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+  .credit.cv {
+    background: linear-gradient(180deg, #f3d77e, #dcb24a);
+    border-color: #b98a24;
+  }
+  .credit.cv:hover {
+    background: linear-gradient(180deg, #f7df92, #e3bb55);
+  }
+  .credit.cv .disc {
+    background:
+      radial-gradient(circle, #1a1410 0 2px, transparent 2.5px),
+      radial-gradient(circle, #a8331f 0 58%, transparent 59%),
+      repeating-radial-gradient(circle, #1d1a17 0 1px, #2c2824 1px 2px);
+  }
+  .credit-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .credit-text strong {
+    font-size: 0.92rem;
+  }
+  .credit-text small {
+    font-size: 0.74rem;
+    color: #6b5a48;
+  }
+  .credit.cv small {
+    color: #5a4214;
+  }
+  @media (max-width: 420px) {
+    .credit-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   /* ---------- responsive ---------- */

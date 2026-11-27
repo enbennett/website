@@ -1,0 +1,169 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="demo" data-demo="watershed" data-base={base}>
+  <div class="demo-figs three">
+    <figure><canvas data-c="mask"></canvas><figcaption>K-means mask after opening</figcaption></figure>
+    <figure><canvas data-c="dt"></canvas><figcaption>Distance transform + markers</figcaption></figure>
+    <figure><canvas data-c="seg"></canvas><figcaption data-o="cap">Segmented cells</figcaption></figure>
+  </div>
+  <div class="demo-controls">
+    <label class="ctl">
+      <span>Opening radius <output data-o="r">1</output> px</span>
+      <input type="range" min="0" max="3" step="1" value="1" data-in="r" />
+    </label>
+    <label class="ctl">
+      <span>Minimum peak spacing <output data-o="d">5</output> px</span>
+      <input type="range" min="2" max="10" step="1" value="5" data-in="d" />
+    </label>
+    <p class="readout">My full-resolution pipeline (with OpenCV's watershed) counted <strong>252 cells</strong> on this slide.</p>
+  </div>
+</div>
+
+<script>
+  import { loadRGB, toGray, drawGray, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+
+  // binary morphology with a square structuring element (separable min/max)
+  function morph(src: Uint8Array, w: number, h: number, r: number, dilate: boolean): Uint8Array {
+    if (r === 0) return src.slice();
+    const tmp = new Uint8Array(w * h);
+    const out = new Uint8Array(w * h);
+    const pick = dilate ? (a: number, b: number) => a | b : (a: number, b: number) => a & b;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let v = dilate ? 0 : 1;
+        for (let i = -r; i <= r; i++) v = pick(v, src[y * w + Math.min(w - 1, Math.max(0, x + i))]);
+        tmp[y * w + x] = v;
+      }
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let v = dilate ? 0 : 1;
+        for (let j = -r; j <= r; j++) v = pick(v, tmp[Math.min(h - 1, Math.max(0, y + j)) * w + x]);
+        out[y * w + x] = v;
+      }
+    return out;
+  }
+
+  // two-pass chamfer (3-4) distance transform, in pixels
+  function distance(mask: Uint8Array, w: number, h: number): Float32Array {
+    const INF = 1e9;
+    const d = new Float32Array(w * h);
+    for (let i = 0; i < d.length; i++) d[i] = mask[i] ? INF : 0;
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x]);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], at(x - 1, y) + 3, at(x, y - 1) + 3, at(x - 1, y - 1) + 4, at(x + 1, y - 1) + 4);
+    for (let y = h - 1; y >= 0; y--)
+      for (let x = w - 1; x >= 0; x--)
+        if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], at(x + 1, y) + 3, at(x, y + 1) + 3, at(x + 1, y + 1) + 4, at(x - 1, y + 1) + 4);
+    for (let i = 0; i < d.length; i++) d[i] /= 3;
+    return d;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-demo="watershed"]').forEach((root) => {
+    whenVisible(root, async () => {
+      const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const rIn = q<HTMLInputElement>('[data-in="r"]');
+      const dIn = q<HTMLInputElement>('[data-in="d"]');
+      const base = root.dataset.base;
+      const [maskImg, photo]: [RGB, RGB] = await Promise.all([loadRGB(`${base}/darkroom/glomus_mask.jpg`, 420), loadRGB(`${base}/darkroom/glomus_crop.jpg`, 420)]);
+      const { w, h } = maskImg;
+      const raw = new Uint8Array(w * h);
+      toGray(maskImg).d.forEach((v, i) => (raw[i] = v > 128 ? 1 : 0));
+
+      const run = () => {
+        const r = Number(rIn.value);
+        const md = Number(dIn.value);
+        q('[data-o="r"]').textContent = String(r);
+        q('[data-o="d"]').textContent = String(md);
+
+        // 1. opening (erode → dilate) removes specks and thin bridges between nuclei
+        const opened = morph(morph(raw, w, h, r, false), w, h, r, true);
+        drawGray(q<HTMLCanvasElement>('[data-c="mask"]'), { w, h, d: Float32Array.from(opened, (v) => v * 255) });
+
+        // 2. distance transform; peaks = sure-foreground markers
+        const dt = distance(opened, w, h);
+        const peak = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++) {
+            const v = dt[y * w + x];
+            if (v < 2) continue;
+            let ok = true;
+            for (let j = -md; j <= md && ok; j++)
+              for (let i = -md; i <= md; i++) {
+                const xx = x + i, yy = y + j;
+                if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                if (dt[yy * w + xx] > v) { ok = false; break; }
+              }
+            if (ok) peak[y * w + x] = 1;
+          }
+        // plateau pixels → one marker each (connected components of the peak mask)
+        const label = new Int32Array(w * h);
+        const queue = new Int32Array(w * h);
+        let n = 0;
+        for (let i = 0; i < peak.length; i++) {
+          if (!peak[i] || label[i]) continue;
+          n++;
+          let qh = 0, qt = 0;
+          queue[qt++] = i;
+          label[i] = n;
+          while (qh < qt) {
+            const p = queue[qh++], px = p % w, py = (p - px) / w;
+            for (let j = -1; j <= 1; j++)
+              for (let k = -1; k <= 1; k++) {
+                const xx = px + k, yy = py + j;
+                if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                const o = yy * w + xx;
+                if (peak[o] && !label[o]) { label[o] = n; queue[qt++] = o; }
+              }
+          }
+        }
+        const dtc = q<HTMLCanvasElement>('[data-c="dt"]');
+        drawHeat(dtc, { w, h, d: dt });
+        const dctx = dtc.getContext('2d')!;
+        dctx.fillStyle = '#2ff0a0';
+        for (let i = 0; i < label.length; i++) if (peak[i]) dctx.fillRect(i % w, (i - (i % w)) / w, 1.5, 1.5);
+
+        // 3. flood each marker outward through the foreground (a geodesic stand-in for watershed)
+        let qh = 0, qt = 0;
+        for (let i = 0; i < label.length; i++) if (label[i]) queue[qt++] = i;
+        while (qh < qt) {
+          const p = queue[qh++], px = p % w, py = (p - px) / w;
+          for (const [k, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const xx = px + k, yy = py + j;
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            const o = yy * w + xx;
+            if (opened[o] && !label[o]) { label[o] = label[p]; queue[qt++] = o; }
+          }
+        }
+        const sc = q<HTMLCanvasElement>('[data-c="seg"]');
+        sc.width = w;
+        sc.height = h;
+        const sctx = sc.getContext('2d')!;
+        const out = sctx.createImageData(w, h);
+        for (let i = 0, p = 0; i < label.length; i++, p += 4) {
+          const L = label[i];
+          const edge = L && ((i % w < w - 1 && label[i + 1] !== L) || (i + w < label.length && label[i + w] !== L));
+          if (edge) {
+            out.data[p] = 255; out.data[p + 1] = 240; out.data[p + 2] = 90;
+          } else if (L) {
+            const hue = (L * 137.5) % 360;
+            const c = [Math.cos((hue * Math.PI) / 180), Math.cos(((hue - 120) * Math.PI) / 180), Math.cos(((hue + 120) * Math.PI) / 180)];
+            for (let k = 0; k < 3; k++) out.data[p + k] = photo.d[p + k] * 0.45 + (128 + 110 * c[k]) * 0.55;
+          } else {
+            for (let k = 0; k < 3; k++) out.data[p + k] = photo.d[p + k] * 0.6;
+          }
+          out.data[p + 3] = 255;
+        }
+        sctx.putImageData(out, 0, 0);
+        q('[data-o="cap"]').textContent = `${n} cells on this crop`;
+      };
+
+      const rerun = debounce(run, 60);
+      rIn.addEventListener('input', rerun);
+      dIn.addEventListener('input', rerun);
+      run();
+    });
+  });
+</script>

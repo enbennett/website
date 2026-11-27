@@ -1,0 +1,1054 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="pal-lab" data-base={base}>
+  <div class="pal-controls">
+    <div class="pal-presets">
+      <span class="pal-label">Sample or Upload</span>
+      <button type="button" class="pal-pill active" data-preset={`${base}/projects/palette/mizzou_orig.jpg`}>Mizzou Jesse Hall</button>
+      <button type="button" class="pal-pill" data-preset={`${base}/projects/palette/kayaks_orig.jpg`}>Kayaks</button>
+      <button type="button" class="pal-pill" data-preset={`${base}/projects/palette/preset_3.jpg`}>Landscape</button>
+      <button type="button" class="pal-pill" data-preset={`${base}/projects/palette/lighthouse_orig.jpg`}>Lighthouse</button>
+      <button type="button" class="pal-pill" data-preset={`${base}/projects/palette/ragtag_orig.jpg`}>Ragtag</button>
+      <button type="button" class="pal-pill" data-preset={`${base}/projects/palette/daylilies_orig.jpg`}>Daylilies</button>
+      <label class="pal-upload">
+        <span>+ Drop / Choose Photo</span>
+        <input type="file" accept="image/*" hidden data-role="file-input" />
+      </label>
+    </div>
+
+    <div class="pal-methods" role="group" aria-label="Palette method">
+      <span class="pal-label">Method</span>
+      <button type="button" class="pal-pill active" data-method="distinct">My method · distinctness-weighted</button>
+      <button type="button" class="pal-pill" data-method="kmeans">K-means (LAB)</button>
+      <button type="button" class="pal-pill" data-method="meanshift">Mean shift (LAB)</button>
+    </div>
+
+    <div class="pal-sliders">
+      <label class="pal-slider">
+        <span>Colors (<em>k</em> = <strong data-role="k-val">14</strong>)</span>
+        <input type="range" min="5" max="16" value="14" data-role="k-range" />
+      </label>
+      <label class="pal-slider">
+        <span>Distinctness weight (<strong data-role="w-val">70%</strong> LAB ΔE vs. 30% freq) <em class="pal-only" data-role="w-note"></em></span>
+        <input type="range" min="0" max="100" step="10" value="70" data-role="w-range" />
+      </label>
+    </div>
+  </div>
+
+  <div class="pal-workspace">
+    <div class="pal-stage" data-role="drop-zone">
+      <canvas class="pal-canvas" width="720" height="540" aria-label="Live perceptual CIE LAB quantized image comparison"></canvas>
+      <div class="pal-split-bar" data-role="split-bar" style="left: 78%;">
+        <span class="pal-split-handle">↔</span>
+      </div>
+      <span class="pal-badge pal-badge-left">Segmented (Real-Pixel LAB)</span>
+      <span class="pal-badge pal-badge-right">Original</span>
+    </div>
+
+    <div class="pal-sidebar">
+      <div class="pal-side-head">
+        <h4>Extracted Real-Pixel Swatches</h4>
+        <button type="button" class="pal-clear-mask" data-role="clear-mask" hidden>Show All Layers</button>
+      </div>
+      <p class="pal-sub">Click any swatch to isolate its segmented pixel mask; drag the <strong>↔</strong> divider on the image to compare with the original.</p>
+      <div class="pal-swatches" data-role="swatch-list"></div>
+
+      <div class="pal-race">
+        <div class="pal-race-head">
+          <span class="pal-watch" aria-hidden="true"><i data-role="watch-hand"></i></span>
+          <div>
+            <h4>Speed race</h4>
+            <p class="pal-sub">Same photo, same pixels, timed live in your browser.</p>
+          </div>
+          <button type="button" class="pal-race-btn" data-role="race-btn">Race all three</button>
+        </div>
+        <div class="pal-bars" data-role="bars">
+          <div class="pal-bar" data-bar="distinct"><span class="nm">Distinctness</span><span class="track"><i></i></span><b>–</b></div>
+          <div class="pal-bar" data-bar="kmeans"><span class="nm">K-means ×10</span><span class="track"><i></i></span><b>–</b></div>
+          <div class="pal-bar" data-bar="meanshift"><span class="nm">Mean shift</span><span class="track"><i></i></span><b>–</b></div>
+        </div>
+        <p class="pal-verdict" data-role="verdict" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Exact CIE LAB conversion + Distinctness-Weighted Real-Pixel Palette Extraction (ported from Emma's processing8.py)
+  function rgbToLab(r: number, g: number, b: number): [number, number, number] {
+    let rf = r / 255;
+    let gf = g / 255;
+    let bf = b / 255;
+    rf = rf > 0.04045 ? Math.pow((rf + 0.055) / 1.055, 2.4) : rf / 12.92;
+    gf = gf > 0.04045 ? Math.pow((gf + 0.055) / 1.055, 2.4) : gf / 12.92;
+    bf = bf > 0.04045 ? Math.pow((bf + 0.055) / 1.055, 2.4) : bf / 12.92;
+
+    let x = (rf * 0.4124564 + gf * 0.3575761 + bf * 0.1804375) / 0.95047;
+    let y = rf * 0.2126729 + gf * 0.7151522 + bf * 0.072175;
+    let z = (rf * 0.0193339 + gf * 0.119192 + bf * 0.9503041) / 1.08883;
+
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const fx = f(x);
+    const fy = f(y);
+    const fz = f(z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+
+  function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
+    const rf = r / 255, gf = g / 255, bf = b / 255;
+    const max = Math.max(rf, gf, bf), min = Math.min(rf, gf, bf);
+    const d = max - min;
+    let h = 0;
+    if (d > 1e-6) {
+      if (max === rf) h = ((gf - bf) / d + (gf < bf ? 6 : 0)) / 6;
+      else if (max === gf) h = ((bf - rf) / d + 2) / 6;
+      else h = ((rf - gf) / d + 4) / 6;
+    }
+    return [h, max === 0 ? 0 : d / max, max];
+  }
+
+  document.querySelectorAll<HTMLElement>('.pal-lab').forEach((root) => {
+    const base = root.dataset.base || '';
+    const canvas = root.querySelector<HTMLCanvasElement>('.pal-canvas');
+    const splitBar = root.querySelector<HTMLElement>('[data-role="split-bar"]');
+    const swatchList = root.querySelector<HTMLElement>('[data-role="swatch-list"]');
+    const clearBtn = root.querySelector<HTMLButtonElement>('[data-role="clear-mask"]');
+    const kRange = root.querySelector<HTMLInputElement>('[data-role="k-range"]');
+    const wRange = root.querySelector<HTMLInputElement>('[data-role="w-range"]');
+    const kVal = root.querySelector<HTMLElement>('[data-role="k-val"]');
+    const wVal = root.querySelector<HTMLElement>('[data-role="w-val"]');
+    const fileInput = root.querySelector<HTMLInputElement>('[data-role="file-input"]');
+    const dropZone = root.querySelector<HTMLElement>('[data-role="drop-zone"]');
+    if (!canvas || !swatchList) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const srcCanvas = document.createElement('canvas');
+    const segCanvas = document.createElement('canvas');
+    let labels2d: Uint8Array | null = null;
+    let currentPalette: { r: number; g: number; b: number; count: number }[] = [];
+    let isolatedIdx: number | null = null;
+    let splitPct = 0.78;
+    let imgLoaded = false;
+
+    function renderComposite() {
+      if (!ctx || !imgLoaded) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (isolatedIdx !== null && labels2d) {
+        // Show isolated color mask on clean parchment/white backdrop
+        const segCtx = segCanvas.getContext('2d');
+        if (segCtx) {
+          const out = ctx.createImageData(w, h);
+          const d = out.data;
+          const col = currentPalette[isolatedIdx];
+          for (let i = 0; i < labels2d.length; i++) {
+            const p = i * 4;
+            if (labels2d[i] === isolatedIdx && col) {
+              d[p] = col.r;
+              d[p + 1] = col.g;
+              d[p + 2] = col.b;
+              d[p + 3] = 255;
+            } else {
+              d[p] = 28;
+              d[p + 1] = 18;
+              d[p + 2] = 44;
+              d[p + 3] = 255;
+            }
+          }
+          ctx.putImageData(out, 0, 0);
+        }
+      } else {
+        ctx.drawImage(segCanvas, 0, 0);
+      }
+
+      const splitX = Math.round(w * splitPct);
+      if (splitX < w) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(splitX, 0, w - splitX, h);
+        ctx.clip();
+        ctx.drawImage(srcCanvas, 0, 0);
+        ctx.restore();
+      }
+    }
+
+
+    type PalColor = { r: number; g: number; b: number; L: number; A: number; B: number };
+
+    // Pixel sample shared by every method so the race is fair
+    function samplePixels(srcData: Uint8ClampedArray, totalPx: number) {
+      const stride = totalPx > 320000 ? 2 : 1;
+      const n = Math.ceil(totalPx / stride);
+      const rgb = new Uint32Array(n);
+      for (let i = 0, j = 0; i < totalPx; i += stride, j++) {
+        const p = i * 4;
+        rgb[j] = (srcData[p] << 16) | (srcData[p + 1] << 8) | srcData[p + 2];
+      }
+      return rgb;
+    }
+
+    // LAB for each unique sampled color (with counts), used by both baselines
+    function uniqueLab(rgb: Uint32Array) {
+      const counts = new Map<number, number>();
+      for (let i = 0; i < rgb.length; i++) counts.set(rgb[i], (counts.get(rgb[i]) || 0) + 1);
+      const keys = Array.from(counts.keys());
+      const lab = new Float32Array(keys.length * 3);
+      const w = new Float32Array(keys.length);
+      keys.forEach((key, i) => {
+        const [L, A, B] = rgbToLab((key >> 16) & 255, (key >> 8) & 255, key & 255);
+        lab[i * 3] = L; lab[i * 3 + 1] = A; lab[i * 3 + 2] = B;
+        w[i] = counts.get(key)!;
+      });
+      return { keys, lab, w };
+    }
+
+    // Snap LAB centers to the nearest real pixel color (as in my Python baselines)
+    function snapCenters(centers: number[][], u: ReturnType<typeof uniqueLab>): PalColor[] {
+      const out: PalColor[] = [];
+      const seen = new Set<number>();
+      for (const c of centers) {
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < u.keys.length; i++) {
+          const d = (u.lab[i * 3] - c[0]) ** 2 + (u.lab[i * 3 + 1] - c[1]) ** 2 + (u.lab[i * 3 + 2] - c[2]) ** 2;
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        const key = u.keys[best];
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ r: (key >> 16) & 255, g: (key >> 8) & 255, b: key & 255, L: u.lab[best * 3], A: u.lab[best * 3 + 1], B: u.lab[best * 3 + 2] });
+      }
+      return out;
+    }
+
+    // K-means in LAB: k-means++ init, Lloyd iterations, best of 10 restarts (n_init = 10)
+    function kmeansPalette(rgb: Uint32Array, k: number): PalColor[] {
+      const u = uniqueLab(rgb);
+      const n = u.keys.length;
+      k = Math.min(k, n);
+      let bestCenters: number[][] = [];
+      let bestInertia = Infinity;
+      let seed = 42;
+      const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const total = u.w.reduce((a, b) => a + b, 0);
+      for (let init = 0; init < 10; init++) {
+        // k-means++ seeding (weighted by pixel counts)
+        const centers: number[][] = [];
+        let r = rand() * total, idx = 0;
+        while ((r -= u.w[idx]) > 0 && idx < n - 1) idx++;
+        centers.push([u.lab[idx * 3], u.lab[idx * 3 + 1], u.lab[idx * 3 + 2]]);
+        const d2 = new Float64Array(n).fill(Infinity);
+        while (centers.length < k) {
+          const c = centers[centers.length - 1];
+          let sum = 0;
+          for (let i = 0; i < n; i++) {
+            const d = (u.lab[i * 3] - c[0]) ** 2 + (u.lab[i * 3 + 1] - c[1]) ** 2 + (u.lab[i * 3 + 2] - c[2]) ** 2;
+            if (d < d2[i]) d2[i] = d;
+            sum += d2[i] * u.w[i];
+          }
+          let t = rand() * sum; idx = 0;
+          while ((t -= d2[idx] * u.w[idx]) > 0 && idx < n - 1) idx++;
+          centers.push([u.lab[idx * 3], u.lab[idx * 3 + 1], u.lab[idx * 3 + 2]]);
+        }
+        // Lloyd iterations
+        const assign = new Int32Array(n);
+        let inertia = 0;
+        for (let it = 0; it < 30; it++) {
+          inertia = 0;
+          const sums = centers.map(() => [0, 0, 0, 0]);
+          for (let i = 0; i < n; i++) {
+            let best = 0, bd = Infinity;
+            for (let j = 0; j < k; j++) {
+              const c = centers[j];
+              const d = (u.lab[i * 3] - c[0]) ** 2 + (u.lab[i * 3 + 1] - c[1]) ** 2 + (u.lab[i * 3 + 2] - c[2]) ** 2;
+              if (d < bd) { bd = d; best = j; }
+            }
+            assign[i] = best;
+            inertia += bd * u.w[i];
+            const s4 = sums[best];
+            s4[0] += u.lab[i * 3] * u.w[i]; s4[1] += u.lab[i * 3 + 1] * u.w[i]; s4[2] += u.lab[i * 3 + 2] * u.w[i]; s4[3] += u.w[i];
+          }
+          let moved = 0;
+          centers.forEach((c, j) => {
+            const s4 = sums[j];
+            if (!s4[3]) return;
+            const nc = [s4[0] / s4[3], s4[1] / s4[3], s4[2] / s4[3]];
+            moved = Math.max(moved, Math.hypot(nc[0] - c[0], nc[1] - c[1], nc[2] - c[2]));
+            centers[j] = nc;
+          });
+          if (moved < 1e-3) break;
+        }
+        if (inertia < bestInertia) { bestInertia = inertia; bestCenters = centers.map((c) => [...c]); }
+      }
+      return snapCenters(bestCenters, u);
+    }
+
+    // Mean shift in LAB: flat kernel, bandwidth 14, bin seeding (as in my Python baseline)
+    function meanshiftPalette(rgb: Uint32Array): PalColor[] {
+      const bw = 14;
+      const u = uniqueLab(rgb);
+      const n = u.keys.length;
+      // spatial hash so each kernel only looks at nearby colors
+      const cell = (v: number) => Math.floor(v / bw);
+      const grid = new Map<string, number[]>();
+      for (let i = 0; i < n; i++) {
+        const key = `${cell(u.lab[i * 3])},${cell(u.lab[i * 3 + 1])},${cell(u.lab[i * 3 + 2])}`;
+        let arr = grid.get(key);
+        if (!arr) grid.set(key, (arr = []));
+        arr.push(i);
+      }
+      // bin seeding: one seed per occupied bandwidth-sized bin
+      const seeds: number[][] = [];
+      grid.forEach((idxs) => {
+        let L = 0, A = 0, B = 0, W = 0;
+        for (const i of idxs) { L += u.lab[i * 3] * u.w[i]; A += u.lab[i * 3 + 1] * u.w[i]; B += u.lab[i * 3 + 2] * u.w[i]; W += u.w[i]; }
+        seeds.push([L / W, A / W, B / W]);
+      });
+      const modes: { c: number[]; pop: number }[] = [];
+      for (const s0 of seeds) {
+        let c = s0, pop = 0;
+        for (let it = 0; it < 300; it++) {
+          let L = 0, A = 0, B = 0, W = 0;
+          const cx = cell(c[0]), cy = cell(c[1]), cz = cell(c[2]);
+          for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+            const arr = grid.get(`${cx + dx},${cy + dy},${cz + dz}`);
+            if (!arr) continue;
+            for (const i of arr) {
+              const d = (u.lab[i * 3] - c[0]) ** 2 + (u.lab[i * 3 + 1] - c[1]) ** 2 + (u.lab[i * 3 + 2] - c[2]) ** 2;
+              if (d <= bw * bw) { L += u.lab[i * 3] * u.w[i]; A += u.lab[i * 3 + 1] * u.w[i]; B += u.lab[i * 3 + 2] * u.w[i]; W += u.w[i]; }
+            }
+          }
+          if (!W) break;
+          const nc = [L / W, A / W, B / W];
+          pop = W;
+          const shift = Math.hypot(nc[0] - c[0], nc[1] - c[1], nc[2] - c[2]);
+          c = nc;
+          if (shift < 1e-3 * bw) break;
+        }
+        if (pop) modes.push({ c, pop });
+      }
+      // merge modes closer than the bandwidth, most populated first
+      modes.sort((a, b) => b.pop - a.pop);
+      const kept: number[][] = [];
+      for (const m of modes) {
+        if (kept.every((k2) => Math.hypot(k2[0] - m.c[0], k2[1] - m.c[1], k2[2] - m.c[2]) >= bw)) kept.push(m.c);
+      }
+      return snapCenters(kept.slice(0, 64), u);
+    }
+
+    function rainbowSort(palRaw: PalColor[]) {
+      const chroma = palRaw.filter((c) => rgbToHsv(c.r, c.g, c.b)[1] >= 0.08).sort((a, b) => rgbToHsv(a.r, a.g, a.b)[0] - rgbToHsv(b.r, b.g, b.b)[0]);
+      const neutral = palRaw.filter((c) => rgbToHsv(c.r, c.g, c.b)[1] < 0.08).sort((a, b) => rgbToHsv(b.r, b.g, b.b)[2] - rgbToHsv(a.r, a.g, a.b)[2]);
+      return [...chroma, ...neutral];
+    }
+
+    function selectPalette(
+      method: string,
+      srcData: Uint8ClampedArray,
+      totalPx: number,
+      k: number,
+      distWeight: number,
+      freqWeight: number,
+      quantStep: number,
+      minSep: number,
+    ): PalColor[] {
+      if (method === 'kmeans') return rainbowSort(kmeansPalette(samplePixels(srcData, totalPx), k));
+      if (method === 'meanshift') return rainbowSort(meanshiftPalette(samplePixels(srcData, totalPx)));
+      return distinctPalette(srcData, totalPx, k, distWeight, freqWeight, quantStep, minSep);
+    }
+
+    // My method: quantized bins snapped to real pixels + greedy LAB distinctness/log-frequency selection
+    function distinctPalette(
+      srcData: Uint8ClampedArray,
+      totalPx: number,
+      k: number,
+      distWeight: number,
+      freqWeight: number,
+      quantStep: number,
+      minSep: number,
+    ): PalColor[] {
+      // Step 1: Quantize into bins & track most frequent exact real RGB inside each bin
+      const binTotals = new Map<number, number>();
+      const binBestReal = new Map<number, { rgb: number; count: number; map: Map<number, number> }>();
+
+      const stride = totalPx > 320000 ? 2 : 1;
+      for (let i = 0; i < totalPx; i += stride) {
+        const p = i * 4;
+        const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+        const qr = Math.floor(r / quantStep) * quantStep;
+        const qg = Math.floor(g / quantStep) * quantStep;
+        const qb = Math.floor(b / quantStep) * quantStep;
+        const qKey = (qr << 16) | (qg << 8) | qb;
+        const realKey = (r << 16) | (g << 8) | b;
+
+        binTotals.set(qKey, (binTotals.get(qKey) || 0) + 1);
+        let entry = binBestReal.get(qKey);
+        if (!entry) {
+          const m = new Map<number, number>();
+          m.set(realKey, 1);
+          binBestReal.set(qKey, { rgb: realKey, count: 1, map: m });
+        } else {
+          const nc = (entry.map.get(realKey) || 0) + 1;
+          entry.map.set(realKey, nc);
+          if (nc > entry.count) {
+            entry.count = nc;
+            entry.rgb = realKey;
+          }
+        }
+      }
+
+      // Deduplicate representatives & filter noise bins
+      const repCounts = new Map<number, number>();
+      binTotals.forEach((cnt, qKey) => {
+        if (cnt < 12) return;
+        const rep = binBestReal.get(qKey)!.rgb;
+        repCounts.set(rep, (repCounts.get(rep) || 0) + cnt);
+      });
+
+      const candidates = Array.from(repCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 1200)
+        .map(([rgb, cnt]) => {
+          const r = (rgb >> 16) & 255;
+          const g = (rgb >> 8) & 255;
+          const b = rgb & 255;
+          const [L, A, B] = rgbToLab(r, g, b);
+          return { r, g, b, cnt, L, A, B };
+        });
+
+      if (candidates.length === 0) return [];
+
+      const maxLog = Math.log1p(candidates[0].cnt) + 1e-9;
+      const freqScores = candidates.map((c) => Math.log1p(c.cnt) / maxLog);
+
+      // Step 2: Hybrid greedy selection (anchor #1 = most common color, then balance LAB min-distance + log-frequency)
+      const selected: number[] = [0];
+      const used = new Uint8Array(candidates.length);
+      used[0] = 1;
+      const minDists = new Float32Array(candidates.length).fill(1e9);
+
+      const targetK = Math.min(k, candidates.length);
+      while (selected.length < targetK) {
+        const last = candidates[selected[selected.length - 1]];
+        let maxMinD = 1e-9;
+        for (let i = 0; i < candidates.length; i++) {
+          if (used[i]) continue;
+          const c = candidates[i];
+          const d = Math.hypot(c.L - last.L, c.A - last.A, c.B - last.B);
+          if (d < minDists[i]) minDists[i] = d;
+          if (minDists[i] > maxMinD) maxMinD = minDists[i];
+        }
+        let bestIdx = -1;
+        let bestScore = -1;
+        for (let i = 0; i < candidates.length; i++) {
+          if (used[i]) continue;
+          const distScore = minDists[i] / maxMinD;
+          let score = distWeight * distScore + freqWeight * freqScores[i];
+          if (minDists[i] < minSep) score *= 0.35;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx < 0) break;
+        selected.push(bestIdx);
+        used[bestIdx] = 1;
+      }
+
+      // Rainbow HSV sort (vivid hues by rainbow order, low-saturation neutrals by brightness)
+      const palRaw = selected.map((idx) => candidates[idx]);
+      const chroma = palRaw.filter((c) => rgbToHsv(c.r, c.g, c.b)[1] >= 0.08).sort((a, b) => rgbToHsv(a.r, a.g, a.b)[0] - rgbToHsv(b.r, b.g, b.b)[0]);
+      const neutral = palRaw.filter((c) => rgbToHsv(c.r, c.g, c.b)[1] < 0.08).sort((a, b) => rgbToHsv(b.r, b.g, b.b)[2] - rgbToHsv(a.r, a.g, a.b)[2]);
+      return [...chroma, ...neutral];
+
+    }
+
+    // ---- timing bars ----
+    const times: Record<string, number> = {};
+    function setBar(m: string, ms: number) {
+      times[m] = ms;
+      const bars = root.querySelectorAll<HTMLElement>('[data-bar]');
+      const max = Math.max(...Object.values(times), 1);
+      bars.forEach((bar) => {
+        const t = times[bar.dataset.bar || ''];
+        const fill = bar.querySelector<HTMLElement>('i');
+        const label = bar.querySelector<HTMLElement>('b');
+        if (t === undefined || !fill || !label) return;
+        fill.style.width = `${Math.max(2, (t / max) * 100)}%`;
+        label.textContent = t < 1000 ? `${Math.round(t)} ms` : `${(t / 1000).toFixed(2)} s`;
+      });
+      const verdict = root.querySelector<HTMLElement>('[data-role="verdict"]');
+      if (verdict && times.distinct !== undefined && times.kmeans !== undefined && times.meanshift !== undefined) {
+        const fastestBaseline = Math.min(times.kmeans, times.meanshift);
+        const x = fastestBaseline / Math.max(times.distinct, 0.1);
+        verdict.textContent = x >= 1.05 ? `Distinctness weighting finished ${x.toFixed(1)}× faster than the quickest baseline on this photo.` : 'Close race on this photo. Try a bigger or busier image.';
+      }
+    }
+
+    let method = 'distinct';
+
+    function runQuantizer() {
+      if (!imgLoaded) return;
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
+      const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+      const gCtx = segCanvas.getContext('2d');
+      if (!sCtx || !gCtx) return;
+
+      const k = Number(kRange?.value || 10);
+      const distWeight = Number(wRange?.value || 70) / 100;
+      const freqWeight = 1 - distWeight;
+      const quantStep = 8;
+      const minSep = 8.0;
+
+      const srcData = sCtx.getImageData(0, 0, w, h).data;
+      const totalPx = w * h;
+
+      const t0 = performance.now();
+      const pal = selectPalette(method, srcData, totalPx, k, distWeight, freqWeight, quantStep, minSep);
+      if (!pal.length) return;
+
+      // Step 3: Segment full image via cached unique RGB lookup
+      const outImg = gCtx.createImageData(w, h);
+      const outD = outImg.data;
+      labels2d = new Uint8Array(totalPx);
+      const countsFinal = new Int32Array(pal.length);
+      const cache = new Map<number, number>();
+
+      for (let i = 0; i < totalPx; i++) {
+        const p = i * 4;
+        const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+        const key = (r << 16) | (g << 8) | b;
+        let lbl = cache.get(key);
+        if (lbl === undefined) {
+          const [L, A, B] = rgbToLab(r, g, b);
+          let best = 0;
+          let bestD2 = Infinity;
+          for (let j = 0; j < pal.length; j++) {
+            const pc = pal[j];
+            const d2 = (L - pc.L) ** 2 + (A - pc.A) ** 2 + (B - pc.B) ** 2;
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              best = j;
+            }
+          }
+          lbl = best;
+          cache.set(key, lbl);
+        }
+        labels2d[i] = lbl;
+        countsFinal[lbl]++;
+        const col = pal[lbl];
+        outD[p] = col.r;
+        outD[p + 1] = col.g;
+        outD[p + 2] = col.b;
+        outD[p + 3] = 255;
+      }
+
+      gCtx.putImageData(outImg, 0, 0);
+      setBar(method, performance.now() - t0);
+      currentPalette = pal.map((c, idx) => ({ r: c.r, g: c.g, b: c.b, count: countsFinal[idx] }));
+      isolatedIdx = null;
+      if (clearBtn) clearBtn.hidden = true;
+
+      // Render swatches
+      swatchList.innerHTML = '';
+      currentPalette.forEach((c, idx) => {
+        const pct = ((c.count / totalPx) * 100).toFixed(1);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch-row';
+        btn.innerHTML = `
+          <span class="swatch-chip" style="background: rgb(${c.r},${c.g},${c.b})"></span>
+          <span class="swatch-rgb">RGB(${c.r}, ${c.g}, ${c.b})</span>
+          <span class="swatch-pct">${pct}%</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (isolatedIdx === idx) {
+            isolatedIdx = null;
+            swatchList.querySelectorAll('.swatch-row').forEach((el) => el.classList.remove('active'));
+            if (clearBtn) clearBtn.hidden = true;
+          } else {
+            isolatedIdx = idx;
+            swatchList.querySelectorAll('.swatch-row').forEach((el, j) => el.classList.toggle('active', j === idx));
+            if (clearBtn) clearBtn.hidden = false;
+          }
+          renderComposite();
+        });
+        swatchList.appendChild(btn);
+      });
+
+      renderComposite();
+    }
+
+    function loadSource(src: string) {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        const maxDim = 680;
+        const scale = Math.min(1, maxDim / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * scale));
+        const h = Math.max(1, Math.round(im.naturalHeight * scale));
+        canvas!.width = w;
+        canvas!.height = h;
+        srcCanvas.width = w;
+        srcCanvas.height = h;
+        segCanvas.width = w;
+        segCanvas.height = h;
+        srcCanvas.getContext('2d')?.drawImage(im, 0, 0, w, h);
+        imgLoaded = true;
+        runQuantizer();
+      };
+      im.src = src;
+    }
+
+    loadSource(`${base}/projects/palette/mizzou_orig.jpg`);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        root.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (btn.dataset.preset) loadSource(btn.dataset.preset);
+      });
+    });
+
+    // slow baselines shouldn't re-run on every pixel of slider travel
+    let pending = 0;
+    const rerun = () => {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(runQuantizer, method === 'distinct' ? 0 : 220);
+    };
+    kRange?.addEventListener('input', () => {
+      if (kVal) kVal.textContent = kRange.value;
+      rerun();
+    });
+    wRange?.addEventListener('input', () => {
+      if (wVal) wVal.textContent = `${wRange.value}%`;
+      rerun();
+    });
+
+    const wNote = root.querySelector<HTMLElement>('[data-role="w-note"]');
+    function syncMethodUi() {
+      root.querySelectorAll<HTMLButtonElement>('[data-method]').forEach((b) => b.classList.toggle('active', b.dataset.method === method));
+      if (wRange) wRange.disabled = method !== 'distinct';
+      if (kRange) kRange.disabled = method === 'meanshift';
+      if (wNote) wNote.textContent = method === 'distinct' ? '' : method === 'kmeans' ? '(not used by k-means)' : '(mean shift picks its own count, bandwidth ΔE 14)';
+      const badge = root.querySelector<HTMLElement>('.pal-badge-left');
+      if (badge) badge.textContent = method === 'distinct' ? 'Distinctness-weighted' : method === 'kmeans' ? 'K-means (LAB)' : 'Mean shift (LAB)';
+    }
+    syncMethodUi();
+    root.querySelectorAll<HTMLButtonElement>('[data-method]').forEach((b) => {
+      b.addEventListener('click', () => {
+        method = b.dataset.method || 'distinct';
+        syncMethodUi();
+        window.setTimeout(runQuantizer, 20); // let the button state paint first
+      });
+    });
+
+    // race: time every method on the same photo, finishing on the selected one
+    const raceBtn = root.querySelector<HTMLButtonElement>('[data-role="race-btn"]');
+    const watch = root.querySelector<HTMLElement>('.pal-watch');
+    raceBtn?.addEventListener('click', async () => {
+      if (!imgLoaded) return;
+      raceBtn.disabled = true;
+      raceBtn.textContent = 'Racing…';
+      watch?.classList.add('running');
+      const chosen = method;
+      const order = ['distinct', 'kmeans', 'meanshift'].filter((m) => m !== chosen).concat(chosen);
+      for (const m of order) {
+        method = m;
+        root.querySelector(`[data-bar="${m}"]`)?.classList.add('running');
+        await new Promise((r) => setTimeout(r, 40));
+        runQuantizer();
+        root.querySelector(`[data-bar="${m}"]`)?.classList.remove('running');
+      }
+      method = chosen;
+      watch?.classList.remove('running');
+      raceBtn.disabled = false;
+      raceBtn.textContent = 'Race again';
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      isolatedIdx = null;
+      clearBtn.hidden = true;
+      swatchList.querySelectorAll('.swatch-row').forEach((el) => el.classList.remove('active'));
+      renderComposite();
+    });
+
+    function handleFile(file?: File) {
+      if (!file || !file.type.startsWith('image/')) return;
+      root.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') loadSource(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    fileInput?.addEventListener('change', () => handleFile(fileInput.files?.[0]));
+    dropZone?.addEventListener('dragover', (e) => e.preventDefault());
+    dropZone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      handleFile(e.dataTransfer?.files?.[0]);
+    });
+
+    // Split slider dragging
+    let draggingSplit = false;
+    const updateSplit = (clientX: number) => {
+      const rect = canvas.getBoundingClientRect();
+      splitPct = Math.max(0.04, Math.min(0.96, (clientX - rect.left) / rect.width));
+      if (splitBar) splitBar.style.left = `${(splitPct * 100).toFixed(1)}%`;
+      renderComposite();
+    };
+
+    splitBar?.addEventListener('pointerdown', (e) => {
+      draggingSplit = true;
+      splitBar.setPointerCapture(e.pointerId);
+      updateSplit(e.clientX);
+    });
+    splitBar?.addEventListener('pointermove', (e) => {
+      if (draggingSplit) updateSplit(e.clientX);
+    });
+    splitBar?.addEventListener('pointerup', () => {
+      draggingSplit = false;
+    });
+    canvas.addEventListener('click', (e) => updateSplit(e.clientX));
+  });
+</script>
+
+<style>
+  .pal-lab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .pal-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pal-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .pal-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+    margin-right: 0.2rem;
+  }
+  .pal-pill,
+  .pal-upload {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.38);
+    background: rgba(25, 15, 43, 0.7);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .pal-pill.active {
+    background: var(--accent);
+    color: #1c1026;
+    font-weight: 700;
+  }
+  .pal-upload {
+    border-style: dashed;
+    color: var(--accent-bright);
+  }
+  .pal-sliders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .pal-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+  }
+  .pal-slider input[type='range'] {
+    accent-color: var(--accent);
+    width: 170px;
+  }
+  .pal-workspace {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .pal-stage {
+    position: relative;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    background: #120b1f;
+    user-select: none;
+  }
+  .pal-canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    cursor: ew-resize;
+  }
+  .pal-split-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .pal-split-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #1c1026;
+    font-weight: 700;
+    font-size: 0.82rem;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+  .pal-badge {
+    position: absolute;
+    bottom: 10px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    background: rgba(18, 11, 31, 0.82);
+    color: var(--ink);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    pointer-events: none;
+  }
+  .pal-badge-left {
+    left: 10px;
+  }
+  .pal-badge-right {
+    right: 10px;
+  }
+  .pal-sidebar {
+    background: rgba(25, 15, 43, 0.65);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: var(--radius-md);
+    padding: 0.9rem;
+  }
+  .pal-side-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .pal-side-head h4 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--accent);
+  }
+  .pal-clear-mask {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .pal-sub {
+    margin: 0 0 0.65rem;
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+  }
+  .pal-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 0.35rem;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+  .pal-swatches :global(.swatch-row) {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.45rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(18, 11, 31, 0.7);
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+  .pal-swatches :global(.swatch-row:hover),
+  .pal-swatches :global(.swatch-row.active) {
+    border-color: var(--accent);
+    background: rgba(212, 175, 55, 0.16);
+  }
+  .pal-swatches :global(.swatch-chip) {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex: 0 0 auto;
+  }
+  .pal-swatches :global(.swatch-pct) {
+    margin-left: auto;
+    color: var(--ink-dim);
+  }
+  @media (max-width: 860px) {
+    .pal-workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .pal-methods {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+  }
+  .pal-slider input:disabled {
+    opacity: 0.35;
+  }
+  .pal-only {
+    font-style: italic;
+    opacity: 0.75;
+    font-weight: 400;
+  }
+  .pal-race {
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(212, 175, 55, 0.28);
+  }
+  .pal-race-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.7rem;
+    align-items: center;
+    margin-bottom: 0.7rem;
+  }
+  .pal-race-head h4 {
+    margin: 0;
+  }
+  .pal-race-head .pal-sub {
+    margin: 0.1rem 0 0;
+  }
+  .pal-watch {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 3px solid #d4af37;
+    background: radial-gradient(circle, #f3e9d2 0 60%, #e6d6b0);
+  }
+  .pal-watch::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 8px;
+    height: 6px;
+    margin-left: -4px;
+    border-radius: 2px;
+    background: #d4af37;
+  }
+  .pal-watch i {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    width: 2px;
+    height: 13px;
+    margin-left: -1px;
+    background: #9e2b3a;
+    transform-origin: 50% 100%;
+  }
+  .pal-watch.running i {
+    animation: sweep 0.8s linear infinite;
+  }
+  @keyframes sweep {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .pal-race-btn {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    border: 0;
+    background: var(--accent);
+    color: #190f2b;
+    cursor: pointer;
+  }
+  .pal-race-btn:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .pal-bars {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .pal-bar {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr 4.2rem;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.8rem;
+  }
+  .pal-bar .track {
+    height: 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .pal-bar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 6px;
+    background: #8a7aa8;
+    transition: width 0.5s ease;
+  }
+  .pal-bar[data-bar='distinct'] i {
+    background: linear-gradient(90deg, #d4af37, #f2a03d);
+  }
+  .pal-bar.running .track {
+    background: repeating-linear-gradient(90deg, rgba(212, 175, 55, 0.25) 0 8px, transparent 8px 16px);
+  }
+  .pal-bar b {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-align: right;
+    color: var(--ink);
+  }
+  .pal-verdict {
+    margin: 0.7rem 0 0;
+    font-size: 0.84rem;
+    color: #f2c35a;
+    min-height: 1.2em;
+  }
+</style>

@@ -1,0 +1,1020 @@
+---
+/**
+ * S-GIH explainer, re-implemented from the published method (Bennett et al., SPIE DCS 2025 / JARS 2026)
+ * on a procedurally generated city. No sponsor code or data.
+ */
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+const tex = (s: string) => katex.renderToString(s, { displayMode: true, throwOnError: false });
+const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\big] - H_G\big[M_G(B)\big] \\ &\quad - H_G\big[M_G(C)\big] + H_G\big[M_G(A)\big] \end{aligned}`);
+---
+
+<div class="sg" data-demo="sgih">
+  <div class="sg-steps" role="tablist" aria-label="S-GIH walkthrough">
+    <button type="button" role="tab" class="on" data-step="1">1 · Encode each building</button>
+    <button type="button" role="tab" data-step="2">2 · Build the lookup matrix</button>
+    <button type="button" role="tab" data-step="3">3 · Any window in four lookups</button>
+    <button type="button" role="tab" data-step="4">4 · Slide it everywhere</button>
+  </div>
+
+  <!-- ===== step 1: node codes ===== -->
+  <div class="sg-panel" data-panel="1">
+    <div class="sg-split">
+      <canvas class="sg-c" data-c="zoom" width="800" height="520" aria-label="Close-up of building graph; click a building"></canvas>
+      <aside class="sg-aside">
+        <svg class="rose" viewBox="-60 -60 120 120" aria-hidden="true">
+          {Array.from({ length: 8 }, (_, k) => {
+            const a0 = -Math.PI + (k * Math.PI) / 4, a1 = a0 + Math.PI / 4;
+            const p = (a: number, r: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+            return <path data-sector={k} d={`M0 0 L${p(a0, 52)} A52 52 0 0 1 ${p(a1, 52)} Z`} />;
+          })}
+          <circle r="6" />
+        </svg>
+        <p class="code-line"><span data-o="bits">--------</span> <b data-o="code">–</b></p>
+        <p>
+          Each building is a graph node. Its 8-bit code records which of the eight directions around it hold a
+          neighbor. That gives 256 possible codes, a small dictionary that describes the local layout and doesn't care
+          what the imagery looks like. <strong>Click any building.</strong>
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===== step 2: building M_G and H_G (Alg. 1–2) on a small graph ===== -->
+  <div class="sg-panel" data-panel="2" hidden>
+    <div class="toy-row">
+      <figure><canvas class="toy" data-c="tgraph" width="420" height="300"></canvas><figcaption>Sparse spatial graph: each dot is a building, colored by its code.</figcaption></figure>
+      <figure><canvas class="toy" data-c="tm" width="420" height="300"></canvas><figcaption>Lookup matrix M<sub>G</sub>: node IDs propagate right and down; <b class="ps">★</b> pseudo-nodes appear where two propagations collide.</figcaption></figure>
+      <figure class="hl"><div class="hlist" data-o="hlist"></div><figcaption>Histogram list H<sub>G</sub>: one integral histogram per ID.</figcaption></figure>
+    </div>
+    <p class="toy-eq" data-o="teq">Press Build to sweep the grid row by row.</p>
+    <div class="sg-row">
+      <button type="button" class="sg-btn" data-act="tbuild">Build ▶</button>
+      <button type="button" class="sg-btn" data-act="tstep">Step →</button>
+      <button type="button" class="sg-btn" data-act="tnew">New graph</button>
+      <span class="toy-stat" data-o="tstat"></span>
+    </div>
+  </div>
+
+  <!-- ===== step 3: O(1) window lookup ===== -->
+  <div class="sg-panel" data-panel="3" hidden>
+    <div class="toy-row two">
+      <figure><canvas class="toy drag" data-c="tq" width="560" height="400" aria-label="Drag to choose a window"></canvas><figcaption>Drag a rectangle anywhere. Its histogram comes from just the four corner IDs in M<sub>G</sub>.</figcaption></figure>
+      <div class="toy-math">
+        <div class="formula"><Fragment set:html={formula} /></div>
+        <table class="toy-table" data-o="ttable"></table>
+        <p class="toy-note" data-o="tnote"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== step 4: both methods slide the same window ===== -->
+  <div class="sg-panel" data-panel="4" hidden>
+    <p class="s4-lead">
+      Both searches slide the same window across <strong>every</strong> position in a
+      <span data-o="n2">–</span>-building city and compare it with the UAV's view (dashed). The only difference is how
+      each window's histogram is computed. The recount touches every building inside the window; S-GIH reads the four-lookup
+      formula from step 3 for each of the window's 4×4 sub-windows, which share 25 corners. Each map advances at its method's
+      real, measured cost per window.
+    </p>
+    <div class="race2">
+      <figure>
+        <figcaption><b>Sliding window, recount</b> · for every window, find the buildings inside (lit) and count them</figcaption>
+        <canvas class="sg-c" data-c="raceN" width="1024" height="768"></canvas>
+        <div class="rstat"><span class="bar"><i data-o="pn"></i></span><span data-o="sn">–</span></div>
+      </figure>
+      <figure>
+        <figcaption><b>Sliding window, S-GIH</b> · for every window, read its corners from the table (gold)</figcaption>
+        <canvas class="sg-c" data-c="map" width="1024" height="768"></canvas>
+        <div class="rstat"><span class="bar gold"><i data-o="pg"></i></span><span data-o="sg">–</span></div>
+      </figure>
+    </div>
+    <div class="s4-cards">
+      <div><span>One-time S-GIH build</span><b data-o="cb">–</b></div>
+      <div><span>Cost per window: recount vs S-GIH</span><b data-o="cp">–</b></div>
+      <div><span>All windows: recount vs S-GIH</span><b data-o="ca">–</b></div>
+    </div>
+    <div class="sg-row">
+      <button type="button" class="sg-btn" data-act="replay">Replay</button>
+      <button type="button" class="sg-btn" data-act="ff">Fast-forward the recount</button>
+      <p class="sg-hint" data-o="verdict"></p>
+    </div>
+    <details class="s4-more">
+      <summary>Change the city or the UAV's errors</summary>
+      <div class="sg-controls">
+        <label class="sg-ctl"><span>Buildings in the map <output data-o="n">–</output></span><input type="range" min="20000" max="100000" step="10000" value="60000" data-in="n" /></label>
+        <label class="sg-ctl"><span>Buildings missed in the query <output data-o="del">10%</output></span><input type="range" min="0" max="40" step="5" value="10" data-in="del" /></label>
+        <label class="sg-ctl"><span>False detections added <output data-o="add">5%</output></span><input type="range" min="0" max="30" step="5" value="5" data-in="add" /></label>
+      </div>
+      <p class="sg-hint">Click either map to fly the UAV somewhere else.</p>
+    </details>
+  </div>
+</div>
+
+<script>
+  import { W, H, CELL, VIEW, GW, GH, QW, QH, BINS, rng, makeCity, codes, integral, countIntegral, descFromIntegral, descNaive, intersect, codeColor, buildToy, toyQuery } from '../scripts/sgih';
+
+  document.querySelectorAll<HTMLElement>('[data-demo="sgih"]').forEach((root) => {
+    const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const cv = (n: string) => q<HTMLCanvasElement>(`[data-c="${n}"]`);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let city: ReturnType<typeof makeCity>, C: Uint8Array, I: Uint32Array, NI: Uint32Array;
+    let buildMs = 0;
+    let target = { x: 60, y: 36 };
+    let step = 1;
+
+    // ---------- shared drawing helper: render a world box into a canvas ----------
+    function drawCity(c: HTMLCanvasElement, x0: number, y0: number, sc: number, dot: number, dim = 1) {
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#120c1e';
+      ctx.fillRect(0, 0, c.width, c.height);
+      const x1 = x0 + c.width / sc, y1 = y0 + c.height / sc;
+      for (let i = 0; i < city.n; i++) {
+        const x = city.xs[i], y = city.ys[i];
+        if (x < x0 || y < y0 || x >= x1 || y >= y1) continue;
+        const [r, g, b] = codeColor(C[i]);
+        ctx.fillStyle = `rgba(${r},${g},${b},${dim})`;
+        ctx.fillRect((x - x0) * sc - dot / 2, (y - y0) * sc - dot / 2, dot, dot);
+      }
+    }
+
+    // ================= step 1 =================
+    const Z = { x0: 0, y0: 0, sc: 800 / 180 };
+    let selNode = -1;
+    function step1() {
+      Z.x0 = (target.x + QW / 2) * CELL - 90;
+      Z.y0 = (target.y + QH / 2) * CELL - 58;
+      const c = cv('zoom'), ctx = c.getContext('2d')!;
+      drawCity(c, Z.x0, Z.y0, Z.sc, 14);
+      if (selNode < 0) {
+        let bd = Infinity;
+        for (let i = 0; i < city.n; i++) {
+          const d = (city.xs[i] - Z.x0 - 90) ** 2 + (city.ys[i] - Z.y0 - 58) ** 2;
+          if (d < bd) { bd = d; selNode = i; }
+        }
+      }
+      const R = 18, sx = (city.xs[selNode] - Z.x0) * Z.sc, sy = (city.ys[selNode] - Z.y0) * Z.sc, rr = R * Z.sc;
+      const code = C[selNode];
+      for (let k = 0; k < 8; k++) {
+        const a0 = -Math.PI + (k * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.arc(sx, sy, rr, a0, a0 + Math.PI / 4);
+        ctx.closePath();
+        ctx.fillStyle = code & (1 << k) ? 'rgba(242,195,90,0.28)' : 'rgba(255,255,255,0.03)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(242,195,90,0.5)';
+        ctx.stroke();
+      }
+      for (let j = 0; j < city.n; j++) {
+        const ex = city.xs[j] - city.xs[selNode], ey = city.ys[j] - city.ys[selNode];
+        if (j === selNode || ex * ex + ey * ey > R * R) continue;
+        ctx.strokeStyle = '#fff4dc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + ex * Z.sc, sy + ey * Z.sc);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      root.querySelectorAll<SVGPathElement>('[data-sector]').forEach((p) => p.classList.toggle('on', !!(code & (1 << Number(p.dataset.sector)))));
+      q('[data-o="bits"]').textContent = code.toString(2).padStart(8, '0').split('').reverse().join('');
+      q('[data-o="code"]').textContent = `= code ${code}`;
+      const [r, g, b] = codeColor(code);
+      q('[data-o="code"]').style.color = `rgb(${r},${g},${b})`;
+    }
+    cv('zoom').addEventListener('click', (e) => {
+      const c = cv('zoom'), r = c.getBoundingClientRect();
+      const wx = Z.x0 + ((e.clientX - r.left) / r.width) * c.width / Z.sc, wy = Z.y0 + ((e.clientY - r.top) / r.height) * c.height / Z.sc;
+      let bd = Infinity;
+      for (let i = 0; i < city.n; i++) {
+        const d = (city.xs[i] - wx) ** 2 + (city.ys[i] - wy) ** 2;
+        if (d < bd) { bd = d; selNode = i; }
+      }
+      step1();
+    });
+
+    // ================= step 2 & 3: toy S-GIH =================
+    const TW = 14, TH = 10, TK = 4;
+    const TCOL = ['#f2c35a', '#4fb8ab', '#e0607e', '#9c86e0'];
+    let toySeed = 3;
+    let toy = makeToy();
+    let shown = 0; // how many build steps are visible
+    let tTimer = 0;
+    function makeToy() {
+      const r = rng(toySeed * 977);
+      const nodes: { x: number; y: number; a: number }[] = [];
+      const used = new Set<number>();
+      while (nodes.length < 11) {
+        const x = Math.floor(r() * TW), y = Math.floor(r() * TH);
+        if (used.has(y * TW + x)) continue;
+        used.add(y * TW + x);
+        nodes.push({ x, y, a: Math.floor(r() * TK) });
+      }
+      return buildToy(TW, TH, TK, nodes);
+    }
+    const grid = (c: HTMLCanvasElement) => {
+      const ctx = c.getContext('2d')!;
+      const cs = Math.min(c.width / TW, c.height / TH), ox = (c.width - cs * TW) / 2, oy = (c.height - cs * TH) / 2;
+      ctx.fillStyle = '#120c1e';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = 'rgba(242,195,90,0.15)';
+      for (let i = 0; i <= TW; i++) { ctx.beginPath(); ctx.moveTo(ox + i * cs, oy); ctx.lineTo(ox + i * cs, oy + TH * cs); ctx.stroke(); }
+      for (let j = 0; j <= TH; j++) { ctx.beginPath(); ctx.moveTo(ox, oy + j * cs); ctx.lineTo(ox + TW * cs, oy + j * cs); ctx.stroke(); }
+      return { ctx, cs, ox, oy };
+    };
+    function drawToyGraph() {
+      const { ctx, cs, ox, oy } = grid(cv('tgraph'));
+      // light Delaunay-ish edges: connect each node to its two nearest
+      ctx.strokeStyle = 'rgba(255,240,210,0.25)';
+      toy.nodes.forEach((n, i) => {
+        toy.nodes.map((m, j) => ({ j, d: (m.x - n.x) ** 2 + (m.y - n.y) ** 2 })).filter((e) => e.j !== i).sort((a, b) => a.d - b.d).slice(0, 2).forEach(({ j }) => {
+          const m = toy.nodes[j];
+          ctx.beginPath(); ctx.moveTo(ox + (n.x + 0.5) * cs, oy + (n.y + 0.5) * cs); ctx.lineTo(ox + (m.x + 0.5) * cs, oy + (m.y + 0.5) * cs); ctx.stroke();
+        });
+      });
+      toy.nodes.forEach((n) => {
+        ctx.fillStyle = TCOL[n.a];
+        ctx.beginPath(); ctx.arc(ox + (n.x + 0.5) * cs, oy + (n.y + 0.5) * cs, cs * 0.32, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    // M_G with only the first `upto` build steps revealed
+    function drawM(c: HTMLCanvasElement, upto: number, hiCells: { x: number; y: number; label: string }[] = [], sel?: [number, number, number, number]) {
+      const { ctx, cs, ox, oy } = grid(c);
+      const visible = new Map<number, ToyStepT>();
+      toy.steps.slice(0, upto).forEach((st) => visible.set(st.id, st));
+      const lastRow = upto ? toy.steps[upto - 1].row : -1, lastCol = upto ? toy.steps[upto - 1].col : -1;
+      if (sel) {
+        ctx.fillStyle = 'rgba(159,245,210,0.12)';
+        ctx.fillRect(ox + sel[0] * cs, oy + sel[1] * cs, (sel[2] - sel[0] + 1) * cs, (sel[3] - sel[1] + 1) * cs);
+        ctx.strokeStyle = '#9ff5d2'; ctx.lineWidth = 2;
+        ctx.strokeRect(ox + sel[0] * cs, oy + sel[1] * cs, (sel[2] - sel[0] + 1) * cs, (sel[3] - sel[1] + 1) * cs);
+        ctx.lineWidth = 1;
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let y = 0; y < TH; y++)
+        for (let x = 0; x < TW; x++) {
+          const id = toy.M[y * TW + x];
+          const done = upto >= toy.steps.length || y < lastRow || (y === lastRow && x <= lastCol);
+          if (!done || id < 0) continue;
+          const st = visible.get(id) || toy.steps[id];
+          const origin = st.row === y && st.col === x;
+          const cx = ox + (x + 0.5) * cs, cy = oy + (y + 0.5) * cs;
+          if (origin) {
+            ctx.fillStyle = st.kind === 'node' ? TCOL[st.a] : 'rgba(255,255,255,0.12)';
+            ctx.globalAlpha = st.kind === 'node' ? 0.9 : 1;
+            ctx.fillRect(ox + x * cs + 1, oy + y * cs + 1, cs - 2, cs - 2);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = st.kind === 'node' ? '#120c1e' : '#fff4dc';
+            ctx.font = `600 ${cs * 0.42}px ui-monospace, monospace`;
+            ctx.fillText(st.kind === 'pseudo' ? `★${id}` : String(id), cx, cy);
+          } else {
+            ctx.fillStyle = 'rgba(243,233,210,0.38)';
+            ctx.font = `${cs * 0.36}px ui-monospace, monospace`;
+            ctx.fillText(String(id), cx, cy);
+          }
+        }
+      for (const h of hiCells) {
+        ctx.strokeStyle = '#ff8a5c'; ctx.lineWidth = 3;
+        ctx.strokeRect(ox + h.x * cs + 1.5, oy + h.y * cs + 1.5, cs - 3, cs - 3);
+        ctx.fillStyle = '#ff8a5c';
+        ctx.font = `700 ${cs * 0.34}px ui-monospace, monospace`;
+        ctx.fillText(h.label, ox + h.x * cs + cs * 0.82, oy + h.y * cs + cs * 0.2);
+        ctx.lineWidth = 1;
+      }
+    }
+    type ToyStepT = (typeof toy.steps)[number];
+    const miniHist = (h: Int32Array) => {
+      const m = Math.max(1, ...toy.Hl.map((x) => Math.max(...x)));
+      return `<span class="mh">${Array.from(h, (v, b) => `<i style="height:${(v / m) * 100}%;background:${TCOL[b]}"></i>`).join('')}</span>`;
+    };
+    function renderBuild() {
+      drawToyGraph();
+      drawM(cv('tm'), shown);
+      const list = q('[data-o="hlist"]');
+      list.innerHTML = toy.steps
+        .slice(0, shown)
+        .map((st, i) => `<div class="${i === shown - 1 ? 'cur' : ''}"><b>${st.kind === 'pseudo' ? '★' : ''}${st.id}</b>${miniHist(toy.Hl[st.id])}<span class="hv">[${Array.from(toy.Hl[st.id]).join(' ')}]</span></div>`)
+        .join('');
+      list.scrollTop = list.scrollHeight;
+      const st = toy.steps[shown - 1];
+      const nm = (id: number) => (id < 0 ? '0' : `H[${id}]`);
+      q('[data-o="teq"]').innerHTML = st
+        ? `${st.kind === 'node' ? `Node at (${st.col}, ${st.row})` : `Collision at (${st.col}, ${st.row}): new pseudo-node`} → <b>H[${st.id}] = ${st.kind === 'node' ? `Q(<span style="color:${TCOL[st.a]}">●</span>) + ` : ''}${nm(st.left)} + ${nm(st.up)} − ${nm(st.ul)}</b>`
+        : 'Press Build to sweep the grid row by row (Algorithm 1), creating one integral histogram per new ID (Algorithm 2).';
+      q('[data-o="tstat"]').textContent = `${shown} of ${toy.steps.length} histograms stored · a dense integral histogram would store ${TW * TH}`;
+    }
+    const tAdvance = () => { if (shown < toy.steps.length) { shown++; renderBuild(); return true; } return false; };
+    q('[data-act="tbuild"]').addEventListener('click', () => {
+      window.clearInterval(tTimer);
+      if (shown >= toy.steps.length) shown = 0;
+      tTimer = window.setInterval(() => { if (!tAdvance()) window.clearInterval(tTimer); }, reduce ? 0 : 420);
+    });
+    q('[data-act="tstep"]').addEventListener('click', () => { window.clearInterval(tTimer); tAdvance(); });
+    q('[data-act="tnew"]').addEventListener('click', () => { window.clearInterval(tTimer); toySeed++; toy = makeToy(); shown = 0; renderBuild(); sel = [3, 2, 9, 6]; });
+
+    // step 3: drag a window, read four corners
+    let sel: [number, number, number, number] = [3, 2, 9, 6];
+    function renderQuery() {
+      const [x0, y0, x1, y1] = sel;
+      const r = toyQuery(toy, x0, y0, x1, y1);
+      const corners = [
+        { x: x1, y: y1, label: 'D', id: r.D },
+        { x: x1, y: y0 - 1, label: 'B', id: r.B },
+        { x: x0 - 1, y: y1, label: 'C', id: r.C },
+        { x: x0 - 1, y: y0 - 1, label: 'A', id: r.A },
+      ].filter((c) => c.x >= 0 && c.y >= 0);
+      drawM(cv('tq'), toy.steps.length, corners, sel);
+      // also show the buildings faintly
+      const c = cv('tq'), ctx = c.getContext('2d')!;
+      const cs = Math.min(c.width / TW, c.height / TH), ox = (c.width - cs * TW) / 2, oy = (c.height - cs * TH) / 2;
+      toy.nodes.forEach((n) => { ctx.strokeStyle = TCOL[n.a]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox + (n.x + 0.5) * cs, oy + (n.y + 0.5) * cs, cs * 0.42, 0, Math.PI * 2); ctx.stroke(); });
+      const direct = new Array(TK).fill(0);
+      toy.nodes.forEach((n) => { if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1) direct[n.a]++; });
+      const cell = (id: number, h: Int32Array, sign: string, b: number) => `<td>${sign}${h[b]}</td>`;
+      const rows = Array.from({ length: TK }, (_, b) => `<tr><th><span style="color:${TCOL[b]}">●</span></th>${cell(r.D, r.hD, '', b)}${cell(r.B, r.hB, '− ', b)}${cell(r.C, r.hC, '− ', b)}${cell(r.A, r.hA, '+ ', b)}<td class="eq">= ${r.out[b]}</td><td class="chk">${direct[b] === r.out[b] ? '✓' : '✗'} ${direct[b]}</td></tr>`).join('');
+      const idn = (id: number) => (id < 0 ? '–' : id);
+      q('[data-o="ttable"]').innerHTML = `<tr><th></th><th>D (${idn(r.D)})</th><th>B (${idn(r.B)})</th><th>C (${idn(r.C)})</th><th>A (${idn(r.A)})</th><th>window</th><th>direct count</th></tr>${rows}`;
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      q('[data-o="tnote"]').textContent = `This ${x1 - x0 + 1}×${y1 - y0 + 1} window covers ${area} cells, but its histogram took 4 lookups. A 2×2 window or the whole map would also take 4. Counting directly means visiting every building inside, so the work grows with the window and with the map.`;
+    }
+    (() => {
+      const c = cv('tq');
+      let start: [number, number] | null = null;
+      const cellAt = (e: PointerEvent): [number, number] => {
+        const r = c.getBoundingClientRect();
+        const cs = Math.min(c.width / TW, c.height / TH), ox = (c.width - cs * TW) / 2, oy = (c.height - cs * TH) / 2;
+        const px = ((e.clientX - r.left) / r.width) * c.width, py = ((e.clientY - r.top) / r.height) * c.height;
+        return [Math.max(0, Math.min(TW - 1, Math.floor((px - ox) / cs))), Math.max(0, Math.min(TH - 1, Math.floor((py - oy) / cs)))];
+      };
+      c.addEventListener('pointerdown', (e) => { start = cellAt(e); c.setPointerCapture(e.pointerId); sel = [start[0], start[1], start[0], start[1]]; renderQuery(); });
+      c.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const [x, y] = cellAt(e);
+        sel = [Math.min(start[0], x), Math.min(start[1], y), Math.max(start[0], x), Math.max(start[1], y)];
+        renderQuery();
+      });
+      c.addEventListener('pointerup', () => (start = null));
+    })();
+
+    // ================= step 4: many windows =================
+    const nIn = q<HTMLInputElement>('[data-in="n"]'), delIn = q<HTMLInputElement>('[data-in="del"]'), addIn = q<HTMLInputElement>('[data-in="add"]');
+    let mapBase: ImageData | null = null;
+    let anim = 0;
+    function search() {
+      q('[data-o="del"]').textContent = `${delIn.value}%`;
+      q('[data-o="add"]').textContent = `${addIn.value}%`;
+      q('[data-o="n2"]').textContent = city.n.toLocaleString();
+      const delP = Number(delIn.value) / 100, addP = Number(addIn.value) / 100;
+      const r = rng(7 + target.x * 131 + target.y);
+      const X0 = target.x * CELL, Y0 = target.y * CELL, WW = QW * CELL, HH = QH * CELL;
+      const qx: number[] = [], qy: number[] = [];
+      for (let i = 0; i < city.n; i++) {
+        const u = city.xs[i] - X0, v = city.ys[i] - Y0;
+        if (u >= 0 && v >= 0 && u < WW && v < HH && r() >= delP) { qx.push(city.xs[i] + (r() - 0.5) * 2); qy.push(city.ys[i] + (r() - 0.5) * 2); }
+      }
+      const extra = Math.round(qx.length * addP);
+      for (let i = 0; i < extra; i++) { qx.push(X0 + r() * WW); qy.push(Y0 + r() * HH); }
+      const QX = Float32Array.from(qx), QY = Float32Array.from(qy);
+      const qd = new Float32Array(16 * BINS);
+      descNaive(QX, QY, codes(QX, QY), target.x, target.y, qd);
+      const nz: number[] = [];
+      let qMass = 0;
+      qd.forEach((v, i) => { if (v > 0) { nz.push(i); qMass += v; } });
+      const qIdx = Int32Array.from(nz), qVal = Float32Array.from(nz, (i) => qd[i]);
+
+      // measured costs: S-GIH over every window; recount on a sample (per-window time)
+      const nx = GW - QW + 1, ny = GH - QH + 1, nw = nx * ny;
+      const sim = new Float32Array(nw), wd = new Float32Array(16 * BINS);
+      const t0 = performance.now();
+      let best = 0, bx = 0, by = 0;
+      for (let y = 0; y < ny; y++)
+        for (let x = 0; x < nx; x++) {
+          descFromIntegral(I, x, y, wd, qIdx);
+          const wMass = NI[(y + QH) * (GW + 1) + x + QW] - NI[y * (GW + 1) + x + QW] - NI[(y + QH) * (GW + 1) + x] + NI[y * (GW + 1) + x];
+          const sc = intersect(qIdx, qVal, qMass, wd, wMass);
+          sim[y * nx + x] = sc;
+          if (sc > best) { best = sc; bx = x; by = y; }
+        }
+      const tg = performance.now() - t0;
+      const SAMPLE = 40, t1 = performance.now();
+      for (let k = 0; k < SAMPLE; k++) {
+        descNaive(city.xs, city.ys, C, (k * 37) % nx, (k * 53) % ny, wd);
+        let m = 0;
+        for (let i = 0; i < wd.length; i++) m += wd[i];
+        intersect(qIdx, qVal, qMass, wd, m);
+      }
+      const perN = (performance.now() - t1) / SAMPLE, perG = tg / nw, tn = perN * nw;
+      let lo = Infinity, hi = -Infinity;
+      for (const v of sim) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      const fmt = (ms: number) => (ms < 1 ? `${(ms * 1000).toFixed(0)} µs` : ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(1)} s`);
+      q('[data-o="cb"]').textContent = fmt(buildMs);
+      q('[data-o="cp"]').textContent = `${fmt(perN)} vs ${fmt(perG)}`;
+      q('[data-o="ca"]').textContent = `${fmt(tn)} vs ${fmt(buildMs + tg)}`;
+      const hit = Math.abs(bx - target.x) <= 1 && Math.abs(by - target.y) <= 1;
+
+      const cN = cv('raceN'), cG = cv('map');
+      const ctxN = cN.getContext('2d')!, ctxG = cG.getContext('2d')!;
+      if (!mapBase) {
+        drawCity(cG, 0, 0, VIEW, 1.2);
+        mapBase = ctxG.getImageData(0, 0, cG.width, cG.height);
+      }
+      const panel = (ctx: CanvasRenderingContext2D, k: number, kind: 'n' | 'g', done: boolean) => {
+        let gathered = 0;
+        ctx.putImageData(mapBase!, 0, 0);
+        ctx.save();
+        ctx.scale(VIEW, VIEW);
+        // windows already searched: tint the band their centres cover
+        const rows = Math.floor(k / nx), part = k % nx;
+        ctx.fillStyle = kind === 'n' ? 'rgba(216,208,232,0.18)' : 'rgba(242,195,90,0.16)';
+        ctx.fillRect((QW / 2) * CELL, (QH / 2) * CELL, nx * CELL, rows * CELL);
+        ctx.fillRect((QW / 2) * CELL, (QH / 2 + rows) * CELL, part * CELL, CELL);
+        if (kind === 'g' && done) {
+          for (let i = 0; i < nw; i++) {
+            const t = (sim[i] - lo) / (hi - lo || 1);
+            if (t < 0.7) continue;
+            ctx.fillStyle = `rgba(242, ${Math.round(120 + 100 * t)}, 60, ${(t - 0.7) * 2.5})`;
+            ctx.fillRect(((i % nx) + QW / 2) * CELL - CELL / 2, (Math.floor(i / nx) + QH / 2) * CELL - CELL / 2, CELL, CELL);
+          }
+        }
+        ctx.lineWidth = 3 / VIEW;
+        ctx.strokeStyle = '#ffffff';
+        ctx.setLineDash([8 / VIEW, 6 / VIEW]);
+        ctx.strokeRect(X0, Y0, WW, HH);
+        ctx.setLineDash([]);
+        if (!done) {
+          const wx = (Math.min(k, nw - 1) % nx) * CELL, wy = Math.floor(Math.min(k, nw - 1) / nx) * CELL;
+          if (kind === 'n') {
+            // every building inside the current window gets gathered and counted
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < city.n; i++) {
+              const u = city.xs[i] - wx, v = city.ys[i] - wy;
+              if (u >= 0 && v >= 0 && u < WW && v < HH) { ctx.fillRect(city.xs[i] - 3, city.ys[i] - 3, 6, 6); gathered++; }
+            }
+            ctx.strokeStyle = '#ffffff';
+          } else {
+            // the descriptor's 4×4 sub-windows share a 5×5 grid of corners: 25 table reads, no buildings touched
+            ctx.strokeStyle = 'rgba(242,195,90,0.55)';
+            ctx.lineWidth = 1.5 / VIEW;
+            for (let j = 1; j < 4; j++) {
+              ctx.beginPath(); ctx.moveTo(wx + (j * WW) / 4, wy); ctx.lineTo(wx + (j * WW) / 4, wy + HH); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(wx, wy + (j * HH) / 4); ctx.lineTo(wx + WW, wy + (j * HH) / 4); ctx.stroke();
+            }
+            ctx.lineWidth = 3 / VIEW;
+            ctx.strokeStyle = '#f2c35a';
+            ctx.fillStyle = '#ffe9a8';
+            for (let j = 0; j <= 4; j++)
+              for (let i = 0; i <= 4; i++) {
+                ctx.beginPath(); ctx.arc(wx + (i * WW) / 4, wy + (j * HH) / 4, 14, 0, Math.PI * 2); ctx.fill();
+              }
+          }
+          ctx.strokeRect(wx, wy, WW, HH);
+        } else if (kind === 'g') {
+          ctx.strokeStyle = '#f2c35a';
+          ctx.strokeRect(bx * CELL, by * CELL, WW, HH);
+        }
+        ctx.restore();
+        return gathered;
+      };
+
+      // playback: virtual time runs so the S-GIH search takes ~6 s on screen
+      const totalG = buildMs + tg;
+      const rate = totalG / 6000;
+      let tVirt = 0, last = performance.now();
+      let ff = false;
+      q<HTMLButtonElement>('[data-act="ff"]').onclick = () => { ff = true; };
+      const frame = (now: number) => {
+        const dt = now - last;
+        last = now;
+        tVirt += dt * rate * (ff ? 12 : 1);
+        const kN = Math.min(nw, Math.floor(tVirt / perN));
+        const kG = tVirt < buildMs ? 0 : Math.min(nw, Math.floor((tVirt - buildMs) / perG));
+        const got = panel(ctxN, kN, 'n', kN >= nw);
+        panel(ctxG, kG, 'g', kG >= nw);
+        const tN = Math.min(tVirt, tn), tG = Math.min(tVirt, totalG);
+        q('[data-o="pn"]').style.width = `${(kN / nw) * 100}%`;
+        q('[data-o="pg"]').style.width = `${(kG / nw) * 100}%`;
+        q('[data-o="sn"]').textContent = `${kN.toLocaleString()} / ${nw.toLocaleString()} windows · ${fmt(tN)}${kN < nw ? ` · this window: ${got.toLocaleString()} buildings counted` : ''}`;
+        q('[data-o="sg"]').textContent =
+          tVirt < buildMs ? `building the table once… ${fmt(tVirt)}` : `${kG.toLocaleString()} / ${nw.toLocaleString()} windows · ${fmt(tG)} incl. build${kG < nw ? ' · this window: 25 table reads' : ''}`;
+        q('[data-o="verdict"]').textContent =
+          kG >= nw
+            ? kN >= nw
+              ? `Both finished: same windows, same answer. S-GIH (build included) was ${(tn / totalG).toFixed(0)}× faster, and its best match ${hit ? 'is' : 'is not'} the UAV's true position.`
+              : `S-GIH finished all ${nw.toLocaleString()} windows and found the match${hit ? '' : ' (not the true position this time)'}. The recount has done ${Math.round((kN / nw) * 100)}% of the same windows.`
+            : '';
+        if (step === 4 && (kN < nw || kG < nw)) anim = requestAnimationFrame(frame);
+      };
+      cancelAnimationFrame(anim);
+      if (reduce) {
+        panel(ctxN, nw, 'n', true);
+        panel(ctxG, nw, 'g', true);
+        q('[data-o="verdict"]').textContent = `Same windows, same answer: S-GIH was ${(tn / totalG).toFixed(0)}× faster here.`;
+        return;
+      }
+      anim = requestAnimationFrame(frame);
+    }
+    q('[data-act="replay"]').addEventListener('click', () => search());
+    const fly = (e: MouseEvent) => {
+      const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
+      target = { x: Math.max(0, Math.min(GW - QW, Math.round(x / CELL - QW / 2))), y: Math.max(0, Math.min(GH - QH, Math.round(y / CELL - QH / 2))) };
+      selNode = -1;
+      search();
+    };
+    cv('map').addEventListener('click', fly);
+    cv('raceN').addEventListener('click', fly);
+    delIn.addEventListener('change', search);
+    addIn.addEventListener('change', search);
+    delIn.addEventListener('input', () => (q('[data-o="del"]').textContent = `${delIn.value}%`));
+    addIn.addEventListener('input', () => (q('[data-o="add"]').textContent = `${addIn.value}%`));
+    nIn.addEventListener('input', () => (q('[data-o="n"]').textContent = Number(nIn.value).toLocaleString()));
+    nIn.addEventListener('change', () => build(true));
+
+    // ================= steps + build =================
+    function show(n: number) {
+      step = n;
+      root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => {
+        b.classList.toggle('on', Number(b.dataset.step) === n);
+        b.setAttribute('aria-selected', String(Number(b.dataset.step) === n));
+      });
+      root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = Number(p.dataset.panel) !== n));
+      if (n === 2) renderBuild();
+      if (n === 3) renderQuery();
+      if (!city) return;
+      if (n === 1) step1();
+      if (n === 4) search();
+    }
+    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.step))));
+
+    function build(rerun = false) {
+      setTimeout(() => {
+        city = makeCity(Number(nIn.value));
+        C = codes(city.xs, city.ys);
+        const tb = performance.now();
+        I = integral(city.xs, city.ys, C);
+        NI = countIntegral(city.xs, city.ys);
+        buildMs = performance.now() - tb;
+        mapBase = null;
+        selNode = -1;
+        q('[data-o="n"]').textContent = city.n.toLocaleString();
+        show(rerun ? step : 1);
+      }, 20);
+    }
+    const io = new IntersectionObserver((es) => {
+      if (es.some((x) => x.isIntersecting)) { io.disconnect(); build(); }
+    });
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .sg {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .sg-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .sg-steps button,
+  .sg-btn {
+    font: inherit;
+    font-size: 0.88rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    background: rgba(25, 15, 43, 0.7);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .sg-steps button.on {
+    background: var(--accent);
+    color: #190f2b;
+    border-color: var(--accent);
+  }
+  .sg-c {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: #120c1e;
+  }
+  .sg-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 1.2rem;
+    align-items: center;
+  }
+  .sg-split canvas {
+    cursor: pointer;
+  }
+  .sg-aside p {
+    margin: 0 0 0.8rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--ink-dim);
+  }
+  .rose {
+    display: block;
+    width: 150px;
+    margin: 0 auto 0.6rem;
+  }
+  .rose path {
+    fill: rgba(255, 255, 255, 0.04);
+    stroke: rgba(242, 195, 90, 0.6);
+    stroke-width: 1;
+    transition: fill 0.2s ease;
+  }
+  .rose path.on {
+    fill: rgba(242, 195, 90, 0.75);
+  }
+  .rose circle {
+    fill: #fff;
+  }
+  .code-line {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 1.1rem !important;
+    color: var(--ink) !important;
+    letter-spacing: 0.12em;
+  }
+  .s4-lead {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--ink-dim);
+  }
+  .s4-lead strong {
+    color: var(--ink);
+  }
+  .race2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .race2 figure {
+    margin: 0;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .race2 figcaption {
+    font-size: 0.84rem;
+    color: var(--ink-dim);
+  }
+  .race2 figcaption b {
+    color: var(--ink);
+  }
+  .rstat {
+    display: grid;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-dim);
+  }
+  .s4-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .s4-side {
+    display: grid;
+    gap: 0.7rem;
+  }
+  .s4-count {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+  }
+  .s4-count b {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    color: #9ff5d2;
+  }
+  .s4-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    font-size: 0.82rem;
+    color: var(--ink);
+  }
+  .s4-legend .sw {
+    display: inline-block;
+    width: 18px;
+    height: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .sw.naive {
+    background: #d8d0e8;
+  }
+  .sw.gih {
+    background: #f2c35a;
+  }
+  .s4-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .s4-cards div {
+    padding: 0.5rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(25, 15, 43, 0.6);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+  }
+  .s4-cards span {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--ink-dim);
+  }
+  .s4-cards b {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 400;
+    color: var(--ink);
+  }
+  .s4-more summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  .formula {
+    overflow: visible !important;
+    font-size: 0.92em;
+  }
+  .formula :global(.katex-display) {
+    margin: 0.6em 0;
+  }
+  .toy-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .toy-row.two {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .toy-row figure {
+    margin: 0;
+  }
+  .toy-row figcaption {
+    margin-top: 0.4rem;
+    font-size: 0.82rem;
+    color: var(--ink-dim);
+  }
+  .ps {
+    color: #fff4dc;
+  }
+  .toy {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+  }
+  .toy.drag {
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .hlist {
+    height: 300px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: #120c1e;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  .hlist div {
+    display: grid;
+    grid-template-columns: 2.4rem 44px 1fr;
+    gap: 6px;
+    align-items: end;
+    padding: 3px 4px;
+    color: var(--ink-dim);
+  }
+  .hlist div.cur {
+    background: rgba(242, 195, 90, 0.18);
+    color: var(--ink);
+  }
+  .hlist b {
+    color: var(--ink);
+  }
+  .mh {
+    display: flex;
+    gap: 2px;
+    height: 18px;
+    align-items: flex-end;
+  }
+  .mh i {
+    width: 9px;
+    min-height: 1px;
+  }
+  .toy-eq {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--ink-dim);
+  }
+  .toy-eq b {
+    color: #f2c35a;
+    font-family: var(--font-mono);
+    font-weight: 400;
+  }
+  .toy-stat {
+    align-self: center;
+    font-size: 0.82rem;
+    color: #9ff5d2;
+  }
+  .toy-math {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .toy-table {
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink);
+  }
+  .toy-table th,
+  .toy-table td {
+    padding: 0.3rem 0.5rem;
+    text-align: right;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+  }
+  .toy-table th {
+    color: var(--ink-dim);
+    font-weight: 400;
+  }
+  .toy-table .eq {
+    color: #f2c35a;
+  }
+  .toy-table .chk {
+    color: #9ff5d2;
+  }
+  .toy-note {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+  .chart {
+    margin-bottom: 0.2rem;
+  }
+  .sg-duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .sg-duo figure,
+  .desc {
+    margin: 0;
+  }
+  .sg-duo figcaption,
+  .desc figcaption {
+    margin: 0.45rem 0;
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+  }
+  .sg-duo figcaption b {
+    color: var(--ink);
+  }
+  .work {
+    display: grid;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-dim);
+  }
+  .bar {
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #d8d0e8;
+    transition: width 0.25s ease;
+  }
+  .bar.gold i {
+    background: linear-gradient(90deg, #d4af37, #f2a03d);
+  }
+  .sg-explain {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 1.2rem;
+    align-items: center;
+  }
+  .sg-explain p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-dim);
+  }
+  .formula {
+    padding: 0.2rem 0.8rem;
+    border-radius: 8px;
+    background: rgba(18, 11, 31, 0.7);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .desc canvas {
+    display: block;
+    width: 100%;
+    height: 72px;
+    image-rendering: pixelated;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+  [data-o='match'] {
+    color: #9ff5d2;
+  }
+  .sg-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .sg-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.8rem 1.4rem;
+  }
+  .sg-ctl span {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+  }
+  .sg-ctl output {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .sg-ctl input {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  [data-c='map'],
+  [data-c='raceN'] {
+    cursor: crosshair;
+  }
+  .rstat .bar i {
+    transition: none;
+  }
+  .sg-hint {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+  }
+  .race {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .race div {
+    display: grid;
+    grid-template-columns: 11rem 1fr 5rem;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+  .race .bar {
+    height: 12px;
+  }
+  .race b {
+    font-family: var(--font-mono);
+    text-align: right;
+  }
+  @media (max-width: 760px) {
+    .sg-split,
+    .sg-duo,
+    .sg-explain,
+    .toy-row,
+    .toy-row.two,
+    .s4-grid,
+    .s4-cards,
+    .race2 {
+      grid-template-columns: 1fr;
+    }
+    .race div {
+      grid-template-columns: 1fr 5rem;
+    }
+    .race .bar {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+</style>

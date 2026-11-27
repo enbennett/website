@@ -1,46 +1,862 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import KnobNav from '../components/KnobNav.astro';
+import ThemedNav from '../components/ThemedNav.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// ---------------------------------------------------------------------------
+// Hand-made pieces (photos cleaned up from ~/Documents/personal/art).
+// Mediums confirmed by Emma (owl, columns and cat still life are still my best guesses).
+// `h` = hang height on the wall in px (desktop); width follows the aspect ratio.
+// `frame` = gold | wood | black
+// ---------------------------------------------------------------------------
+const pieces = [
+  { slug: 'barn-owl', title: 'Barn Owl', medium: 'Colored pencil', w: 1383, h0: 1600, h: 210, frame: 'black' },
+  { slug: 'the-columns', title: 'The Columns', medium: 'Watercolor', w: 916, h0: 1224, h: 260, frame: 'gold' },
+  { slug: 'rooster', title: 'Rooster in the Marigolds', medium: 'Watercolor', w: 1215, h0: 1600, h: 280, frame: 'wood' },
+  { slug: 'pup-with-book', title: 'Pup with a Good Book', medium: 'Watercolor', w: 1162, h0: 1600, h: 225, frame: 'wood' },
+  { slug: 'elephant', title: 'Elephant Study', medium: 'Crayon', w: 1600, h0: 1189, h: 210, frame: 'black' },
+  { slug: 'cat-still-life', title: 'Cat Among the Books', medium: 'Colored pencil', w: 1271, h0: 1600, h: 330, frame: 'gold' },
+  { slug: 'old-truck-in-the-trees', title: 'Old Truck Under the Lines', medium: 'Watercolor', w: 1398, h0: 1600, h: 290, frame: 'gold' },
+];
+
+// Algorithmic prints made with my perceptual palette quantizer (see Portfolio III).
+const studies = [
+  { title: 'Jesse Hall in Fourteen Real Pixels', image: 'art/jesse_hall_14.png', note: 'k = 14 distinctness-weighted CIE LAB palette' },
+  { title: 'Flatwater Paddlers', image: 'art/kayaks_stylized.png', note: 'Kayak reds kept distinct from foliage' },
+  { title: 'Coastal Swell', image: 'art/coastal_sea.png', note: 'Real-pixel snapped segmentation' },
+  { title: 'Lighthouse', image: 'art/lighthouse_14.jpg', note: 'k = 14' },
+  { title: 'Ragtag', image: 'art/ragtag_14.jpg', note: 'k = 14' },
+  { title: 'Daylilies', image: 'art/daylilies_14.jpg', note: 'k = 14' },
+];
+
+// ---------------------------------------------------------------------------
+// Aged antique gallery hardwood floor (1-point perspective toward 800, -108)
+// ---------------------------------------------------------------------------
+const floorTones = [
+  '#6c3d21', '#885331', '#794627', '#96603c', '#63361c',
+  '#8e5936', '#744224', '#9e6842', '#7e4b2b', '#83502f',
+];
+const fPx = (u: number, y: number) => Number((800 + (u - 800) * (1 + (y / 150) * 1.4)).toFixed(1));
+
+type SubBoard = {
+  poly: string;
+  endShade: string;
+  tone: string;
+  grain1: string;
+  grain2: string;
+  jointY: number | null;
+  jX0: number;
+  jX1: number;
+  pegs: { cx: number; cy: number; r: number }[];
+  knot: { cx: number; cy: number; rx: number; ry: number; ring: string } | null;
+};
+
+const plankStrips = Array.from({ length: 39 }, (_, k) => {
+  const u0 = -200 + k * 52;
+  const u1 = u0 + 52;
+  // Staggered butt-joint positions so adjacent strips never align
+  const splits =
+    k % 3 === 0
+      ? [0, 44 + ((k * 17) % 26), 150]
+      : k % 3 === 1
+        ? [0, 82 + ((k * 13) % 34), 150]
+        : [0, 26 + ((k * 11) % 20), 96 + ((k * 19) % 28), 150];
+
+  const boards: SubBoard[] = [];
+  for (let s = 0; s < splits.length - 1; s++) {
+    const yA = splits[s];
+    const yB = splits[s + 1];
+    const tone = floorTones[(k * 5 + s * 3 + ((k * 7) % 4)) % floorTones.length];
+    const xA0 = fPx(u0, yA), xA1 = fPx(u1, yA);
+    const xB1 = fPx(u1, yB), xB0 = fPx(u0, yB);
+    const poly = `M${xA0} ${yA} L${xA1} ${yA} L${xB1} ${yB} L${xB0} ${yB} Z`;
+
+    // Subtle aged darkening near the board's butt joint
+    const endH = Math.min(9, (yB - yA) * 0.22);
+    const yE = Number((yB - endH).toFixed(1));
+    const endShade = `M${fPx(u0, yE)} ${yE} L${fPx(u1, yE)} ${yE} L${xB1} ${yB} L${xB0} ${yB} Z`;
+
+    // Perspective-aligned cathedral heartwood grain arches inside each plank
+    const uMid = (u0 + u1) / 2 + (((k + s) % 3) - 1) * 3.5;
+    const yApex1 = Number((yA + (yB - yA) * 0.22).toFixed(1));
+    const yApex2 = Number((yA + (yB - yA) * 0.44).toFixed(1));
+    const grain1 = `M${fPx(u0 + 9, yB)} ${yB} Q${fPx(uMid, yApex1)} ${yApex1} ${fPx(u1 - 9, yB)} ${yB}`;
+    const grain2 = `M${fPx(u0 + 16, yB)} ${yB} Q${fPx(uMid, yApex2)} ${yApex2} ${fPx(u1 - 16, yB)} ${yB}`;
+
+    // Butt-joint seam & antique treenail/dowel pegs
+    const hasJoint = yA > 0;
+    const pegs = hasJoint
+      ? [
+          { cx: fPx(u0 + 12, yA + 4.2), cy: Number((yA + 4.2).toFixed(1)), r: Number((1.1 + (yA / 150) * 0.9).toFixed(2)) },
+          { cx: fPx(u1 - 12, yA + 4.2), cy: Number((yA + 4.2).toFixed(1)), r: Number((1.1 + (yA / 150) * 0.9).toFixed(2)) },
+          { cx: fPx(u0 + 12, yA - 4), cy: Number((yA - 4).toFixed(1)), r: Number((1.05 + (yA / 150) * 0.85).toFixed(2)) },
+          { cx: fPx(u1 - 12, yA - 4), cy: Number((yA - 4).toFixed(1)), r: Number((1.05 + (yA / 150) * 0.85).toFixed(2)) },
+        ]
+      : [];
+
+    // Occasional aged wood knots with pinched grain rings on visible center planks
+    const showKnot = u0 >= -40 && u1 <= 1640 && (k * 7 + s * 11) % 7 === 0 && yB - yA > 38;
+    const ky = Number((yA + (yB - yA) * 0.56).toFixed(1));
+    const ku = u0 + 18 + ((k * 9) % 16);
+    const sc = 1 + (ky / 150) * 1.1;
+    const knot = showKnot
+      ? {
+          cx: fPx(ku, ky),
+          cy: ky,
+          rx: Number((3.4 * sc).toFixed(1)),
+          ry: Number((1.9 * sc).toFixed(1)),
+          ring: `M${fPx(ku - 6, ky - 8)} ${Number((ky - 8).toFixed(1))} Q${fPx(ku - 9, ky)} ${ky} ${fPx(ku - 5, ky + 9)} ${Number((ky + 9).toFixed(1))} M${fPx(ku + 6, ky - 8)} ${Number((ky - 8).toFixed(1))} Q${fPx(ku + 9, ky)} ${ky} ${fPx(ku + 5, ky + 9)} ${Number((ky + 9).toFixed(1))}`,
+        }
+      : null;
+
+    boards.push({
+      poly,
+      endShade,
+      tone,
+      grain1,
+      grain2,
+      jointY: hasJoint ? yA : null,
+      jX0: xA0,
+      jX1: xA1,
+      pegs,
+      knot,
+    });
+  }
+
+  return {
+    seamDark: `M${fPx(u0, 0)} 0 L${fPx(u0, 150)} 150`,
+    seamBevel: `M${fPx(u0 + 2.2, 0)} 0 L${fPx(u0 + 2.2, 150)} 150`,
+    boards,
+  };
+});
 ---
 
-<Layout title="Art — Emma Bennett" theme="art">
-  <main class="wrap stub">
-    <KnobNav active="art" />
-    <div class="stub-body">
-      <h1>Hanging the gallery…</h1>
-      <p>
-        The wall is being measured out. Framed pieces of my art will be hung here
-        soon — salon style.
-      </p>
+<Layout
+  title="Gallery Wall — Emma N. Bennett"
+  description="Paintings, drawings, and algorithmic color studies by Emma N. Bennett, hung salon-style."
+  theme="art"
+>
+  <div class="gallery-room">
+    <div class="pendant" aria-hidden="true">
+      <span class="light-cone"></span>
+      <svg viewBox="0 0 160 236" class="lamp-svg">
+        <defs>
+          <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#7a5a22" /><stop offset=".45" stop-color="#f3da96" /><stop offset=".6" stop-color="#b8893e" /><stop offset="1" stop-color="#5e4318" /></linearGradient>
+          <radialGradient id="glass" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="#daf4c4" /><stop offset=".35" stop-color="#5ea06d" /><stop offset=".75" stop-color="#2d6846" /><stop offset="1" stop-color="#193f2b" /></radialGradient>
+          <radialGradient id="bulb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffdf0" /><stop offset=".48" stop-color="#ffe094" /><stop offset="1" stop-color="#ffc254" stop-opacity="0" /></radialGradient>
+        </defs>
+        {/* Brass ceiling canopy & chain links */}
+        <ellipse cx="80" cy="5" rx="28" ry="6.5" fill="url(#brass)" />
+        <rect x="73" y="4" width="14" height="11" rx="2" fill="url(#brass)" />
+        {[18, 30, 42, 54, 66, 78].map((cy) => (
+          <ellipse cx="80" cy={cy} rx="3.2" ry="6.5" fill="none" stroke="url(#brass)" stroke-width="2" />
+        ))}
+        <path d="M80 14 V94" stroke="#3b2f25" stroke-width="1.6" opacity="0.7" />
+        {/* Pierced brass finial cap */}
+        <rect x="71" y="92" width="18" height="16" rx="2" fill="url(#brass)" />
+        <path d="M66 108 H94 L99 120 H61 Z" fill="url(#brass)" />
+        {/* Leaded stained-glass dome */}
+        <path d="M61 120 C 28 128, 13 150, 9 175 L151 175 C 147 150, 132 128, 99 120 Z" fill="url(#glass)" stroke="#232b24" stroke-width="1.3" />
+        {/* Stained-glass radial leading & horizontal border band */}
+        <g stroke="#222a22" stroke-width="1.4" fill="none">
+          <path d="M65 121 C45 136, 30 154, 24 175" />
+          <path d="M72 120 C60 138, 50 156, 46 175" />
+          <path d="M80 120 V175" />
+          <path d="M88 120 C100 138, 110 156, 114 175" />
+          <path d="M95 121 C115 136, 130 154, 136 175" />
+          <path d="M15 162 Q80 167 145 162" />
+        </g>
+        {/* Amber & ruby stained-glass border jewels */}
+        {[20, 36, 56, 80, 104, 124, 140].map((cx, i) => (
+          <circle cx={cx} cy="169" r="3.4" fill={i % 2 === 0 ? '#e8a642' : '#c94c38'} stroke="#222a22" stroke-width="1" />
+        ))}
+        {/* Curved specular highlight on glass */}
+        <path d="M30 142 C 44 129, 57 125, 69 124" stroke="#ffffff" stroke-opacity=".52" stroke-width="3" fill="none" stroke-linecap="round" />
+        {/* Scalloped lower leading rim & glowing warm filament bulb */}
+        <path d="M8 175 Q17 180 26 175 T46 175 T68 175 T92 175 T114 175 T134 175 T152 175" fill="#3a7d58" stroke="url(#brass)" stroke-width="2.4" />
+        <ellipse cx="80" cy="184" rx="32" ry="15" fill="url(#bulb)" class="lamp-bulb" />
+        <ellipse cx="80" cy="179" rx="9" ry="5" fill="#fffdf2" opacity="0.9" />
+      </svg>
     </div>
-  </main>
+
+    <div class="wall">
+      <header class="gallery-header wrap">
+        <div class="clock-spot">
+          <ThemedNav active="art" variant="clock" />
+        </div>
+        <div class="placard">
+          <h1>The Gallery Wall</h1>
+          <p>
+            When I'm not training models I sometimes enjoy drawing or painting! Click any frame for a closer look.
+          </p>
+        </div>
+      </header>
+
+      <section class="salon wrap" aria-label="Paintings and drawings">
+        {
+          pieces.map((p, i) => (
+            <figure class:list={['hung', `frame-${p.frame}`]} style={`--h:${p.h}px; --ar:${p.w}/${p.h0}; --tilt:${[-0.6, 0.5, -0.3, 0.7, -0.5, 0.4, -0.2][i]}deg`}>
+              <button
+                type="button"
+                class="frame-btn"
+                data-full={`${base}/art/handmade/${p.slug}.jpg`}
+                data-title={p.title}
+                data-medium={p.medium}
+                aria-label={`View ${p.title} larger`}
+              >
+                <span class="moulding">
+                  <span class="mat">
+                    <img src={`${base}/art/handmade/${p.slug}-sm.jpg`} alt={`${p.title}, ${p.medium.toLowerCase()} by Emma Bennett`} loading="lazy" width={p.w} height={p.h0} />
+                  </span>
+                </span>
+              </button>
+            </figure>
+          ))
+        }
+      </section>
+
+      <section class="studies wrap" aria-labelledby="studies-heading">
+        <div class="studies-head">
+          <h2 id="studies-heading">Algorithmic Color Studies</h2>
+          <p>
+            Photos re-painted by my perceptual palette quantizer. Every color is a real source pixel, chosen to balance
+            contrast against how much of the scene it covers.
+            <a href={`${base}/portfolio#demo-palette`}>Try it on your own photo →</a>
+          </p>
+        </div>
+        <div class="study-row">
+          {
+            studies.map((s) => (
+              <figure class="study">
+                <button
+                  type="button"
+                  class="frame-btn"
+                  data-full={`${base}/${s.image}`}
+                  data-title={s.title}
+                  data-medium={s.note}
+                  aria-label={`View ${s.title} larger`}
+                >
+                  <span class="study-frame">
+                    <img src={`${base}/${s.image}`} alt={s.title} loading="lazy" />
+                  </span>
+                </button>
+              </figure>
+            ))
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- grandfather clock standing against the wall -->
+    <svg class="grandfather" viewBox="0 0 200 620" aria-hidden="true">
+      <defs>
+        <linearGradient id="gf-wood" x1="0" x2="1"><stop offset="0" stop-color="#3a1d0e" /><stop offset=".35" stop-color="#7a4224" /><stop offset=".55" stop-color="#8e5230" /><stop offset="1" stop-color="#341a0c" /></linearGradient>
+        <linearGradient id="gf-brass" x1="0" x2="1"><stop offset="0" stop-color="#7a5a22" /><stop offset=".5" stop-color="#f3d98e" /><stop offset="1" stop-color="#6b4c1a" /></linearGradient>
+        <radialGradient id="gf-dial" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fbf5e6" /><stop offset="1" stop-color="#e2d3b0" /></radialGradient>
+        <radialGradient id="gf-bob" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff0b8" /><stop offset=".5" stop-color="#d8a948" /><stop offset="1" stop-color="#7a5a22" /></radialGradient>
+        <filter id="gf-grain"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.4" numOctaves="3" seed="4" /><feColorMatrix values="0 0 0 0 0.1 0 0 0 0 0.05 0 0 0 0 0.02 0 0 0 0.35 0" /><feComposite in2="SourceGraphic" operator="in" /></filter>
+      </defs>
+      <!-- bonnet with swan-neck pediment scrolls, brass rosettes & finials -->
+      <path d="M22 70 C 22 40, 60 18, 100 18 C 140 18, 178 40, 178 70 Z" fill="url(#gf-wood)" />
+      <path d="M38 60 C 44 34, 74 24, 88 34 M162 60 C 156 34, 126 24, 112 34" stroke="url(#gf-brass)" stroke-width="3.2" fill="none" stroke-linecap="round" />
+      <circle cx="88" cy="35" r="4.5" fill="url(#gf-brass)" /><circle cx="112" cy="35" r="4.5" fill="url(#gf-brass)" />
+      <polygon points="97,14 103,14 100,4" fill="url(#gf-brass)" />
+      <circle cx="100" cy="15" r="6.5" fill="url(#gf-brass)" /><circle cx="26" cy="56" r="5" fill="url(#gf-brass)" /><circle cx="174" cy="56" r="5" fill="url(#gf-brass)" />
+      <rect x="16" y="68" width="168" height="12" rx="2" fill="#2a1408" />
+      <!-- hood with brass-capped columns, spandrels and dial -->
+      <rect x="22" y="80" width="156" height="170" fill="url(#gf-wood)" />
+      <rect x="22" y="80" width="156" height="170" fill="url(#gf-wood)" filter="url(#gf-grain)" />
+      <rect x="28" y="84" width="10" height="160" fill="url(#gf-brass)" /><rect x="162" y="84" width="10" height="160" fill="url(#gf-brass)" />
+      <rect x="44" y="90" width="112" height="148" rx="4" fill="#1a0c05" />
+      <!-- filigree brass corner spandrels around dial -->
+      <g fill="url(#gf-brass)" opacity="0.82">
+        <polygon points="48,136 62,136 48,150" /><polygon points="152,136 138,136 152,150" />
+        <polygon points="48,232 62,232 48,218" /><polygon points="152,232 138,232 152,218" />
+      </g>
+      <!-- moon-phase arch -->
+      <path d="M52 152 A48 48 0 0 1 148 152 Z" fill="#182449" stroke="url(#gf-brass)" stroke-width="1.2" />
+      <g class="gf-moon">
+        <circle cx="76" cy="130" r="11" fill="#f5ebd0" />
+        <circle cx="73" cy="128" r="1.5" fill="#cbbd9b" /><circle cx="79" cy="133" r="2" fill="#cbbd9b" />
+        <circle cx="124" cy="130" r="11" fill="#f5ebd0" />
+      </g>
+      <circle cx="62" cy="120" r="1.3" fill="#fff" /><circle cx="138" cy="116" r="1.2" fill="#fff" /><circle cx="100" cy="111" r="1.5" fill="#fff" /><circle cx="114" cy="118" r="1" fill="#fff" />
+      <circle cx="100" cy="178" r="48" fill="url(#gf-dial)" stroke="url(#gf-brass)" stroke-width="4" />
+      <g font-family="Georgia, serif" font-size="10" fill="#3a2a1a" text-anchor="middle">
+        <text x="100" y="142">XII</text><text x="136" y="182">III</text><text x="100" y="222">VI</text><text x="64" y="182">IX</text>
+      </g>
+      <g stroke="#3a2a1a">{Array.from({ length: 60 }, (_, i) => <line x1="100" y1="133" x2="100" y2={i % 5 ? 135 : 138} stroke-width={i % 5 ? 0.6 : 1.4} transform={`rotate(${i * 6} 100 178)`} />)}</g>
+      <line x1="100" y1="178" x2="100" y2="150" stroke="#1a0c05" stroke-width="3" stroke-linecap="round" class="gf-hour" />
+      <line x1="100" y1="178" x2="100" y2="140" stroke="#1a0c05" stroke-width="2" stroke-linecap="round" class="gf-min" />
+      <line x1="100" y1="186" x2="100" y2="138" stroke="#b02a1a" stroke-width="1" class="gf-sec" />
+      <circle cx="100" cy="178" r="3.5" fill="url(#gf-brass)" />
+      <rect x="16" y="250" width="168" height="10" fill="#2a1408" />
+      <!-- trunk with glass door and swinging pendulum -->
+      <rect x="34" y="260" width="132" height="250" fill="url(#gf-wood)" />
+      <rect x="34" y="260" width="132" height="250" fill="url(#gf-wood)" filter="url(#gf-grain)" />
+      <rect x="54" y="276" width="92" height="214" rx="46" ry="20" fill="#1a0c05" />
+      <rect x="54" y="276" width="92" height="214" rx="46" ry="20" fill="none" stroke="url(#gf-brass)" stroke-width="3" />
+      <g class="gf-pendulum">
+        <line x1="100" y1="280" x2="100" y2="440" stroke="url(#gf-brass)" stroke-width="3" />
+        <circle cx="100" cy="448" r="18" fill="url(#gf-bob)" />
+      </g>
+      <g stroke="url(#gf-brass)" stroke-width="2"><line x1="78" y1="282" x2="78" y2="360" /><line x1="122" y1="282" x2="122" y2="380" /></g>
+      <ellipse cx="78" cy="368" rx="6" ry="12" fill="url(#gf-brass)" /><ellipse cx="122" cy="388" rx="6" ry="12" fill="url(#gf-brass)" />
+      <path d="M62 290 L82 470" stroke="#fff" stroke-opacity=".12" stroke-width="6" />
+      <!-- base and feet -->
+      <rect x="22" y="510" width="156" height="90" fill="url(#gf-wood)" />
+      <rect x="40" y="524" width="120" height="60" rx="3" fill="none" stroke="#2a1408" stroke-width="3" />
+      <rect x="14" y="598" width="172" height="12" rx="2" fill="#2a1408" />
+      <path d="M22 610 h22 l-4 10 h-14 Z M156 610 h22 l-4 10 h-14 Z" fill="#2a1408" />
+    </svg>
+    <div class="baseboard" aria-hidden="true"></div>
+    <svg class="wood-floor" viewBox="0 0 1600 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs>
+        <filter id="floor-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.22" numOctaves="4" seed="14" stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 0.14  0 0 0 0 0.07  0 0 0 0 0.02  0 0 0 0.36 0" />
+        </filter>
+        <linearGradient id="floor-light" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#1a0b04" stop-opacity=".55" />
+          <stop offset=".16" stop-color="#1a0b04" stop-opacity=".14" />
+          <stop offset=".5" stop-color="#000" stop-opacity="0" />
+          <stop offset="1" stop-color="#140802" stop-opacity=".34" />
+        </linearGradient>
+        <radialGradient id="floor-sheen" cx=".56" cy=".24" r=".56">
+          <stop offset="0" stop-color="#ffe9be" stop-opacity=".26" />
+          <stop offset=".55" stop-color="#ffdca0" stop-opacity=".09" />
+          <stop offset="1" stop-color="#ffe6b8" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Individual staggered antique oak & walnut sub-planks */}
+      {plankStrips.map((st) =>
+        st.boards.map((b) => (
+          <g>
+            <path d={b.poly} fill={b.tone} />
+            <path d={b.endShade} fill="#261005" opacity="0.18" />
+            <path d={b.grain1} fill="none" stroke="#3b1b0a" stroke-width="1.3" stroke-opacity="0.34" />
+            <path d={b.grain2} fill="none" stroke="#b98354" stroke-width="0.9" stroke-opacity="0.22" />
+            {b.knot && (
+              <g>
+                <path d={b.knot.ring} fill="none" stroke="#381908" stroke-width="1.1" stroke-opacity="0.48" />
+                <ellipse cx={b.knot.cx} cy={b.knot.cy} rx={b.knot.rx} ry={b.knot.ry} fill="#2b1206" opacity="0.78" />
+                <ellipse cx={b.knot.cx} cy={b.knot.cy} rx={b.knot.rx * 0.45} ry={b.knot.ry * 0.45} fill="#160802" />
+              </g>
+            )}
+          </g>
+        )),
+      )}
+
+      {/* Fine wood-pore fiber grain across the floor */}
+      <rect width="1600" height="150" filter="url(#floor-grain)" />
+
+      {/* Hand-scraped V-groove plank seams, worn bevel catchlights, butt joints & dowel pegs */}
+      <g fill="none">
+        {plankStrips.map((st) => (
+          <g>
+            <path d={st.seamBevel} stroke="#deb080" stroke-opacity="0.24" stroke-width="1.1" />
+            <path d={st.seamDark} stroke="#240f05" stroke-opacity="0.78" stroke-width="1.5" />
+            {st.boards.map((b) =>
+              b.jointY !== null ? (
+                <g>
+                  <line x1={b.jX0} y1={b.jointY + 1.2} x2={b.jX1} y2={b.jointY + 1.2} stroke="#deb080" stroke-opacity="0.24" stroke-width="1" />
+                  <line x1={b.jX0} y1={b.jointY} x2={b.jX1} y2={b.jointY} stroke="#210d04" stroke-opacity="0.82" stroke-width="1.6" />
+                  {b.pegs.map((pg) => (
+                    <circle cx={pg.cx} cy={pg.cy} r={pg.r} fill="#331709" stroke="#9e6b43" stroke-width="0.35" opacity="0.82" />
+                  ))}
+                </g>
+              ) : null,
+            )}
+          </g>
+        ))}
+      </g>
+
+      <rect width="1600" height="150" fill="url(#floor-sheen)" />
+      <rect width="1600" height="150" fill="url(#floor-light)" />
+    </svg>
+
+    <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
+      <form method="dialog">
+        <button class="lb-close" aria-label="Close">×</button>
+      </form>
+      <img id="lightbox-img" alt="" />
+      <p class="lb-caption"><strong id="lightbox-title"></strong> <span id="lightbox-medium"></span></p>
+    </dialog>
+  </div>
 </Layout>
 
+<script>
+  const dialog = document.getElementById('lightbox') as HTMLDialogElement | null;
+  const img = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const title = document.getElementById('lightbox-title');
+  const medium = document.getElementById('lightbox-medium');
+
+  document.querySelectorAll<HTMLButtonElement>('.frame-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!dialog || !img || !title || !medium) return;
+      img.src = btn.dataset.full || '';
+      img.alt = btn.dataset.title || '';
+      title.textContent = btn.dataset.title || '';
+      medium.textContent = btn.dataset.medium ? `· ${btn.dataset.medium}` : '';
+      dialog.showModal();
+    });
+  });
+  // click on the backdrop closes
+  dialog?.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+</script>
+
 <style>
-  .stub {
+  .gallery-room {
+    position: relative;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+    color: var(--ink);
+    background:
+      /* warm light falling from the pendant */
+      radial-gradient(900px 600px at 50% -5%, rgba(255, 236, 190, 0.6), transparent 70%),
+      /* faint plaster texture */
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.3 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, #d9ccb4 0%, #cdbea2 100%);
+    background-color: #d3c5ab;
+  }
+
+  .wrap {
+    max-width: 1180px;
+  }
+
+  /* ---- green glass pendant lamp (from the reference photo) ---- */
+  .pendant {
+    position: absolute;
+    top: 0;
+    right: clamp(22px, 4.8vw, 96px);
+    width: 150px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .lamp-svg {
+    position: relative;
+    width: 150px;
+    filter: drop-shadow(0 8px 12px rgba(30, 50, 30, 0.32));
+  }
+  .lamp-bulb {
+    animation: lampglow 5s ease-in-out infinite;
+  }
+  @keyframes lampglow {
+    50% {
+      opacity: 0.8;
+    }
+  }
+  .light-cone {
+    position: absolute;
+    top: 172px;
+    left: 50%;
+    width: 680px;
+    height: 540px;
+    margin-left: -380px;
+    background:
+      radial-gradient(circle 150px at 56% 8px, rgba(255, 232, 162, 0.52), transparent 72%),
+      radial-gradient(ellipse 56% 64% at 56% 0%, rgba(255, 236, 178, 0.46), transparent 72%);
+    clip-path: polygon(46% 0, 66% 0, 100% 100%, 0 100%);
+    animation: lampglow 5s ease-in-out infinite;
+  }
+
+  .grandfather {
+    position: absolute;
+    right: clamp(24px, 6vw, 110px);
+    bottom: 118px; /* feet rest on the floorboards, just in front of the baseboard */
+    width: clamp(120px, 10vw, 150px);
+    z-index: 2;
+    filter: drop-shadow(12px 18px 18px rgba(35, 25, 16, 0.45));
+    pointer-events: none;
+  }
+  .gf-pendulum {
+    transform-origin: 100px 280px;
+    animation: pendulum 2s ease-in-out infinite alternate;
+  }
+  @keyframes pendulum {
+    from {
+      transform: rotate(-7deg);
+    }
+    to {
+      transform: rotate(7deg);
+    }
+  }
+  .gf-sec {
+    transform-origin: 100px 178px;
+    animation: gfspin 60s steps(60) infinite;
+  }
+  .gf-min {
+    transform-origin: 100px 178px;
+    transform: rotate(130deg);
+  }
+  .gf-hour {
+    transform-origin: 100px 178px;
+    transform: rotate(-60deg);
+  }
+  @keyframes gfspin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .gf-moon {
+    transform-origin: 100px 152px;
+    animation: moon 120s linear infinite;
+  }
+  @keyframes moon {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* colour studies sit centred under the salon hang; the clock stands at the right */
+  .studies {
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .wall {
+    flex: 1;
+    position: relative;
+    z-index: 1;
+    padding: clamp(2rem, 4vw, 3rem) 0 var(--space-6);
+  }
+
+  /* ---- header: clock + placard ---- */
+  .gallery-header {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-5);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
     align-items: center;
-    padding-top: var(--space-6);
-    padding-bottom: var(--space-6);
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
   }
-  .stub-body {
-    max-width: 30rem;
+  .placard {
+    position: relative;
+    overflow: hidden;
+    justify-self: start;
+    max-width: min(510px, calc(100vw - 510px));
+    background:
+      radial-gradient(360px 210px at 96% 14%, rgba(255, 228, 152, 0.46), rgba(255, 240, 196, 0.16) 52%, transparent 78%),
+      linear-gradient(112deg, #f3ebdc 0%, #faf6ec 56%, #fffcf4 100%);
+    border: 1px solid rgba(46, 38, 32, 0.15);
+    border-top-color: rgba(255, 238, 188, 0.85);
+    border-right-color: rgba(248, 218, 145, 0.72);
+    border-radius: 4px;
+    padding: clamp(1.1rem, 2.5vw, 1.6rem) clamp(1.2rem, 2.8vw, 1.9rem);
+    box-shadow:
+      inset -2px 2px 0 rgba(255, 250, 232, 0.92),
+      inset -18px 14px 32px rgba(255, 224, 146, 0.22),
+      14px -4px 34px rgba(255, 220, 138, 0.3),
+      -12px 16px 28px rgba(42, 33, 24, 0.2),
+      -3px 4px 9px rgba(42, 33, 24, 0.12);
   }
-  .stub-body h1 {
-    font-size: clamp(2rem, 4vw, 3rem);
-    color: var(--accent);
+  /* subtle breathing lamp-glow & stained-glass rim glint across the right side of the placard */
+  .placard::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(180px 90px at 100% 0%, rgba(120, 196, 142, 0.12), transparent 70%),
+      radial-gradient(280px 180px at 98% 22%, rgba(255, 218, 128, 0.28), transparent 72%);
+    animation: lampglow 5s ease-in-out infinite;
   }
-  .stub-body p {
-    color: var(--ink-dim);
+  .placard-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #3f7a5a;
+    margin: 0 0 0.35rem;
+  }
+  .placard h1 {
+    margin: 0 0 0.5rem;
+    color: #2e2620;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+  }
+  .placard p {
+    margin: 0;
+    color: #4c3f35;
+  }
+
+  /* ---- salon hang ---- */
+  .salon {
+    max-width: 1280px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(2rem, 4vw, 3.4rem) clamp(1.8rem, 3.6vw, 3rem);
+  }
+  .hung {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    transform: rotate(var(--tilt));
+  }
+  .frame-btn {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    font: inherit;
+  }
+  .frame-btn:focus-visible {
+    outline: 3px solid #c24a3a;
+    outline-offset: 6px;
+  }
+  .moulding {
+    display: block;
+    padding: var(--fw, 14px);
+    border-radius: 2px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    box-shadow:
+      0 22px 34px -10px rgba(35, 25, 16, 0.5),
+      0 4px 8px rgba(35, 25, 16, 0.25);
+  }
+  .frame-btn:hover .moulding {
+    transform: translateY(-4px);
+    box-shadow:
+      0 30px 40px -12px rgba(35, 25, 16, 0.55),
+      0 6px 10px rgba(35, 25, 16, 0.25);
+  }
+  .mat {
+    display: block;
+    background: #fbf8f1;
+    padding: var(--mat, 18px);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22);
+  }
+  .mat img {
+    display: block;
+    height: var(--h);
+    width: auto;
+    aspect-ratio: var(--ar);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.1),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  }
+
+  .frame-gold .moulding {
+    --fw: 15px;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.45), transparent 40%, rgba(0, 0, 0, 0.25)),
+      repeating-linear-gradient(45deg, #c9a14d 0 3px, #a77c2c 3px 6px);
+    box-shadow:
+      inset 0 0 0 2px #7a5a1c,
+      inset 0 0 0 5px #e4c574,
+      inset 0 0 0 7px #8f6a24,
+      0 22px 34px -10px rgba(35, 25, 16, 0.5),
+      0 4px 8px rgba(35, 25, 16, 0.25);
+  }
+  .frame-wood .moulding {
+    --fw: 13px;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 45%, rgba(0, 0, 0, 0.3)),
+      repeating-linear-gradient(88deg, #7a4a2b 0 4px, #6a3e22 4px 7px, #84532f 7px 12px);
+    box-shadow:
+      inset 0 0 0 2px #4a2a15,
+      0 22px 34px -10px rgba(35, 25, 16, 0.5),
+      0 4px 8px rgba(35, 25, 16, 0.25);
+  }
+  .frame-black .moulding {
+    --fw: 8px;
+    --mat: 30px;
+    background: linear-gradient(135deg, #3a3532, #141210);
+  }
+
+  .tag {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0.3rem 0.75rem;
+    background: #faf6ec;
+    border: 1px solid rgba(46, 38, 32, 0.15);
+    border-radius: 2px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    text-align: center;
+  }
+  .tag strong {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    color: #2e2620;
+  }
+  .tag span {
+    font-size: 0.72rem;
+    font-style: italic;
+    color: #6b5d4e;
+  }
+
+  /* ---- algorithmic studies: a neat row of small black frames ---- */
+  .studies {
+    margin-top: clamp(4rem, 8vw, 6rem);
+  }
+  .studies-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: baseline;
+    padding-bottom: 1rem;
+    margin-bottom: 1.6rem;
+    border-bottom: 1px solid rgba(46, 38, 32, 0.2);
+  }
+  .studies-head h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 2.6vw, 1.8rem);
+    color: #2e2620;
+  }
+  .studies-head p {
+    margin: 0;
+    font-size: 0.93rem;
+    color: #4c3f35;
+  }
+  .studies-head a {
+    color: #c24a3a;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .study-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.2rem, 3vw, 2.4rem);
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .study {
+    margin: 0;
+  }
+  .study .frame-btn {
+    width: 100%;
+  }
+  .study-frame {
+    display: block;
+    padding: 6px;
+    background: #1c1916;
+    box-shadow: 0 14px 22px -8px rgba(35, 25, 16, 0.5);
+    transition: transform 0.2s ease;
+  }
+  .study .frame-btn:hover .study-frame {
+    transform: translateY(-3px);
+  }
+  .study-frame img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 8px solid #fbf8f1;
+  }
+  .study figcaption {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.75rem;
+    color: #6b5d4e;
+    line-height: 1.35;
+  }
+  .study figcaption strong {
+    font-size: 0.82rem;
+    color: #2e2620;
+  }
+
+  /* ---- baseboard + floor ---- */
+  .baseboard {
+    position: relative;
+    z-index: 1;
+    height: 26px;
+    background: linear-gradient(180deg, #f4ede0 0 4px, #e6dcc9 4px 9px, #d8cbb2 9px);
+    border-top: 2px solid #fffaf0;
+    box-shadow: 0 -3px 8px rgba(46, 38, 32, 0.12);
+  }
+  .wood-floor {
+    display: block;
+    width: 100%;
+    height: 150px;
+  }
+
+  /* ---- lightbox ---- */
+  .lightbox {
+    max-width: min(92vw, 1100px);
+    max-height: 92vh;
+    padding: 1rem 1rem 0.8rem;
+    border: 0;
+    border-radius: 4px;
+    background: #faf6ec;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+  .lightbox::backdrop {
+    background: rgba(30, 24, 18, 0.78);
+  }
+  .lightbox img {
+    max-width: 100%;
+    max-height: calc(92vh - 6rem);
+    margin: 0 auto;
+  }
+  .lb-caption {
+    margin: 0.7rem 0 0;
+    text-align: center;
+    color: #2e2620;
+  }
+  .lb-caption span {
+    font-style: italic;
+    color: #6b5d4e;
+  }
+  .lb-close {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.5rem;
+    border: 0;
+    background: none;
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+    color: #2e2620;
+  }
+
+  /* ---- responsive ---- */
+  @media (max-width: 900px) {
+    .study-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .studies-head {
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+    }
   }
   @media (max-width: 760px) {
-    .stub {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      text-align: center;
+    .pendant {
+      display: none;
+    }
+    .grandfather {
+      display: none;
+    }
+    .gallery-header {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .clock-spot {
+      justify-self: center;
+    }
+    .placard {
+      justify-self: stretch;
+      max-width: 100%;
+    }
+    .mat img {
+      height: auto;
+      width: min(68vw, 320px);
+    }
+    .hung {
+      transform: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .study-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>
