@@ -50,7 +50,6 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
     <p class="toy-eq" data-o="teq">Press Build to sweep the grid row by row.</p>
     <div class="sg-row">
       <button type="button" class="sg-btn" data-act="tbuild">Build ▶</button>
-      <button type="button" class="sg-btn" data-act="tstep">Step →</button>
       <button type="button" class="sg-btn" data-act="tnew">New graph</button>
       <span class="toy-stat" data-o="tstat"></span>
     </div>
@@ -314,7 +313,6 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
       if (shown >= toy.steps.length) shown = 0;
       tTimer = window.setInterval(() => { if (!tAdvance()) window.clearInterval(tTimer); }, reduce ? 0 : 420);
     });
-    q('[data-act="tstep"]').addEventListener('click', () => { window.clearInterval(tTimer); tAdvance(); });
     q('[data-act="tnew"]').addEventListener('click', () => { window.clearInterval(tTimer); toySeed++; toy = makeToy(); shown = 0; renderBuild(); sel = [3, 2, 9, 6]; });
 
     // step 3: drag a window, read four corners

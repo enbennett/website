@@ -9,7 +9,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <div class="cnt-pills" data-role="view-mode">
         <button type="button" class="cnt-pill active" data-view="blend">Color-Coded 5-Layer Stack</button>
         <button type="button" class="cnt-pill" data-view="stylized">Style-Transferred SEM</button>
-        <button type="button" class="cnt-pill" data-view="raw">Raw Grayscale Composite</button>
         <button type="button" class="cnt-pill" data-view="decoded">Decoded GNN Traces</button>
       </div>
     </div>
@@ -92,13 +91,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let mode: 'blend' | 'stylized' | 'raw' | 'decoded' = 'blend';
+    let mode: 'blend' | 'stylized' | 'decoded' = 'blend';
     const activeLayers = [true, true, true, true, true];
 
     const imgStylized = new Image();
-    const imgRaw = new Image();
     const layerImgs: HTMLImageElement[] = [];
     const layerMasks: (Uint8ClampedArray | null)[] = [null, null, null, null, null];
+
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = sCanvas.height = 512;
+    const sCtx = sCanvas.getContext('2d')!;
+    const strands = sCtx.createImageData(512, 512);
 
     const off = document.createElement('canvas');
     off.width = 512;
@@ -125,40 +128,44 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         ctx.drawImage(imgStylized, 0, 0, 512, 512);
         return;
       }
-      if (mode === 'raw' && imgRaw.complete && imgRaw.naturalWidth) {
-        ctx.drawImage(imgRaw, 0, 0, 512, 512);
-        return;
-      }
-
-      // Color-coded depth stack (background L0 painted first, foreground L4 painted on top!)
-      // Use stylized SEM subtly at 22% as texture backdrop if loaded
+      // Color-coded depth stack, background L0 first and foreground L4 on top. Layers that are
+      // switched off stay as faint gray ghosts, so the stack never goes blank.
       if (imgStylized.complete && imgStylized.naturalWidth) {
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.5;
+        ctx.filter = 'contrast(1.25) brightness(1.15)';
         ctx.drawImage(imgStylized, 0, 0, 512, 512);
+        ctx.filter = 'none';
         ctx.globalAlpha = 1;
       }
-
-      const out = ctx.getImageData(0, 0, 512, 512);
-      const d = out.data;
-
+      const sd = strands.data;
+      sd.fill(0);
       for (let li = 0; li < 5; li++) {
-        if (!activeLayers[li]) continue;
         const mask = layerMasks[li];
         if (!mask) continue;
-        const [cr, cg, cb] = LAYER_COLORS[li];
+        const on = activeLayers[li];
+        const [cr, cg, cb] = on ? LAYER_COLORS[li] : [205, 200, 220];
         for (let p = 0; p < mask.length; p += 4) {
-          // In Unlayed_images, dark pixels (< 235) are the rendered CNT strands on a white background
+          // in the single-layer renders, dark pixels (< 235) are strands on a white background
           const lum = mask[p];
-          if (lum < 235) {
-            const strength = Math.min(1, (245 - lum) / 180);
-            d[p] = Math.round(d[p] * (1 - strength) + cr * strength);
-            d[p + 1] = Math.round(d[p + 1] * (1 - strength) + cg * strength);
-            d[p + 2] = Math.round(d[p + 2] * (1 - strength) + cb * strength);
-            d[p + 3] = 255;
-          }
+          if (lum >= 235) continue;
+          const a = Math.min(1, (245 - lum) / 150) * (on ? 1 : 0.22);
+          const da = sd[p + 3] / 255, oa = a + da * (1 - a); // "over" compositing
+          sd[p] = (cr * a + sd[p] * da * (1 - a)) / oa;
+          sd[p + 1] = (cg * a + sd[p + 1] * da * (1 - a)) / oa;
+          sd[p + 2] = (cb * a + sd[p + 2] * da * (1 - a)) / oa;
+          sd[p + 3] = oa * 255;
         }
       }
-      ctx.putImageData(out, 0, 0);
+      sCtx.putImageData(strands, 0, 0);
+      // soft neon glow under crisp strands
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.filter = 'blur(3px)';
+      ctx.globalAlpha = 0.7;
+      ctx.drawImage(sCanvas, 0, 0);
+      ctx.filter = 'none';
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(sCanvas, 0, 0);
     }
 
 
@@ -260,9 +267,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     root.querySelector('.trace-replay')?.addEventListener('click', startTrace);
 
     imgStylized.onload = draw;
-    imgRaw.onload = draw;
     imgStylized.src = `${base}/projects/cnt/stack_stylized.png`;
-    imgRaw.src = `${base}/projects/cnt/stack_raw.png`;
 
     for (let i = 0; i < 5; i++) {
       const im = new Image();
@@ -385,6 +390,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .trace-stage {
     position: relative;
     background: #0c0816;
+  }
+  /* block + full width: an inline canvas leaves a line-height gap under it */
+  .cnt-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
   }
   .trace-canvas {
     display: block;
