@@ -191,7 +191,9 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       lastX = e.clientX;
       lastY = e.clientY;
       yaw += dx * 0.0085;
-      pitch = Math.max(0.12, Math.min(1.38, pitch + dy * 0.0075));
+      // Free tumble: no clamp, so you can roll the plot over the top, see it edge-on and from
+      // underneath, and come all the way around. Wrapped to (−π, π] so it never drifts.
+      pitch = Math.atan2(Math.sin(pitch + dy * 0.0075), Math.cos(pitch + dy * 0.0075));
     });
     const stopDrag = () => {
       dragging = false;

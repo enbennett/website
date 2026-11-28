@@ -33,6 +33,7 @@ export interface Sky {
   lamps: boolean; // outdoor lights on
   colors: { top: string; mid: string; low: string; horizon: string };
   label: string; // e.g. "6:42 PM"
+  hour: number; // Columbia local time as a fractional hour, 0..24
 }
 
 // ---------- astronomy ----------
@@ -154,6 +155,7 @@ export function skyAt(date: Date): Sky {
     lamps: alt < -2,
     colors: skyColors(alt),
     label: `${h12}:${String(lp.mi).padStart(2, '0')} ${lp.h < 12 ? 'AM' : 'PM'}`,
+    hour: lp.h + lp.mi / 60,
   };
 }
 
