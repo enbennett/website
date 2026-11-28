@@ -91,7 +91,7 @@ export const PUBLICATIONS: PublicationItem[] = [
     abstract:
       "Aerial visual localization is the process of determining the position of aerial platforms, such as Unmanned Aerial Vehicles (UAVs), by analyzing visual data captured by onboard cameras. The captured images are compared with known geospatial references, such as satellite imagery or regional maps, to identify landmarks and other distinguishable features on the ground. This comparison helps to determine the precise location of the UAV. Visual localization is especially crucial in GPS-denied environments, where traditional positioning systems are not available. In this paper, we propose a novel graph-based building neighborhood pattern search pipeline for robust aerial visual localization in environments lacking unique landmarks. We use building detection results in a preloaded reference image and a set of query images acquired during flight. Using Delaunay triangulation, we generate building neighborhood graphs, where graph nodes denote the buildings, and graph edges link neighboring buildings. The spatial relationships between buildings are then encoded as graph node or edge attributes using relative position and orientation information between neighboring buildings. Compared to direct image matching, the proposed graph-based representation and search enhances robustness against variations in imaging conditions, degraded environmental conditions, weather, and season-based dynamic changes in the scene; decouples image analysis from pattern matching processes, allowing the proposed system to exploit advances in deep learning-based building detection and segmentation; and enables exploitation of multimodal data such as UAV images, satellite images, map, etc. We introduce two novel methods, Bag-of-Graph-Attributes (BoGA) and Sparse Graph Integral Histograms (S-GIH), to enable computationally efficient approximate subgraph search while maintaining robustness against errors in building detection or segmentation. The preliminary results demonstrate a significant speedup in graph search; over 2,000× speedup for graphs with approximately 150K nodes and significant robustness against up to 20% segmentation error in query subgraphs.",
     summary:
-      'Formulates rotation- and scale-resilient Bag-of-Graph-Attributes descriptors over pruned relative neighborhood graphs for cross-view UAV-to-satellite visual localization.',
+      'Formulates Bag-of-Graph-Attributes descriptors and Sparse Graph Integral Histograms over distance-pruned Delaunay building-neighborhood graphs for cross-view UAV-to-satellite visual localization.',
     url: 'https://scholar.google.com/citations?user=BQ_TuuYAAAAJ&hl=en',
   },
   {
@@ -201,15 +201,15 @@ export const PROJECTS: ProjectCard[] = [
     category: 'graph-ml',
     contributionBadge: 'Sole Author of Tracing & Segmentation Codebase',
     contributionDetail:
-      'Sole developer of the end-to-end Python/PyTorch Geometric codebase: reverse-engineered simulator-to-crop coordinate projection, source-disjoint split verification, directed anisotropic graph construction, TransformerConv tracer, exact minimum path-cover decoder, U-Net + self-attention layer segmenter, and Nautilus GPU orchestration.',
+      'Sole developer of the end-to-end Python/PyTorch Geometric codebase: reverse-engineered simulator-to-crop coordinate projection, source-disjoint split verification, directed anisotropic graph construction, learned top-k edge pruning, TransformerConv tracer, exact minimum path-cover decoder, standalone U-Net + self-attention layer-segmentation diagnostic, and Nautilus GPU orchestration.',
     tech: ['Python', 'PyTorch Geometric', 'TransformerConv', 'Synthetic Rendering', 'U-Net + Attention', 'Weights & Biases'],
     heroImage: 'projects/cnt/decoded_paths.png',
     secondaryImage: 'projects/cnt/candidates.png',
-    secondaryCaption: 'Directed anisotropic candidate cone (left) and dense multi-strand candidate graph (right).',
+    secondaryCaption: 'Directed anisotropic forward candidate window (left) and dense multi-strand candidate graph (right).',
     demoTab: 'cnt',
     highlights: [
       'Reconstructed exact simulator-to-pixel camera/crop projection from legacy finite-element CNT simulations and single-layer renders, achieving 99.84% exact-pixel agreement across 871 sources.',
-      'Designed a directed anisotropic candidate graph and bidirectional TransformerConv edge/endpoint scorer coupled with an exact bipartite-matching minimum path-cover decoder (92.3% top-3 successor accuracy; 0.98 START/END F1 across crowded 3- to 6-layer stacks).',
+      'Designed a directed anisotropic forward candidate graph with a learned top-k edge scorer and bidirectional TransformerConv node/edge encoder coupled with an exact bipartite-matching minimum path-cover decoder (92.3% top-3 successor accuracy; 0.98 START/END F1 across crowded 3- to 6-layer stacks).',
       'Eliminated subtle synthetic-data leakage by deduplicating reused simulation layers across 27 parameter regimes (129,600 rendered & style-transferred composites) and holding out three entire regimes.',
     ],
     metrics: [
@@ -228,20 +228,20 @@ export const PROJECTS: ProjectCard[] = [
     arcanaNumeral: 'III',
     arcanaTitle: 'The Canopy',
     title: '3D Photogrammetric Point-Cloud Learning & Multi-Model Benchmarking',
-    subtitle: 'Structure-from-Motion (SfM) 3D reconstruction preprocessing & PyTorch evaluation across 2.5D CNN, ViT, PointNet++, and PointNeXt',
+    subtitle: 'Structure-from-Motion (SfM) 3D reconstruction preprocessing & leakage-safe PyTorch evaluation across 2.5D CNN and Vision Transformer architectures',
     category: '3d-cv',
     contributionBadge: 'Lead ML Researcher & Pipeline Author',
     contributionDetail:
-      'Sole author of the Python/laspy 3D SfM preprocessing pipeline, vertical-drift ground normalization, leakage-safe split engine, Kubernetes/Docker batch workflows, and 2.5D CNN/ViT models; mentored an undergraduate researcher running PointNet++/PointNeXt baselines on the shared splits.',
-    tech: ['Python', 'PyTorch', '3D SfM Point Clouds', 'laspy (LAS/LAZ)', 'ViT & CNN', 'PointNet++ / PointNeXt', 'Kubernetes & Docker'],
+      'Sole author of the Python/laspy 3D SfM preprocessing pipeline, vertical-drift ground normalization, minimum-rotated-rectangle plot alignment, leakage-safe split engine, Kubernetes/Docker batch workflows, and 2.5D CNN/ViT models, with deterministic split manifests prepared for 3D point-cloud baselines.',
+    tech: ['Python', 'PyTorch', '3D SfM Point Clouds', 'laspy (LAS/LAZ)', 'ViT & CNN', 'Shapefile Geometry', 'Kubernetes & Docker'],
     heroImage: 'projects/soybean/pipeline.png',
     secondaryImage: 'projects/soybean/channels.png',
     secondaryCaption: '3D plot point cloud projected into aligned 2.5D height, point-density, and VDVI spectral rasters.',
     demoTab: 'soybean',
     highlights: [
-      'Built a config-driven PyTorch harness comparing parameter-efficient 2.5D CNN and Vision Transformer models against 3D PointNet++ and PointNeXt architectures on identical plot-, field-, and date-disjoint partitions.',
-      'Corrected 0.3–0.6 m inter-flight Structure-from-Motion elevation drift across 1,199 plot tiles (13 UAV flights) using bare-soil ground baselines and per-flight vertical offsets, raising polygon alignment coverage from 96.8% to 99.5%.',
-      'Streamed point clouds one flight at a time in float32 inside Kubernetes batch jobs on NSF NRP Nautilus (CephFS/S3 + rclone), cutting artifact size in half to stay within pod memory limits.',
+      'Built a config-driven PyTorch harness evaluating parameter-efficient 2.5D CNN and Vision Transformer models on deterministic plot-, field-, and date-disjoint partitions that prevent same-plot seasonal leakage.',
+      'Corrected 0.3–0.6 m inter-flight Structure-from-Motion elevation drift across 1,199 plot tiles (13 UAV flights) using early-season bare-soil baselines and per-flight vertical offsets, and rotated each plot into its shapefile minimum-rotated-rectangle frame to raise grid occupancy from 96.8% to 99.5%.',
+      'Streamed raw .laz point clouds one flight at a time inside Kubernetes batch jobs on NSF NRP Nautilus (CephFS/S3 + rclone) to stay within pod memory limits, while casting output rasters to float32 to cut saved artifact size in half.',
     ],
     metrics: [
       { label: 'Held-Out Plot R²', value: '0.89' },
@@ -267,8 +267,8 @@ export const PROJECTS: ProjectCard[] = [
     tech: ['Python', 'OpenCV', 'NumPy', 'scikit-image', 'Sentinel-2 Multispectral', 'Distance Transforms'],
     heroImage: 'projects/wildfire/madeira_panels.jpg',
     highlights: [
-      'Masked out everything that can’t be burned before looking for burns: live vegetation (NDVI), water (NDWI) and snow or cloud (NDSI) from the 13 Sentinel-2 bands.',
-      'Computed the Normalized Burn Ratio on pre- and post-fire images and used Yen thresholding to pick out the most likely burned pixels without any training labels.',
+      'Masked out non-burnable surfaces before looking for burns — barren or non-vegetated land (low NDVI), water bodies (NDWI), and snow or cloud cover (NDSI) — across the 13 Sentinel-2 bands.',
+      'Computed the Normalized Burn Ratio (NBR) on pre- and post-fire scenes and applied unsupervised Yen thresholding to the masked post-fire NBR to pick out high-confidence burned pixels without training labels.',
       'Grew those confident regions outward with distance-transform local-maxima seeds and tolerance-bounded flood fill to recover lower-severity burn edges, reaching 91% accuracy, 77% recall and 73% precision against Copernicus Emergency Management ground truth across 32 fires.',
     ],
     metrics: [
@@ -292,7 +292,7 @@ export const PROJECTS: ProjectCard[] = [
     category: 'creative-tools',
     contributionBadge: 'Sole Creator (Personal Project)',
     contributionDetail:
-      'Independently designed and implemented every quantization algorithm (hybrid CIE LAB distinctness + log-frequency greedy selection, LAB MeanShift with auto-bandwidth, and K-Means), bit-packed uint64 pixel-pair counting, real-pixel snapping, mask/swatch exporters, and the live browser port.',
+      'Independently designed and implemented every quantization algorithm (hybrid CIE LAB distinctness + log-frequency greedy selection, bin-seeded LAB MeanShift at ΔE = 14, and K-Means), bit-packed uint64 pixel-pair counting, real-pixel snapping, mask/swatch exporters, and the live browser port.',
     tech: ['Python', 'NumPy Vectorization', 'CIE LAB Color Space', 'scikit-image', 'scikit-learn', 'HTML5 Canvas / JS'],
     heroImage: 'projects/palette/mizzou_panel_distinct.png',
     secondaryImage: 'projects/palette/mizzou_panel_kmeans.png',

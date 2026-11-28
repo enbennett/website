@@ -33,7 +33,7 @@ const chapters = [
     found: 'Plain min–max stretching does almost nothing on this photo: a handful of bright lights already sit near 255, so the extremes are pinned at both ends. Ignoring the darkest and brightest 1–5% of pixels before stretching is what finally pulls detail out of the shadows.',
     math: [
       String.raw`s = 255\cdot\frac{r - r_{\min}}{r_{\max} - r_{\min}}`,
-      String.raw`r_{\min} = P_{p}(I),\quad r_{\max} = P_{1-p}(I)`,
+      String.raw`r_{\min} = P_{p\%}(I),\quad r_{\max} = P_{(100-p)\%}(I)`,
     ],
   },
   {
@@ -44,11 +44,11 @@ const chapters = [
     thumb: 'lungs',
     folder: 'image-processing/03-otsu-thresholding',
     Demo: OtsuDemo,
-    did: 'Otsu’s method can be computed directly from the histogram, so the cost depends on the 256 intensity bins rather than the number of pixels. Here it separates a lung cross-section, a central square, and a river from their backgrounds.',
-    found: 'Otsu works when the histogram is bimodal: the lung scan splits almost perfectly. The river photo is shadowy and low-contrast, with no clean valley between peaks, so any single global threshold struggles and it needs preprocessing first.',
+    did: 'Otsu’s method can be computed directly from the histogram, so the cost depends on the 256 intensity bins rather than the number of pixels. Here it thresholds a lung cross-section and a shadowed central square in grayscale, and evaluates a river scene per RGB channel.',
+    found: 'Otsu works when the histogram is bimodal: the lung scan splits cleanly, while the central square’s cast shadow creates a third intensity mode that pulls a global threshold off target. On the river photo, grayscale, green, and blue histograms are unimodal and fail—only the bimodal red channel (t* ≈ 108) isolates the water.',
     math: [
       String.raw`\sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,\big[\mu_0(t) - \mu_1(t)\big]^2`,
-      String.raw`t^\ast = \arg\max_{t}\; \sigma_B^2(t)`,
+      String.raw`t^\ast = \arg\max_{1 \le t \le 254}\; \sigma_B^2(t)`,
     ],
   },
   {
@@ -59,8 +59,8 @@ const chapters = [
     thumb: 'aerial',
     folder: 'image-processing/04-noise-filtering-adaptive-median',
     Demo: NoiseDemo,
-    did: 'Gaussian and median filters are scored against Gaussian and salt-and-pepper noise with mean squared error, alongside an adaptive median filter that also counts how many pixels each window size recovers.',
-    found: 'On heavy Gaussian noise a small Gaussian (σ = 2) narrowly wins, MSE 66 vs. 68 for a 7×7 median, while σ = 7 blurs away detail (MSE 281). On dense salt-and-pepper the adaptive median wins because it only grows its window where the median itself is an impulse, so edges survive: on the 70% aerial test image shown here it cut MSE from 14,175 to 1,127 with Smax = 7 and to 869 with Smax = 19.',
+    did: 'Gaussian and median filters are scored against Gaussian and salt-and-pepper noise with mean squared error, alongside an adaptive median filter that also counts how many impulse pixels each window size recovers.',
+    found: 'On heavy Gaussian noise a small Gaussian (σ = 2) narrowly beats a 7×7 median (MSE 66 vs. 68 on the course peppers test), while σ = 7 blurs away detail (MSE 281). On dense salt-and-pepper the adaptive median wins because it only grows its window where the median itself is an impulse, so edges survive: on the course’s 70% corrupted aerial print it cut MSE from 14,175 to 1,127 with Smax = 7 and to 869 with Smax = 19.',
     math: [
       String.raw`\textbf{A: } z_{\min} < z_{\text{med}} < z_{\max} \;\Rightarrow\; \text{go to } \textbf{B}`,
       String.raw`\text{otherwise } S_{xy} \leftarrow S_{xy} + 2 \;\; (S_{xy} \le S_{\max})`,
@@ -91,12 +91,12 @@ const chapters = [
     thumb: 'glomus_crop',
     folder: 'image-processing/06-watershed-cell-counting',
     Demo: WatershedDemo,
-    did: 'Counting touching cells takes a chain of steps: k-means color clustering, opening and closing, a distance transform, local-maxima markers, connected components and marker-controlled watershed, followed by the cell-area distribution.',
-    found: 'The full pipeline counted 252 cells. The decisions that move the count most are applying both opening and closing, the minimum spacing between distance-transform peaks, and labeling components both before and after watershed. The browser version uses a geodesic flood from each marker as a lightweight stand-in for watershed.',
+    did: 'Counting touching cells takes a chain of steps: k-means color clustering, morphological closing and opening with a 3×3 cross, a Chebyshev (chessboard) distance transform, dilated local-maxima markers, 4-connected components, and marker-controlled watershed over color gradients, followed by the cell-area distribution.',
+    found: 'The full-resolution OpenCV pipeline isolated 250 cell regions (reported as 252 raw connected-component rows before excluding background and watershed boundary labels). Applying closing before opening, tuning the minimum spacing between distance-transform peaks, and labeling markers before flooding move the count most; here a gradient-priority flood approximates Meyer’s watershed in the browser.',
     math: [
-      String.raw`D(p) = \min_{q \notin F}\, \lVert p - q \rVert`,
-      String.raw`\text{markers} = \big\{\,p : D(p) = \max_{\lVert u-p\rVert_\infty \le d} D(u)\,\big\}`,
-      String.raw`A \circ B = (A \ominus B) \oplus B`,
+      String.raw`D_\infty(p) = \min_{q \notin F}\, \lVert p - q \rVert_\infty`,
+      String.raw`\text{markers} = \big\{\,p : D_\infty(p) = \max_{\lVert u-p\rVert_\infty \le d} D_\infty(u)\,\big\}`,
+      String.raw`A \bullet B = (A \oplus B) \ominus B,\quad A \circ B = (A \ominus B) \oplus B`,
     ],
   },
   {
@@ -135,11 +135,11 @@ const chapters = [
     thumb: 'cells',
     folder: 'computer-vision/02-color-edges-structure-tensor',
     Demo: TensorDemo,
-    did: 'Derivatives are taken for each color channel of a fluorescence image and combined into a color structure tensor, then compared against gradients taken after converting to grayscale, at several integration scales.',
-    found: 'Converting to grayscale first erases these edges: the dark blue nuclei, dark red filaments and black background all land on similar grays. Summing the tensor over channels keeps both structures, and a larger integration scale trades fine detail for a cleaner, more stable response.',
+    did: 'Derivatives are taken for each color channel of a fluorescence image, squared into outer-product matrices, summed across channels, and Gaussian-smoothed at integration scale σ—then compared against gradients taken after converting to grayscale.',
+    found: 'Converting to grayscale first erases these edges: the dark blue nuclei, dark red filaments and black background all land on similar grays. Summing squared channel derivatives inside the structure tensor keeps both structures, and a larger integration scale σ trades fine detail for a cleaner, non-canceling response.',
     math: [
-      String.raw`J_\sigma = \sum_{c\in\{R,G,B\}} \begin{bmatrix} (G_\sigma \ast I_{x,c})^2 & (G_\sigma \ast I_{x,c})(G_\sigma \ast I_{y,c}) \\ (G_\sigma \ast I_{x,c})(G_\sigma \ast I_{y,c}) & (G_\sigma \ast I_{y,c})^2 \end{bmatrix}`,
-      String.raw`\operatorname{tr} J_\sigma = \sum_{c} (G_\sigma \ast I_{x,c})^2 + (G_\sigma \ast I_{y,c})^2`,
+      String.raw`J_\sigma = G_\sigma \ast \sum_{c\in\{R,G,B\}} \begin{bmatrix} I_{x,c}^2 & I_{x,c}\,I_{y,c} \\ I_{x,c}\,I_{y,c} & I_{y,c}^2 \end{bmatrix}`,
+      String.raw`\operatorname{tr} J_\sigma = G_\sigma \ast \sum_{c\in\{R,G,B\}} \big(I_{x,c}^2 + I_{y,c}^2\big)`,
     ],
   },
   {
@@ -151,7 +151,7 @@ const chapters = [
     folder: 'computer-vision/03-feature-detection-matching',
     Demo: MatchDemo,
     did: 'The pipeline: Harris–Stephens corners from a color structure tensor (α = 0.06), non-maximal suppression keeping the 200 strongest points, flattened 9×9 color-patch descriptors plus a mean/std-normalized variant for illumination, an L2 distance matrix, and three matching rules: distance threshold, nearest neighbor, and nearest-neighbor distance ratio, scored against ground-truth homographies on the Oxford bikes and Leuven sets. The matches shown are the original course code’s output.',
-    found: 'The ratio test wins, especially as the second image moves further from the first: comparing bikes 1 and 6, its true-positive rate (0.44) is more than double the next method (0.17) at a low false-positive rate (0.03). The plain window descriptor collapses under the lighting changes in Leuven, and the illumination-robust version raises its true-positive rate from about 0.2 to 0.8. The distance thresholds had to be tuned by hand for each image set, while 0.7 works as an easy, normalized ratio.',
+    found: 'The ratio test wins, especially as the second image moves further from the first: comparing bikes 1 and 6, its match precision (0.44, labeled TPR in the course code) is more than double the next rule (0.17) with far fewer false matches (course FPR 0.03). The raw patch descriptor collapses under the lighting changes in Leuven, whereas mean/std normalization raises precision from about 0.2 to 0.8. Raw distance thresholds had to be tuned by hand per dataset, while τ = 0.7 works across scenes.',
     math: [
       String.raw`\text{accept } (i, j_1) \text{ if } \frac{d(f_i, f_{j_1})}{d(f_i, f_{j_2})} < \tau \; (\tau = 0.7)`,
       String.raw`\text{true positive if } \big\lVert H\,\tilde{\mathbf{x}}_i - \mathbf{x}'_{j_1} \big\rVert_\infty < 25\text{ px}`,
@@ -165,7 +165,7 @@ const chapters = [
     thumb: 'dog',
     folder: 'computer-vision/04-cnn-image-classification',
     Demo: ConvDemo,
-    did: 'Convolution slides a small kernel over the image and sums the weighted neighborhood; the blurs, derivatives and sharpening filters elsewhere in this room are all 3×3 kernels like these. A ReLU keeps only positive responses, and 2×2 max-pooling halves the map while keeping the strongest response in each block.',
+    did: 'A CNN layer slides a small kernel over the image via 2D cross-correlation (commonly called convolution in deep learning) and sums each weighted neighborhood; the blurs, derivatives and sharpening filters elsewhere in this room are all 3×3 kernels like these. A ReLU keeps only positive responses, and 2×2 max-pooling halves the map while keeping the strongest response in each block.',
     found: 'Edit the kernel to see what a single filter responds to. A convolutional network stacks exactly these operations but learns the kernel weights; in a CIFAR-10 comparison in PyTorch, a redesigned network reached 68% mean per-class accuracy against 59% for the PyTorch tutorial baseline, with cat the hardest class.',
     math: [
       String.raw`y_{ij} = \sum_{u,v} W_{uv}\, x_{i+u,\, j+v}`,

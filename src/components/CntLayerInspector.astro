@@ -48,9 +48,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <span class="trace-handle" aria-hidden="true"></span>
         <div class="trace-stats">
           <div><b>6,719</b><span>correct links</span></div>
-          <div><b class="warn">22</b><span>wrong links</span></div>
-          <div><b class="brk">23</b><span>breaks</span></div>
-          <button type="button" class="trace-replay">Replay trace</button>
+          <div><b class="warn">22</b><span>wrong links (11 runs)</span></div>
+          <div><b class="brk">23</b><span>breaks (8 gaps)</span></div>
+          <div class="trace-btns">
+            <button type="button" class="trace-replay active" data-role="toggle-rings" title="Highlight the 19 contiguous wrong-link and break-gap clusters">Error rings</button>
+            <button type="button" class="trace-replay" data-role="replay-trace">Replay</button>
+          </div>
         </div>
       </div>
     </div>
@@ -65,9 +68,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </p>
       <ul class="cnt-facts">
         <li><strong>Projection QA:</strong> 99.84% exact-pixel hit rate reconstructed from finite-element simulator coordinates.</li>
-        <li><strong>Graph + Model:</strong> Directed anisotropic neighborhood cone → bidirectional <code>TransformerConv</code> + learned top-<em>k</em> edge scorer.</li>
+        <li><strong>Graph + Model:</strong> Directed forward candidate window (anisotropic distance) → learned top-<em>k</em> edge scorer → bidirectional <code>TransformerConv</code>.</li>
         <li><strong>Exact Decoder:</strong> Minimum path cover solved via sparse linear assignment prevents branching &amp; enforces 1-to-1 strand continuity.</li>
-        <li><strong>Decoded view:</strong> one validation composite from the oracle-layer baseline. The model is given each point’s true layer and the points are resampled along known tubes, so these traces are an upper bound for real SEM images.</li>
+        <li><strong>Decoded view:</strong> validation composite <code>2117_L5</code> (oracle-layer upper bound); consecutive link errors at crossings cluster into 11 wrong-link runs and 8 break gaps.</li>
       </ul>
     </div>
   </div>
@@ -128,27 +131,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         ctx.drawImage(imgStylized, 0, 0, 512, 512);
         return;
       }
-      // Color-coded depth stack, background L0 first and foreground L4 on top. Layers that are
-      // switched off stay as faint gray ghosts, so the stack never goes blank.
-      if (imgStylized.complete && imgStylized.naturalWidth) {
-        ctx.globalAlpha = 0.5;
-        ctx.filter = 'contrast(1.25) brightness(1.15)';
-        ctx.drawImage(imgStylized, 0, 0, 512, 512);
-        ctx.filter = 'none';
-        ctx.globalAlpha = 1;
-      }
+      // Color-coded depth stack over the style-transferred composite. The layer masks are drawn
+      // from the projected simulator points of composite 1_L5, so each colored line sits on its
+      // tube in the image. Background L0 first, foreground L4 on top; only checked layers drawn.
+      if (imgStylized.complete && imgStylized.naturalWidth) ctx.drawImage(imgStylized, 0, 0, 512, 512);
       const sd = strands.data;
       sd.fill(0);
       for (let li = 0; li < 5; li++) {
         const mask = layerMasks[li];
         if (!mask) continue;
-        const on = activeLayers[li];
-        const [cr, cg, cb] = on ? LAYER_COLORS[li] : [205, 200, 220];
+        if (!activeLayers[li]) continue;
+        const [cr, cg, cb] = LAYER_COLORS[li];
         for (let p = 0; p < mask.length; p += 4) {
-          // in the single-layer renders, dark pixels (< 235) are strands on a white background
+          // layer masks: dark pixels (< 245, matching points.py) are strands on a white background
           const lum = mask[p];
-          if (lum >= 235) continue;
-          const a = Math.min(1, (245 - lum) / 150) * (on ? 1 : 0.22);
+          if (lum >= 245) continue;
+          const a = Math.min(1, (245 - lum) / 150);
           const da = sd[p + 3] / 255, oa = a + da * (1 - a); // "over" compositing
           sd[p] = (cr * a + sd[p] * da * (1 - a)) / oa;
           sd[p + 1] = (cg * a + sd[p + 1] * da * (1 - a)) / oa;
@@ -160,12 +158,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       // soft neon glow under crisp strands
       ctx.globalCompositeOperation = 'lighter';
       ctx.filter = 'blur(3px)';
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = 0.45;
       ctx.drawImage(sCanvas, 0, 0);
       ctx.filter = 'none';
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.92;
       ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(sCanvas, 0, 0);
+      ctx.globalAlpha = 1;
     }
 
 
@@ -177,11 +176,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const okImg = new Image();
     const errImg = new Image();
     gtImg.src = `${base}/projects/cnt/traces/gt.webp`;
+    const traceBg = new Image();
+    traceBg.src = `${base}/projects/cnt/traces/composite.png`;
     okImg.src = `${base}/projects/cnt/traces/dec_ok.webp`;
     errImg.src = `${base}/projects/cnt/traces/dec_err.png`;
     let errors: { x: number; y: number; kind: string }[] = [];
     fetch(`${base}/projects/cnt/traces/errors.json`).then((r) => r.json()).then((j) => (errors = j.errors)).catch(() => {});
     let split = 0.5;
+    let showRings = true;
     let t0 = 0;
     let raf = 0;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -196,10 +198,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const sx = Math.round(split * W);
       tCtx.fillStyle = '#0c0816';
       tCtx.fillRect(0, 0, W, H);
-      // faint SEM texture underneath
-      if (imgStylized.complete && imgStylized.naturalWidth) {
-        tCtx.globalAlpha = 0.12;
-        tCtx.drawImage(imgStylized, 0, 0, W, H);
+      // the traced composite itself (validation sample 2117_L5, style-transferred) underneath
+      if (traceBg.complete && traceBg.naturalWidth) {
+        tCtx.globalAlpha = 0.3;
+        tCtx.drawImage(traceBg, 0, 0, W, H);
         tCtx.globalAlpha = 1;
       }
       tCtx.save();
@@ -221,14 +223,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       if (okImg.complete) tCtx.drawImage(okImg, 0, 0, W, H);
       if (errImg.complete) tCtx.drawImage(errImg, 0, 0, W, H);
       const pulse = 0.5 + 0.5 * Math.sin(now / 320);
-      for (const e of errors) {
-        const x = e.x * W, y = e.y * H;
-        if (y > revealY || x < sx) continue;
-        tCtx.strokeStyle = e.kind === 'wrong' ? `rgba(255, 80, 80, ${0.35 + 0.5 * pulse})` : `rgba(255, 170, 60, ${0.35 + 0.5 * pulse})`;
-        tCtx.lineWidth = 2;
-        tCtx.beginPath();
-        tCtx.arc(x, y, 9 + 5 * pulse, 0, Math.PI * 2);
-        tCtx.stroke();
+      if (showRings) {
+        for (const e of errors) {
+          const x = e.x * W, y = e.y * H;
+          if (y > revealY || x < sx) continue;
+          tCtx.strokeStyle = e.kind === 'wrong' ? `rgba(255, 80, 80, ${0.35 + 0.5 * pulse})` : `rgba(255, 170, 60, ${0.35 + 0.5 * pulse})`;
+          tCtx.lineWidth = 2;
+          tCtx.beginPath();
+          tCtx.arc(x, y, 9 + 5 * pulse, 0, Math.PI * 2);
+          tCtx.stroke();
+        }
       }
       tCtx.restore();
       tCtx.restore();
@@ -264,7 +268,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     });
     tCanvas?.addEventListener('pointermove', (e) => dragging && setSplit(e.clientX));
     tCanvas?.addEventListener('pointerup', () => (dragging = false));
-    root.querySelector('.trace-replay')?.addEventListener('click', startTrace);
+    root.querySelector('[data-role="replay-trace"]')?.addEventListener('click', startTrace);
+    const ringBtn = root.querySelector<HTMLButtonElement>('[data-role="toggle-rings"]');
+    ringBtn?.addEventListener('click', () => {
+      showRings = !showRings;
+      ringBtn.classList.toggle('active', showRings);
+    });
 
     imgStylized.onload = draw;
     imgStylized.src = `${base}/projects/cnt/stack_stylized.png`;
@@ -466,15 +475,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     font-size: 0.72rem;
     color: var(--ink-dim);
   }
+  .trace-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .trace-replay {
     font: inherit;
-    font-size: 0.78rem;
-    padding: 0.4rem 0.8rem;
+    font-size: 0.75rem;
+    padding: 0.36rem 0.68rem;
     border: 1px solid var(--accent);
     border-radius: 6px;
     background: transparent;
     color: var(--accent);
     cursor: pointer;
+  }
+  .trace-replay.active {
+    background: rgba(212, 175, 55, 0.2);
   }
   .cnt-explain h4 {
     font-family: var(--font-display);

@@ -4,62 +4,65 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <div class="demo" data-demo="watershed" data-base={base}>
   <div class="demo-figs three">
-    <figure><canvas data-c="mask"></canvas><figcaption>K-means mask after opening</figcaption></figure>
-    <figure><canvas data-c="dt"></canvas><figcaption>Distance transform + markers</figcaption></figure>
+    <figure><canvas data-c="mask"></canvas><figcaption>K-means mask after closing + opening</figcaption></figure>
+    <figure><canvas data-c="dt"></canvas><figcaption>Chebyshev distance + markers</figcaption></figure>
     <figure><canvas data-c="seg"></canvas><figcaption data-o="cap">Segmented cells</figcaption></figure>
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Opening radius <output data-o="r">1</output> px</span>
+      <span>Closing + opening passes <output data-o="r">1</output></span>
       <input type="range" min="0" max="3" step="1" value="1" data-in="r" />
     </label>
     <label class="ctl">
       <span>Minimum peak spacing <output data-o="d">5</output> px</span>
       <input type="range" min="2" max="10" step="1" value="5" data-in="d" />
     </label>
-    <p class="readout">My full-resolution pipeline (with OpenCV's watershed) counted <strong>252 cells</strong> on this slide.</p>
+    <p class="readout">My full-resolution pipeline isolated <strong>250 cell regions</strong> on this slide (252 raw connected-component rows in HW5 including background and watershed boundary labels).</p>
   </div>
 </div>
 
 <script>
-  import { loadRGB, toGray, drawGray, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+  import { loadRGB, toGray, channel, convolve3, drawGray, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
 
-  // binary morphology with a square structuring element (separable min/max)
-  function morph(src: Uint8Array, w: number, h: number, r: number, dilate: boolean): Uint8Array {
-    if (r === 0) return src.slice();
-    const tmp = new Uint8Array(w * h);
+  // 3×3 4-connected cross structuring element — exact match to cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+  function morphCrossStep(src: Uint8Array, w: number, h: number, dilate: boolean): Uint8Array {
     const out = new Uint8Array(w * h);
     const pick = dilate ? (a: number, b: number) => a | b : (a: number, b: number) => a & b;
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
-        let v = dilate ? 0 : 1;
-        for (let i = -r; i <= r; i++) v = pick(v, src[y * w + Math.min(w - 1, Math.max(0, x + i))]);
-        tmp[y * w + x] = v;
-      }
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let v = dilate ? 0 : 1;
-        for (let j = -r; j <= r; j++) v = pick(v, tmp[Math.min(h - 1, Math.max(0, y + j)) * w + x]);
+        let v = src[y * w + x];
+        if (x > 0) v = pick(v, src[y * w + x - 1]);
+        if (x + 1 < w) v = pick(v, src[y * w + x + 1]);
+        if (y > 0) v = pick(v, src[(y - 1) * w + x]);
+        if (y + 1 < h) v = pick(v, src[(y + 1) * w + x]);
         out[y * w + x] = v;
       }
     return out;
   }
 
-  // two-pass chamfer (3-4) distance transform, in pixels
-  function distance(mask: Uint8Array, w: number, h: number): Float32Array {
+  function morphCross(src: Uint8Array, w: number, h: number, passes: number, dilate: boolean): Uint8Array {
+    let cur = src.slice();
+    for (let k = 0; k < passes; k++) cur = morphCrossStep(cur, w, h, dilate);
+    return cur;
+  }
+
+  // Exact two-pass Chebyshev / chessboard (L_∞) distance transform — matches cv2.distanceTransform(..., cv2.DIST_C, 5)
+  function distanceChebyshev(mask: Uint8Array, w: number, h: number): Float32Array {
     const INF = 1e9;
     const d = new Float32Array(w * h);
     for (let i = 0; i < d.length; i++) d[i] = mask[i] ? INF : 0;
     const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x]);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
-        if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], at(x - 1, y) + 3, at(x, y - 1) + 3, at(x - 1, y - 1) + 4, at(x + 1, y - 1) + 4);
+        if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], 1 + Math.min(at(x - 1, y), at(x, y - 1), at(x - 1, y - 1), at(x + 1, y - 1)));
     for (let y = h - 1; y >= 0; y--)
       for (let x = w - 1; x >= 0; x--)
-        if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], at(x + 1, y) + 3, at(x, y + 1) + 3, at(x + 1, y + 1) + 4, at(x - 1, y + 1) + 4);
-    for (let i = 0; i < d.length; i++) d[i] /= 3;
+        if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], 1 + Math.min(at(x + 1, y), at(x, y + 1), at(x + 1, y + 1), at(x - 1, y + 1)));
     return d;
   }
+
+  const SX = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
+  const SY = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
 
   document.querySelectorAll<HTMLElement>('[data-demo="watershed"]').forEach((root) => {
     whenVisible(root, async () => {
@@ -72,23 +75,39 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const raw = new Uint8Array(w * h);
       toGray(maskImg).d.forEach((v, i) => (raw[i] = v > 128 ? 1 : 0));
 
+      // Precompute RGB Sobel color gradient magnitude for Meyer-style priority flood
+      const grad = new Float32Array(w * h);
+      let maxGrad = 1e-6;
+      for (const c of [0, 1, 2] as const) {
+        const g = channel(photo, c);
+        const ix = convolve3(g, SX).d, iy = convolve3(g, SY).d;
+        for (let i = 0; i < grad.length; i++) grad[i] += ix[i] * ix[i] + iy[i] * iy[i];
+      }
+      for (let i = 0; i < grad.length; i++) {
+        grad[i] = Math.sqrt(grad[i]);
+        if (grad[i] > maxGrad) maxGrad = grad[i];
+      }
+
       const run = () => {
         const r = Number(rIn.value);
         const md = Number(dIn.value);
         q('[data-o="r"]').textContent = String(r);
         q('[data-o="d"]').textContent = String(md);
 
-        // 1. opening (erode → dilate) removes specks and thin bridges between nuclei
-        const opened = morph(morph(raw, w, h, r, false), w, h, r, true);
-        drawGray(q<HTMLCanvasElement>('[data-c="mask"]'), { w, h, d: Float32Array.from(opened, (v) => v * 255) });
+        // 1. Closing (dilate → erode) fills small holes, then Opening (erode → dilate) breaks thin bridges (hw5.py:41-43)
+        const closed = morphCross(morphCross(raw, w, h, r, true), w, h, r, false);
+        const cleaned = morphCross(morphCross(closed, w, h, r, false), w, h, r, true);
+        drawGray(q<HTMLCanvasElement>('[data-c="mask"]'), { w, h, d: Float32Array.from(cleaned, (v) => v * 255) });
 
-        // 2. distance transform; peaks = sure-foreground markers
-        const dt = distance(opened, w, h);
-        const peak = new Uint8Array(w * h);
+        // 2. Chebyshev distance transform + local-maxima peaks dilated with 3×3 cross (hw5.py:50-73)
+        const dt = distanceChebyshev(cleaned, w, h);
+        let maxDt = 1;
+        for (let i = 0; i < dt.length; i++) if (dt[i] > maxDt) maxDt = dt[i];
+        const rawPeak = new Uint8Array(w * h);
         for (let y = 0; y < h; y++)
           for (let x = 0; x < w; x++) {
             const v = dt[y * w + x];
-            if (v < 2) continue;
+            if (v <= 0) continue;
             let ok = true;
             for (let j = -md; j <= md && ok; j++)
               for (let i = -md; i <= md; i++) {
@@ -96,9 +115,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
                 if (dt[yy * w + xx] > v) { ok = false; break; }
               }
-            if (ok) peak[y * w + x] = 1;
+            if (ok) rawPeak[y * w + x] = 1;
           }
-        // plateau pixels → one marker each (connected components of the peak mask)
+        const peak = new Uint8Array(w * h);
+        const dilated = morphCrossStep(rawPeak, w, h, true);
+        for (let i = 0; i < peak.length; i++) peak[i] = dilated[i] & cleaned[i];
+
+        // 3. 4-connected components of dilated peak markers (hw5.py:84 connectivity=4)
         const label = new Int32Array(w * h);
         const queue = new Int32Array(w * h);
         let n = 0;
@@ -110,13 +133,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           label[i] = n;
           while (qh < qt) {
             const p = queue[qh++], px = p % w, py = (p - px) / w;
-            for (let j = -1; j <= 1; j++)
-              for (let k = -1; k <= 1; k++) {
-                const xx = px + k, yy = py + j;
-                if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-                const o = yy * w + xx;
-                if (peak[o] && !label[o]) { label[o] = n; queue[qt++] = o; }
-              }
+            for (const [k, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const xx = px + k, yy = py + j;
+              if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+              const o = yy * w + xx;
+              if (peak[o] && !label[o]) { label[o] = n; queue[qt++] = o; }
+            }
           }
         }
         const dtc = q<HTMLCanvasElement>('[data-c="dt"]');
@@ -125,16 +147,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         dctx.fillStyle = '#2ff0a0';
         for (let i = 0; i < label.length; i++) if (peak[i]) dctx.fillRect(i % w, (i - (i % w)) / w, 1.5, 1.5);
 
-        // 3. flood each marker outward through the foreground (a geodesic stand-in for watershed)
-        let qh = 0, qt = 0;
-        for (let i = 0; i < label.length; i++) if (label[i]) queue[qt++] = i;
-        while (qh < qt) {
-          const p = queue[qh++], px = p % w, py = (p - px) / w;
+        // 4. Meyer-style bucketed priority-queue watershed flood ordered by RGB gradient + ridge elevation
+        const buckets: number[][] = Array.from({ length: 256 }, () => []);
+        const queued = new Uint8Array(w * h);
+        const elevOf = (idx: number) =>
+          Math.min(255, Math.max(0, Math.round((grad[idx] / maxGrad) * 165 + (1 - dt[idx] / maxDt) * 90)));
+
+        for (let i = 0; i < label.length; i++) {
+          if (!label[i]) continue;
+          queued[i] = 1;
+          buckets[0].push(i);
+        }
+        let bCur = 0;
+        while (bCur < 256) {
+          if (buckets[bCur].length === 0) {
+            bCur++;
+            continue;
+          }
+          const p = buckets[bCur].pop()!;
+          const px = p % w, py = (p - px) / w;
           for (const [k, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const xx = px + k, yy = py + j;
             if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
             const o = yy * w + xx;
-            if (opened[o] && !label[o]) { label[o] = label[p]; queue[qt++] = o; }
+            if (cleaned[o] && !queued[o]) {
+              queued[o] = 1;
+              label[o] = label[p];
+              const pr = Math.max(bCur, elevOf(o));
+              buckets[pr].push(o);
+            }
           }
         }
         const sc = q<HTMLCanvasElement>('[data-c="seg"]');

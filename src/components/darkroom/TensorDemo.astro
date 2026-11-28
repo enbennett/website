@@ -20,9 +20,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </div>
 
 <script>
-  // Mirrors the CS 8690 HW1B code: 3×3 Sobel derivatives per color channel, each derivative
-  // Gaussian-smoothed at scale σ, then the tensor entries summed over channels; the view is the
-  // tensor trace. The grayscale comparison is the unsmoothed Sobel magnitude of the gray image.
+  // Color structure tensor J_σ = G_σ ∗ ∑_c [[Ix_c², Ix_c·Iy_c], [Ix_c·Iy_c, Iy_c²]] (matching
+  // CS 8690 feature_matching.ipynb): square 3×3 Sobel channel derivatives first, sum over R/G/B,
+  // then Gaussian-smooth at integration scale σ. Grayscale comparison uses Sobel on luminance gray.
   import { loadRGB, channel, toGray, convolve3, blur, drawHeat, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
 
   const SX = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
@@ -37,10 +37,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const scale = w / 720; // the browser copy is smaller than the original
       let view = 'trace';
 
-      const ch = ([0, 1, 2] as const).map((c) => {
+      const rawTrace = new Float32Array(w * h);
+      for (const c of [0, 1, 2] as const) {
         const g = channel(img, c);
-        return { ix: convolve3(g, SX), iy: convolve3(g, SY) };
-      });
+        const ix = convolve3(g, SX).d, iy = convolve3(g, SY).d;
+        for (let i = 0; i < rawTrace.length; i++) rawTrace[i] += ix[i] * ix[i] + iy[i] * iy[i];
+      }
+      const unsmoothedTrace: Gray = { w, h, d: rawTrace };
       const gray = toGray(img);
       const gx = convolve3(gray, SX), gy = convolve3(gray, SY);
 
@@ -62,14 +65,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           q('[data-o="cap1"]').textContent = 'Gradient magnitude after converting to gray: red and blue collapse to similar grays, so edges fade';
           return;
         }
-        // smooth each channel's derivatives, then sum the squared terms over channels
-        const tr = new Float32Array(w * h);
-        for (const { ix, iy } of ch) {
-          const bx = blur(ix, s * scale).d, by = blur(iy, s * scale).d;
-          for (let i = 0; i < tr.length; i++) tr[i] += bx[i] * bx[i] + by[i] * by[i];
-        }
-        drawHeat(out, { w, h, d: tr } as Gray);
-        q('[data-o="cap1"]').textContent = `Trace of the color structure tensor at σ = ${s}: nuclei and filaments both come through`;
+        // Square channel derivatives before Gaussian integration so opposite-sign edges do not cancel
+        const tr = blur(unsmoothedTrace, s * scale);
+        drawHeat(out, tr);
+        q('[data-o="cap1"]').textContent = `Trace of the color structure tensor J_σ at integration scale σ = ${s}: nuclei and filaments both come through`;
       };
 
       root.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) =>

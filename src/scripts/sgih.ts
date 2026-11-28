@@ -13,6 +13,9 @@ export function rng(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
+/** Pruning radius scaled to local building spacing (JARS 2026 Eq. 2: d_max = α / r_spatial). */
+export const pruneRadius = (n: number) => Math.max(8, Math.min(26, 18 * Math.sqrt(60000 / Math.max(n, 1))));
+
 // ---- procedural city: districts with their own street grid, rotation and density ----
 export function makeCity(n: number) {
   const r = rng(42);
@@ -62,9 +65,54 @@ export function makeCity(n: number) {
   return { xs: Float32Array.from(out.xs), ys: Float32Array.from(out.ys), n: out.xs.length };
 }
 
-// 8-bit directional code: bit d is set if any neighbor within R lies in sector d
-export function codes(xs: Float32Array, ys: Float32Array, R = 18) {
-  const n = xs.length, B = 18, bw = Math.ceil(W / B), bh = Math.ceil(H / B);
+/** Empty-circumcircle test along the perpendicular bisector of (i, j) so only true Delaunay edges survive. */
+function isDelaunayEdge(
+  xs: Float32Array,
+  ys: Float32Array,
+  head: Int32Array,
+  next: Int32Array,
+  bw: number,
+  bh: number,
+  B: number,
+  i: number,
+  j: number,
+): boolean {
+  const xi = xs[i], yi = ys[i], xj = xs[j], yj = ys[j];
+  const dx = xj - xi, dy = yj - yi, d2 = dx * dx + dy * dy;
+  if (d2 === 0) return false;
+  const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+  const mx = 0.5 * (xi + xj), my = 0.5 * (yi + yj), h2 = 0.25 * d2;
+  let tMin = -1e9, tMax = 1e9;
+  const cx = Math.floor(mx / B), cy = Math.floor(my / B);
+  for (let by = cy - 1; by <= cy + 1; by++) {
+    if (by < 0 || by >= bh) continue;
+    for (let bx = cx - 1; bx <= cx + 1; bx++) {
+      if (bx < 0 || bx >= bw) continue;
+      for (let k = head[by * bw + bx]; k >= 0; k = next[k]) {
+        if (k === i || k === j) continue;
+        const rx = xs[k] - mx, ry = ys[k] - my;
+        const xk = rx * ux + ry * uy, yk = rx * nx + ry * ny;
+        const num = xk * xk + yk * yk - h2;
+        if (Math.abs(yk) < 1e-6) {
+          if (num < -1e-6) return false;
+          continue;
+        }
+        const t = num / (2 * yk);
+        if (yk > 0) {
+          if (t < tMax) tMax = t;
+        } else if (t > tMin) {
+          tMin = t;
+        }
+        if (tMin >= tMax - 1e-5) return false;
+      }
+    }
+  }
+  return tMin < tMax - 1e-5;
+}
+
+/** 8-bit directional code over distance-pruned Delaunay edges (sectors centered on k·45° as in graph.py). */
+export function codes(xs: Float32Array, ys: Float32Array, R = pruneRadius(xs.length)) {
+  const n = xs.length, B = Math.max(4, R), bw = Math.ceil(W / B) + 1, bh = Math.ceil(H / B) + 1;
   const head = new Int32Array(bw * bh).fill(-1), next = new Int32Array(n);
   for (let i = 0; i < n; i++) {
     const b = Math.floor(ys[i] / B) * bw + Math.floor(xs[i] / B);
@@ -81,7 +129,9 @@ export function codes(xs: Float32Array, ys: Float32Array, R = 18) {
         if (j === i) continue;
         const ex = xs[j] - xs[i], ey = ys[j] - ys[i];
         if (ex * ex + ey * ey > R * R) continue;
-        code |= 1 << (Math.floor(((Math.atan2(ey, ex) + Math.PI) / (2 * Math.PI)) * 8) & 7);
+        if (!isDelaunayEdge(xs, ys, head, next, bw, bh, B, i, j)) continue;
+        const sec = ((Math.round(Math.atan2(ey, ex) / (Math.PI / 4)) % 8) + 8) & 7;
+        code |= 1 << sec;
       }
     }
     out[i] = code;
@@ -89,66 +139,161 @@ export function codes(xs: Float32Array, ys: Float32Array, R = 18) {
   return out;
 }
 
-// integral histogram over the compressed lookup grid: I[(gy+1, gx+1)][bin]
-export function integral(xs: Float32Array, ys: Float32Array, c: Uint8Array) {
-  const I = new Uint32Array((GW + 1) * (GH + 1) * BINS);
-  for (let i = 0; i < xs.length; i++) {
-    const gx = Math.floor(xs[i] / CELL) + 1, gy = Math.floor(ys[i] / CELL) + 1;
-    I[(gy * (GW + 1) + gx) * BINS + c[i]]++;
+/** Pruned Delaunay neighbors of node i within radius R (used by Step 1 inspector). */
+export function neighbours(xs: Float32Array, ys: Float32Array, i: number, R = pruneRadius(xs.length)) {
+  const cand: number[] = [];
+  for (let j = 0; j < xs.length; j++) {
+    if (j === i) continue;
+    const ex = xs[j] - xs[i], ey = ys[j] - ys[i];
+    if (ex * ex + ey * ey <= 4 * R * R) cand.push(j);
   }
-  for (let y = 1; y <= GH; y++)
-    for (let x = 1; x <= GW; x++) {
-      const o = (y * (GW + 1) + x) * BINS, up = ((y - 1) * (GW + 1) + x) * BINS, lf = (y * (GW + 1) + x - 1) * BINS, ul = ((y - 1) * (GW + 1) + x - 1) * BINS;
-      for (let b = 0; b < BINS; b++) I[o + b] += I[up + b] + I[lf + b] - I[ul + b];
+  const out: number[] = [];
+  for (const j of cand) {
+    const xi = xs[i], yi = ys[i], xj = xs[j], yj = ys[j];
+    const dx = xj - xi, dy = yj - yi, d2 = dx * dx + dy * dy;
+    if (d2 > R * R || d2 === 0) continue;
+    const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+    const mx = 0.5 * (xi + xj), my = 0.5 * (yi + yj), h2 = 0.25 * d2;
+    let tMin = -1e9, tMax = 1e9, ok = true;
+    for (const k of cand) {
+      if (k === j) continue;
+      const rx = xs[k] - mx, ry = ys[k] - my;
+      const xk = rx * ux + ry * uy, yk = rx * nx + ry * ny;
+      const num = xk * xk + yk * yk - h2;
+      if (Math.abs(yk) < 1e-6) { if (num < -1e-6) { ok = false; break; } continue; }
+      const t = num / (2 * yk);
+      if (yk > 0) { if (t < tMax) tMax = t; }
+      else if (t > tMin) tMin = t;
+      if (tMin >= tMax - 1e-5) { ok = false; break; }
     }
-  return I;
-}
-
-// 4×4 BoGA descriptor of a window from the integral histogram: 4 lookups per requested bin
-export function descFromIntegral(I: Uint32Array, wx: number, wy: number, out: Float32Array, qIdx: Int32Array) {
-  const sw = QW / 4, sh = QH / 4;
-  for (let k = 0; k < qIdx.length; k++) {
-    const idx = qIdx[k], sub = idx >> 8, t = idx & 255;
-    const x0 = wx + (sub & 3) * sw, y0 = wy + (sub >> 2) * sh, x1 = x0 + sw, y1 = y0 + sh;
-    out[idx] = I[(y1 * (GW + 1) + x1) * BINS + t] - I[(y0 * (GW + 1) + x1) * BINS + t] - I[(y1 * (GW + 1) + x0) * BINS + t] + I[(y0 * (GW + 1) + x0) * BINS + t];
+    if (ok) out.push(j);
   }
-}
-// node count per window from a 1-bin integral (for normalization)
-export function countIntegral(xs: Float32Array, ys: Float32Array) {
-  const N = new Uint32Array((GW + 1) * (GH + 1));
-  for (let i = 0; i < xs.length; i++) N[(Math.floor(ys[i] / CELL) + 1) * (GW + 1) + Math.floor(xs[i] / CELL) + 1]++;
-  for (let y = 1; y <= GH; y++) for (let x = 1; x <= GW; x++) N[y * (GW + 1) + x] += N[(y - 1) * (GW + 1) + x] + N[y * (GW + 1) + x - 1] - N[(y - 1) * (GW + 1) + x - 1];
-  return N;
+  return out;
 }
 
-// naive baseline: rescan every node for a window
-export function descNaive(xs: Float32Array, ys: Float32Array, c: Uint8Array, wx: number, wy: number, out: Float32Array) {
+export type SgihStructure = {
+  M: Int32Array;       // (GW + 1) × (GH + 1) lookup matrix M_G (row 0 / col 0 = sentinel ID 0)
+  H: Uint32Array;      // numIds × BINS sparse histogram list H_G (ID 0 = all-zero vector)
+  totals: Uint32Array; // total node mass per H_G ID for exact O(1) window mass lookup
+  numIds: number;
+};
+
+/**
+ * Full-city Sparse Graph Integral Histogram (JARS 2026 §3.3, Alg. 1–2):
+ * builds lookup matrix M_G with right/down ID propagation + collision pseudo-nodes
+ * and sparse histogram list H_G with one 256-bin cumulative histogram per unique ID.
+ */
+export function buildSgih(xs: Float32Array, ys: Float32Array, c: Uint8Array): SgihStructure {
+  const nCells = GW * GH;
+  const cellHead = new Int32Array(nCells).fill(-1);
+  const cellNext = new Int32Array(xs.length);
+  for (let i = 0; i < xs.length; i++) {
+    const gx = Math.min(GW - 1, Math.max(0, Math.floor(xs[i] / CELL)));
+    const gy = Math.min(GH - 1, Math.max(0, Math.floor(ys[i] / CELL)));
+    const cell = gy * GW + gx;
+    cellNext[i] = cellHead[cell];
+    cellHead[cell] = i;
+  }
+
+  const stride = GW + 1;
+  const M = new Int32Array((GW + 1) * (GH + 1)); // ID 0 = zero histogram
+  const maxIds = nCells + 1;
+  const Hbuf = new Uint32Array(maxIds * BINS);
+  const totals = new Uint32Array(maxIds);
+  let numIds = 1;
+
+  for (let y = 1; y <= GH; y++) {
+    const prevOff = (y - 1) * stride, curOff = y * stride, gyOff = (y - 1) * GW;
+    let j0 = -1;
+    for (let x = 1; x <= GW; x++) {
+      if (cellHead[gyOff + (x - 1)] >= 0) { j0 = x; break; }
+    }
+    if (j0 < 0) {
+      for (let x = 1; x <= GW; x++) M[curOff + x] = M[prevOff + x];
+      continue;
+    }
+    for (let x = 1; x < j0; x++) M[curOff + x] = M[prevOff + x];
+    for (let x = j0; x <= GW; x++) {
+      let p = cellHead[gyOff + (x - 1)];
+      const occupied = p >= 0;
+      if (x === j0 || occupied || M[prevOff + x] !== M[prevOff + x - 1]) {
+        const id = numIds++;
+        const leftId = M[curOff + x - 1], upId = M[prevOff + x], ulId = M[prevOff + x - 1];
+        const o = id * BINS, lOff = leftId * BINS, uOff = upId * BINS, ulOff = ulId * BINS;
+        for (let b = 0; b < BINS; b++) Hbuf[o + b] = Hbuf[lOff + b] + Hbuf[uOff + b] - Hbuf[ulOff + b];
+        let localMass = 0;
+        while (p >= 0) {
+          Hbuf[o + c[p]]++;
+          localMass++;
+          p = cellNext[p];
+        }
+        totals[id] = totals[leftId] + totals[upId] - totals[ulId] + localMass;
+        M[curOff + x] = id;
+      } else {
+        M[curOff + x] = M[curOff + x - 1];
+      }
+    }
+  }
+  return { M, H: Hbuf.subarray(0, numIds * BINS), totals: totals.subarray(0, numIds), numIds };
+}
+
+/**
+ * O(1) S-GIH window query + exact BoGA L1 Manhattan distance (JARS 2026 Eq. 4 & Eq. 9):
+ * reads the 25 shared corners of the 4×4 sub-window grid from M_G, then evaluates exact
+ * D_L1(h_Q, h_W) = ||h_W||_1 + sum_{i: h_Q(i)>0} (|h_Q(i) - h_W(i)| - h_W(i)).
+ */
+const cornerOffs = new Int32Array(25);
+export function sgihWindowL1(sg: SgihStructure, wx: number, wy: number, qIdx: Int32Array, qVal: Float32Array): number {
+  const sw = QW / 4, sh = QH / 4, stride = GW + 1;
+  const { M, H, totals } = sg;
+  // 25 shared corner reads in M_G for the 4×4 parts-based BoGA grid
+  for (let r = 0; r <= 4; r++) {
+    const rowOff = (wy + r * sh) * stride + wx;
+    for (let c = 0; c <= 4; c++) cornerOffs[r * 5 + c] = M[rowOff + c * sw] * BINS;
+  }
+  const idBR = M[(wy + QH) * stride + wx + QW];
+  const idTR = M[wy * stride + wx + QW];
+  const idBL = M[(wy + QH) * stride + wx];
+  const idTL = M[wy * stride + wx];
+  let l1 = totals[idBR] - totals[idTR] - totals[idBL] + totals[idTL];
+  for (let k = 0; k < qIdx.length; k++) {
+    const idx = qIdx[k], sub = idx >> 8, b = idx & 255;
+    const r = sub >> 2, c = sub & 3;
+    const dOff = cornerOffs[(r + 1) * 5 + (c + 1)];
+    const bOff = cornerOffs[r * 5 + (c + 1)];
+    const cOff = cornerOffs[(r + 1) * 5 + c];
+    const aOff = cornerOffs[r * 5 + c];
+    const wv = H[dOff + b] - H[bOff + b] - H[cOff + b] + H[aOff + b];
+    const diff = qVal[k] - wv;
+    l1 += (diff < 0 ? -diff : diff) - wv;
+  }
+  return l1;
+}
+
+// naive baseline: rescan every node to build the window's 4×4×256 BoGA histogram
+export function descNaive(xs: Float32Array, ys: Float32Array, c: Uint8Array, wx: number, wy: number, out: Float32Array): number {
   out.fill(0);
   const X0 = wx * CELL, Y0 = wy * CELL, sw = (QW / 4) * CELL, sh = (QH / 4) * CELL;
+  let mass = 0;
   for (let i = 0; i < xs.length; i++) {
     const u = xs[i] - X0, v = ys[i] - Y0;
     if (u < 0 || v < 0 || u >= QW * CELL || v >= QH * CELL) continue;
     out[(Math.floor(v / sh) * 4 + Math.floor(u / sw)) * BINS + c[i]]++;
+    mass++;
   }
+  return mass;
 }
 
-// histogram intersection, normalized by the larger mass: only the query's non-empty bins matter
-export const intersect = (qIdx: Int32Array, qVal: Float32Array, qMass: number, w: Float32Array, wMass: number) => {
-  let s = 0;
-  for (let k = 0; k < qIdx.length; k++) { const v = w[qIdx[k]]; s += v < qVal[k] ? v : qVal[k]; }
-  return s / Math.max(qMass, wMass, 1);
+/** Exact L1 Manhattan distance (JARS 2026 Eq. 4) on a dense window histogram. */
+export const l1Distance = (qIdx: Int32Array, qVal: Float32Array, w: Float32Array, wMass: number): number => {
+  let l1 = wMass;
+  for (let k = 0; k < qIdx.length; k++) {
+    const wv = w[qIdx[k]];
+    const diff = qVal[k] - wv;
+    l1 += (diff < 0 ? -diff : diff) - wv;
+  }
+  return l1;
 };
-
-
-/** Full 4×4×256 descriptor from the integral histogram (for display). */
-export function descFull(I: Uint32Array, wx: number, wy: number, out: Float32Array) {
-  const sw = QW / 4, sh = QH / 4;
-  for (let sub = 0; sub < 16; sub++) {
-    const x0 = wx + (sub & 3) * sw, y0 = wy + (sub >> 2) * sh, x1 = x0 + sw, y1 = y0 + sh;
-    const a = (y1 * (GW + 1) + x1) * BINS, b = (y0 * (GW + 1) + x1) * BINS, c = (y1 * (GW + 1) + x0) * BINS, d = (y0 * (GW + 1) + x0) * BINS;
-    for (let t = 0; t < BINS; t++) out[sub * BINS + t] = I[a + t] - I[b + t] - I[c + t] + I[d + t];
-  }
-}
 
 /** Colour per 8-bit code: warmth = how many directions hold a neighbour (block edges vs. interiors). */
 export function codeColor(code: number): [number, number, number] {
@@ -158,17 +303,6 @@ export function codeColor(code: number): [number, number, number] {
   const stops = [[70, 90, 170], [90, 170, 190], [150, 210, 140], [240, 200, 90], [250, 140, 90]];
   const x = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
   return [0, 1, 2].map((j) => Math.round(stops[i][j] + (stops[i + 1][j] - stops[i][j]) * f)) as [number, number, number];
-}
-
-/** Neighbour list for one node (brute force over a small candidate set). */
-export function neighbours(xs: Float32Array, ys: Float32Array, i: number, R = 11) {
-  const out: number[] = [];
-  for (let j = 0; j < xs.length; j++) {
-    if (j === i) continue;
-    const ex = xs[j] - xs[i], ey = ys[j] - ys[i];
-    if (ex * ex + ey * ey <= R * R) out.push(j);
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -186,7 +320,6 @@ export function buildToy(w: number, h: number, k: number, nodes: ToyNode[]): Toy
   const M = new Int32Array(w * h).fill(-1);
   const Hl: Int32Array[] = [];
   const steps: ToyStep[] = [];
-  const get = (r: number, c: number) => (r < 0 || c < 0 ? -1 : M[r * w + c]);
   const hist = (id: number) => (id < 0 ? new Int32Array(k) : Hl[id]);
   let prev = new Int32Array(w).fill(-1);
   for (let r = 0; r < h; r++) {
@@ -200,12 +333,12 @@ export function buildToy(w: number, h: number, k: number, nodes: ToyNode[]): Toy
         if (isNew) {
           const id = Hl.length;
           const left = c > 0 ? row[c - 1] : -1, up = prev[c], ul = c > 0 ? prev[c - 1] : -1;
-          const H = new Int32Array(k);
+          const Hh = new Int32Array(k);
           const a = node >= 0 ? nodes[node].a : -1;
-          if (a >= 0) H[a]++;
+          if (a >= 0) Hh[a]++;
           const L = hist(left), U = hist(up), UL = hist(ul);
-          for (let b = 0; b < k; b++) H[b] += L[b] + U[b] - UL[b];
-          Hl.push(H);
+          for (let b = 0; b < k; b++) Hh[b] += L[b] + U[b] - UL[b];
+          Hl.push(Hh);
           row[c] = id;
           steps.push({ row: r, col: c, id, kind: node >= 0 ? 'node' : 'pseudo', a, left, up, ul });
         } else row[c] = row[c - 1];
@@ -214,7 +347,6 @@ export function buildToy(w: number, h: number, k: number, nodes: ToyNode[]): Toy
     M.set(row, r * w);
     prev = row;
   }
-  void get;
   return { w, h, k, nodes, M, Hl, steps };
 }
 

@@ -17,7 +17,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </div>
 
 <script>
-  import { loadRGB, toGray, histogram, drawGray, whenVisible } from '../../scripts/imgkit';
+  import { loadRGB, toGray, histogram, percentile, drawGray, whenVisible } from '../../scripts/imgkit';
 
   function drawHist(c: HTMLCanvasElement, h: Float64Array, lo?: number, hi?: number) {
     const ctx = c.getContext('2d')!;
@@ -50,21 +50,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const run = () => {
         const p = Number(input.value) / 100;
         q('[data-o="p"]').textContent = `${input.value}%`;
-        // the HW1B rule: cumulative histogram in percent; r_max is the last level still under
-        // 100 − p %, r_min is one past the first level over p %; p = 0 is plain min–max
+        // Percentile endpoints r_min = P_{p%}(I), r_max = P_{(100-p)%}(I); p = 0 is plain min–max
         let lo = 0, hi = 255;
         if (p === 0) {
           lo = hist.findIndex((v) => v > 0);
           hi = 255 - [...hist].reverse().findIndex((v) => v > 0);
         } else {
-          const total = hist.reduce((a, b) => a + b, 0);
-          const cum = new Float64Array(256);
-          for (let v = 0, acc = 0; v < 256; v++) cum[v] = ((acc += hist[v]) / total) * 100;
-          for (let m = 254; m >= 0; m--) if (cum[m] < 100 - p * 100) { hi = m; break; }
-          for (let n = 0; n < 256; n++) if (cum[n] > p * 100) { lo = n + 1; break; }
-          hi = Math.max(lo + 1, hi);
+          lo = percentile(hist, p);
+          hi = Math.max(lo + 1, percentile(hist, 1 - p));
         }
-        const out = { w: img.w, h: img.h, d: img.d.map((v) => Math.max(0, Math.min(255, ((v - lo) / (hi - lo)) * 255))) };
+        const out = { w: img.w, h: img.h, d: img.d.map((v) => Math.round(Math.max(0, Math.min(255, ((v - lo) / (hi - lo)) * 255)))) };
         drawGray(q('[data-c="out"]') as HTMLCanvasElement, out);
         drawHist(q('[data-c="h0"]') as HTMLCanvasElement, hist, lo, hi);
         drawHist(q('[data-c="h1"]') as HTMLCanvasElement, histogram(out));

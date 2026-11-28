@@ -12,11 +12,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <figure><canvas data-c="in"></canvas><figcaption>Input</figcaption></figure>
     <figure><canvas data-c="out" class="pixelated"></canvas><figcaption data-o="cap"></figcaption></figure>
   </div>
+  <canvas class="hist wide" data-c="ohist" width="720" height="100" data-only="grad" style="display:none"></canvas>
+  <p class="legend" data-only="grad" style="display:none"><i class="sw bars"></i>360-bin gradient orientation histogram (0°–360°) <i class="sw best"></i>0°, 90°, 180°, 270° brick &amp; window axes</p>
   <div class="demo-controls">
-    <label class="ctl" data-only="warp"><span>Rotate <output data-o="r">20</output>°</span><input type="range" min="-180" max="180" value="20" data-in="r" /></label>
+    <label class="ctl" data-only="warp"><span>Rotate CCW <output data-o="r">20</output>°</span><input type="range" min="-180" max="180" value="20" data-in="r" /></label>
     <label class="ctl" data-only="warp"><span>Scale <output data-o="s">1.0</output>×</span><input type="range" min="0.3" max="3" step="0.1" value="1" data-in="s" /></label>
     <label class="ctl" data-only="warp"><span>Shear <output data-o="h">0.0</output></span><input type="range" min="-1" max="1" step="0.05" value="0" data-in="h" /></label>
     <label class="check" data-only="warp"><input type="checkbox" data-in="bil" checked /> Bilinear interpolation</label>
+    <label class="check" data-only="warp"><input type="checkbox" data-in="flip" /> Flip horizontal</label>
     <label class="ctl" data-only="grad"><span>Sobel kernel size <output data-o="g">3</output> <small>(the report compared 3 and 11)</small></span><input type="range" min="3" max="11" step="2" value="3" data-in="g" /></label>
   </div>
 </div>
@@ -69,12 +72,45 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       let view = 'warp';
 
       const sample = (x: number, y: number, bil: boolean) => {
-        if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return 20;
+        if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return 0; // black border fill, matching cv2.warpAffine in hw6.py
         if (!bil) return img.d[Math.round(y) * w + Math.round(x)];
         const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
         const fx = x - x0, fy = y - y0;
         const a = img.d[y0 * w + x0], b = img.d[y0 * w + x1], c = img.d[y1 * w + x0], d = img.d[y1 * w + x1];
         return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+      };
+
+      const drawOriHist = (ix: Gray, iy: Gray) => {
+        const bins = new Float64Array(360);
+        for (let i = 0; i < ix.d.length; i++) {
+          if (ix.d[i] === 0 && iy.d[i] === 0) continue;
+          const deg = ((Math.atan2(iy.d[i], ix.d[i]) * 180) / Math.PI + 360) % 360;
+          bins[Math.min(359, Math.floor(deg))]++;
+        }
+        const c = q<HTMLCanvasElement>('[data-c="ohist"]');
+        const ctx = c.getContext('2d')!;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0, 0, W, H);
+        const hm = Math.max(1, ...bins);
+        ctx.fillStyle = 'rgba(255, 207, 185, 0.72)';
+        for (let deg = 0; deg < 360; deg++) {
+          const bh = (bins[deg] / hm) * (H - 18);
+          ctx.fillRect((deg / 360) * W, H - 14 - bh, W / 360 + 0.5, bh);
+        }
+        ctx.strokeStyle = '#7dd3a8';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.fillStyle = '#b8988a';
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        for (const deg of [0, 90, 180, 270]) {
+          const x = Math.max(1, (deg / 360) * W);
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H - 14);
+          ctx.stroke();
+          ctx.fillText(`${deg}°`, Math.min(W - 28, x + 3), H - 3);
+        }
+        ctx.setLineDash([]);
       };
 
       const run = () => {
@@ -83,12 +119,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         const out = q<HTMLCanvasElement>('[data-c="out"]');
         drawGray(q<HTMLCanvasElement>('[data-c="in"]'), view === 'warp' ? img : crop);
         if (view === 'warp') {
-          const r = (Number(inp('r').value) * Math.PI) / 180, s = Number(inp('s').value), sh = Number(inp('h').value);
+          // Positive angle rotates counter-clockwise in y-down image coords, matching cv2.getRotationMatrix2D in hw6.py
+          const r = -(Number(inp('r').value) * Math.PI) / 180, s = Number(inp('s').value), sh = Number(inp('h').value);
+          const flipX = inp('flip').checked ? -1 : 1;
           q('[data-o="r"]').textContent = inp('r').value;
           q('[data-o="s"]').textContent = s.toFixed(1);
           q('[data-o="h"]').textContent = sh.toFixed(2);
-          // forward T = R·Sh·S about the centre; sample with the inverse (no holes)
-          const a = s * Math.cos(r), b = s * (Math.cos(r) * sh - Math.sin(r)), c = s * Math.sin(r), d = s * (Math.sin(r) * sh + Math.cos(r));
+          // forward T = R·Sh·S·F about the centre; sample with the inverse (no holes)
+          const sx = s * flipX;
+          const a = sx * Math.cos(r), b = s * (Math.cos(r) * sh - Math.sin(r)), c = sx * Math.sin(r), d = s * (Math.sin(r) * sh + Math.cos(r));
           const det = a * d - b * c;
           const ia = d / det, ib = -b / det, ic = -c / det, id = a / det;
           const cx = w / 2, cy = h / 2;
@@ -100,12 +139,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
               o[y * w + x] = sample(ia * u + ib * v + cx, ic * u + id * v + cy, bil);
             }
           drawGray(out, { w, h, d: o });
-          q('[data-o="cap"]').textContent = `Inverse-mapped with ${bil ? 'bilinear' : 'nearest-neighbor'} interpolation`;
+          q('[data-o="cap"]').textContent = `Inverse-mapped (${bil ? 'bilinear' : 'nearest-neighbor'}${flipX < 0 ? ' · flipped' : ''})`;
           return;
         }
         const k = Number(inp('g').value);
         q('[data-o="g"]').textContent = String(k);
         const ix = sobel(crop, k, true), iy = sobel(crop, k, false);
+        drawOriHist(ix, iy);
         const W = crop.w, H = crop.h;
         out.width = W;
         out.height = H;
@@ -142,6 +182,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const rerun = debounce(run, 30);
       ['r', 's', 'h', 'g'].forEach((n) => inp(n).addEventListener('input', rerun));
       inp('bil').addEventListener('change', run);
+      inp('flip').addEventListener('change', run);
       run();
     });
   });

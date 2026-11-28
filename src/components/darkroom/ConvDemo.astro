@@ -41,6 +41,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const setKernel = (k: number[]) => cells.forEach((c, i) => (c.value = String(+k[i].toFixed(4))));
       const run = () => {
         const k = cells.map((c) => Number(c.value) || 0);
+        const kSum = k.reduce((a, b) => a + b, 0);
         let f: Gray = convolve3(img, k);
         if (relu.checked) f = { ...f, d: f.d.map((v) => Math.max(0, v)) };
         if (pool.checked) {
@@ -54,7 +55,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           f = { w, h, d };
         }
         const [lo, hi] = minMax(f.d);
-        drawGray(q<HTMLCanvasElement>('[data-c="out"]'), f, [lo, hi]);
+        const out = q<HTMLCanvasElement>('[data-c="out"]');
+        if (kSum > 0.5) {
+          // Brightness-preserving filters (Identity, Gaussian blur, Sharpen, Emboss): clip to 0–255
+          drawGray(out, f);
+        } else if (Math.abs(kSum) <= 0.5) {
+          // Zero-sum derivative filters (Sobel, Laplacian): [0, hi] with ReLU, symmetric [-m, m] without ReLU
+          const m = Math.max(Math.abs(lo), Math.abs(hi), 1);
+          drawGray(out, f, relu.checked ? [0, Math.max(1, hi)] : [-m, m]);
+        } else {
+          drawGray(out, f, [lo, hi]);
+        }
         q('[data-o="cap"]').textContent = `Feature map ${f.w}×${f.h}${relu.checked ? ' · ReLU' : ''}${pool.checked ? ' · pooled' : ''}`;
       };
 

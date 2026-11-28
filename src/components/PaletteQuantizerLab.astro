@@ -60,7 +60,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <span class="pal-watch" aria-hidden="true"><i data-role="watch-hand"></i></span>
           <div>
             <h4>Speed race</h4>
-            <p class="pal-sub">Same photo, same pixels, timed live in your browser.</p>
+            <p class="pal-sub">Same photo, same sampled pixels — palette extraction timed live in your browser.</p>
           </div>
           <button type="button" class="pal-race-btn" data-role="race-btn">Race all three</button>
         </div>
@@ -180,16 +180,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     type PalColor = { r: number; g: number; b: number; L: number; A: number; B: number };
 
-    // Pixel sample shared by every method so the race is fair
-    function samplePixels(srcData: Uint8ClampedArray, totalPx: number) {
-      const stride = totalPx > 320000 ? 2 : 1;
-      const n = Math.ceil(totalPx / stride);
-      const rgb = new Uint32Array(n);
-      for (let i = 0, j = 0; i < totalPx; i += stride, j++) {
-        const p = i * 4;
-        rgb[j] = (srcData[p] << 16) | (srcData[p + 1] << 8) | srcData[p + 2];
+    // 2D pixel grid sample shared by every method (skips transparent alpha == 0 pixels as in palettize.py)
+    function samplePixels(srcData: Uint8ClampedArray, w: number, h: number) {
+      const s = w * h > 320000 ? 2 : 1;
+      const tmp: number[] = [];
+      for (let y = 0; y < h; y += s) {
+        for (let x = 0; x < w; x += s) {
+          const p = (y * w + x) * 4;
+          if (srcData[p + 3] === 0) continue;
+          tmp.push((srcData[p] << 16) | (srcData[p + 1] << 8) | srcData[p + 2]);
+        }
       }
-      return rgb;
+      return Uint32Array.from(tmp);
     }
 
     // LAB for each unique sampled color (with counts), used by both baselines
@@ -287,13 +289,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       return snapCenters(bestCenters, u);
     }
 
-    // Mean shift in LAB: flat kernel, bandwidth 14, bin seeding (as in my Python baseline)
+    // Mean shift in LAB: flat kernel, bandwidth 14, ≤12k fit subsample & rounded bin seeds (matching meanshift_palette.py)
     function meanshiftPalette(rgb: Uint32Array): PalColor[] {
       const bw = 14;
-      const u = uniqueLab(rgb);
+      let fitRgb = rgb;
+      if (rgb.length > 12000) {
+        let seed = 42;
+        const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+        fitRgb = new Uint32Array(12000);
+        const step = rgb.length / 12000;
+        for (let i = 0; i < 12000; i++) fitRgb[i] = rgb[Math.min(rgb.length - 1, Math.floor((i + rand()) * step))];
+      }
+      const u = uniqueLab(fitRgb);
       const n = u.keys.length;
-      // spatial hash so each kernel only looks at nearby colors
-      const cell = (v: number) => Math.floor(v / bw);
+      const cell = (v: number) => Math.round(v / bw);
       const grid = new Map<string, number[]>();
       for (let i = 0; i < n; i++) {
         const key = `${cell(u.lab[i * 3])},${cell(u.lab[i * 3 + 1])},${cell(u.lab[i * 3 + 2])}`;
@@ -301,12 +310,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         if (!arr) grid.set(key, (arr = []));
         arr.push(i);
       }
-      // bin seeding: one seed per occupied bandwidth-sized bin
+      // sklearn get_bin_seeds: grid coordinates of occupied bins
       const seeds: number[][] = [];
-      grid.forEach((idxs) => {
-        let L = 0, A = 0, B = 0, W = 0;
-        for (const i of idxs) { L += u.lab[i * 3] * u.w[i]; A += u.lab[i * 3 + 1] * u.w[i]; B += u.lab[i * 3 + 2] * u.w[i]; W += u.w[i]; }
-        seeds.push([L / W, A / W, B / W]);
+      grid.forEach((_idxs, key) => {
+        const [gx, gy, gz] = key.split(',').map(Number);
+        seeds.push([gx * bw, gy * bw, gz * bw]);
       });
       const modes: { c: number[]; pop: number }[] = [];
       for (const s0 of seeds) {
@@ -349,69 +357,78 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     function selectPalette(
       method: string,
       srcData: Uint8ClampedArray,
-      totalPx: number,
+      w: number,
+      h: number,
       k: number,
       distWeight: number,
       freqWeight: number,
       quantStep: number,
       minSep: number,
     ): PalColor[] {
-      if (method === 'kmeans') return rainbowSort(kmeansPalette(samplePixels(srcData, totalPx), k));
-      if (method === 'meanshift') return rainbowSort(meanshiftPalette(samplePixels(srcData, totalPx)));
-      return distinctPalette(srcData, totalPx, k, distWeight, freqWeight, quantStep, minSep);
+      if (method === 'kmeans') return rainbowSort(kmeansPalette(samplePixels(srcData, w, h), k));
+      if (method === 'meanshift') return rainbowSort(meanshiftPalette(samplePixels(srcData, w, h)));
+      return distinctPalette(srcData, w, h, k, distWeight, freqWeight, quantStep, minSep);
     }
 
     // My method: quantized bins snapped to real pixels + greedy LAB distinctness/log-frequency selection
     function distinctPalette(
       srcData: Uint8ClampedArray,
-      totalPx: number,
+      w: number,
+      h: number,
       k: number,
       distWeight: number,
       freqWeight: number,
       quantStep: number,
       minSep: number,
     ): PalColor[] {
-      // Step 1: Quantize into bins & track most frequent exact real RGB inside each bin
+      // Step 1: 2D grid sample, quantize into bins & track most frequent exact real RGB inside each bin
       const binTotals = new Map<number, number>();
       const binBestReal = new Map<number, { rgb: number; count: number; map: Map<number, number> }>();
 
-      const stride = totalPx > 320000 ? 2 : 1;
-      for (let i = 0; i < totalPx; i += stride) {
-        const p = i * 4;
-        const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
-        const qr = Math.floor(r / quantStep) * quantStep;
-        const qg = Math.floor(g / quantStep) * quantStep;
-        const qb = Math.floor(b / quantStep) * quantStep;
-        const qKey = (qr << 16) | (qg << 8) | qb;
-        const realKey = (r << 16) | (g << 8) | b;
+      const s = w * h > 320000 ? 2 : 1;
+      for (let y = 0; y < h; y += s) {
+        for (let x = 0; x < w; x += s) {
+          const p = (y * w + x) * 4;
+          if (srcData[p + 3] === 0) continue;
+          const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+          const qr = Math.floor(r / quantStep) * quantStep;
+          const qg = Math.floor(g / quantStep) * quantStep;
+          const qb = Math.floor(b / quantStep) * quantStep;
+          const qKey = (qr << 16) | (qg << 8) | qb;
+          const realKey = (r << 16) | (g << 8) | b;
 
-        binTotals.set(qKey, (binTotals.get(qKey) || 0) + 1);
-        let entry = binBestReal.get(qKey);
-        if (!entry) {
-          const m = new Map<number, number>();
-          m.set(realKey, 1);
-          binBestReal.set(qKey, { rgb: realKey, count: 1, map: m });
-        } else {
-          const nc = (entry.map.get(realKey) || 0) + 1;
-          entry.map.set(realKey, nc);
-          if (nc > entry.count) {
-            entry.count = nc;
-            entry.rgb = realKey;
+          binTotals.set(qKey, (binTotals.get(qKey) || 0) + 1);
+          let entry = binBestReal.get(qKey);
+          if (!entry) {
+            const m = new Map<number, number>();
+            m.set(realKey, 1);
+            binBestReal.set(qKey, { rgb: realKey, count: 1, map: m });
+          } else {
+            const nc = (entry.map.get(realKey) || 0) + 1;
+            entry.map.set(realKey, nc);
+            if (nc > entry.count) {
+              entry.count = nc;
+              entry.rgb = realKey;
+            }
           }
         }
       }
 
-      // Deduplicate representatives & filter noise bins
+      // Match palettize.py order: (1) filter bins >= min_pixels, (2) cap at max_candidates=5000, (3) deduplicate representatives
+      const minPixels = Math.max(4, Math.round(40 / (s * s)));
+      const keptBins = Array.from(binTotals.entries())
+        .filter(([, cnt]) => cnt >= minPixels)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5000);
+
       const repCounts = new Map<number, number>();
-      binTotals.forEach((cnt, qKey) => {
-        if (cnt < 12) return;
+      for (const [qKey, cnt] of keptBins) {
         const rep = binBestReal.get(qKey)!.rgb;
         repCounts.set(rep, (repCounts.get(rep) || 0) + cnt);
-      });
+      }
 
       const candidates = Array.from(repCounts.entries())
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 1200)
         .map(([rgb, cnt]) => {
           const r = (rgb >> 16) & 255;
           const g = (rgb >> 8) & 255;
@@ -509,18 +526,26 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const totalPx = w * h;
 
       const t0 = performance.now();
-      const pal = selectPalette(method, srcData, totalPx, k, distWeight, freqWeight, quantStep, minSep);
+      const pal = selectPalette(method, srcData, w, h, k, distWeight, freqWeight, quantStep, minSep);
+      const tExtract = performance.now() - t0;
       if (!pal.length) return;
 
-      // Step 3: Segment full image via cached unique RGB lookup
+      // Step 3: Segment full image via cached unique RGB lookup (transparent pixels render white as in palettize.py)
       const outImg = gCtx.createImageData(w, h);
       const outD = outImg.data;
       labels2d = new Uint8Array(totalPx);
       const countsFinal = new Int32Array(pal.length);
       const cache = new Map<number, number>();
+      let opaquePx = 0;
 
       for (let i = 0; i < totalPx; i++) {
         const p = i * 4;
+        if (srcData[p + 3] === 0) {
+          labels2d[i] = 255;
+          outD[p] = 255; outD[p + 1] = 255; outD[p + 2] = 255; outD[p + 3] = 255;
+          continue;
+        }
+        opaquePx++;
         const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
         const key = (r << 16) | (g << 8) | b;
         let lbl = cache.get(key);
@@ -549,15 +574,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       }
 
       gCtx.putImageData(outImg, 0, 0);
-      setBar(method, performance.now() - t0);
+      setBar(method, tExtract);
       currentPalette = pal.map((c, idx) => ({ r: c.r, g: c.g, b: c.b, count: countsFinal[idx] }));
       isolatedIdx = null;
       if (clearBtn) clearBtn.hidden = true;
 
       // Render swatches
       swatchList.innerHTML = '';
+      const denomPx = Math.max(1, opaquePx);
       currentPalette.forEach((c, idx) => {
-        const pct = ((c.count / totalPx) * 100).toFixed(1);
+        const pct = ((c.count / denomPx) * 100).toFixed(1);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'swatch-row';

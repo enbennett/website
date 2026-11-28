@@ -3,11 +3,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <div class="demo" data-demo="noise" data-base={base}>
+  <div class="demo-tabs" role="group" aria-label="Noise model">
+    <button type="button" class="on" data-n="sp">Salt &amp; pepper noise</button>
+    <button type="button" data-n="gauss">Gaussian noise</button>
+  </div>
   <div class="demo-tabs" role="group" aria-label="Filter">
     <button type="button" data-f="none">No filter</button>
-    <button type="button" data-f="gauss">Gaussian σ = 2</button>
+    <button type="button" data-f="gauss2">Gaussian σ = 2</button>
+    <button type="button" data-f="gauss7">Gaussian σ = 7</button>
     <button type="button" data-f="med3">Median 3×3</button>
     <button type="button" data-f="med7">Median 7×7</button>
+    <button type="button" data-f="med19">Median 19×19</button>
     <button type="button" class="on" data-f="adaptive">Adaptive median</button>
   </div>
   <div class="demo-figs two">
@@ -16,14 +22,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Salt-and-pepper density <output data-o="p">70%</output></span>
+      <span><span data-o="plabel">Salt-and-pepper density</span> <output data-o="p">70%</output></span>
       <input type="range" min="0" max="80" step="5" value="70" data-in="p" />
     </label>
     <label class="ctl" data-only="adaptive">
       <span>Largest window S<sub>max</sub> <output data-o="s">7</output></span>
       <input type="range" min="3" max="19" step="2" value="7" data-in="s" />
     </label>
-    <label class="check" data-only="adaptive"><input type="checkbox" data-in="map" /> Show where the window grew</label>
+    <label class="check" data-only="adaptive"><input type="checkbox" data-in="map" /> Show impulses recovered per window size</label>
     <div class="stats">
       <div><b data-o="m0">–</b><span>MSE, noisy</span></div>
       <div><b data-o="m1">–</b><span>MSE, filtered</span></div>
@@ -33,105 +39,259 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </div>
 
 <script>
-  import { loadRGB, toGray, drawGray, drawHeat, blur, mse, rng, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
+  import { loadRGB, toGray, drawGray, magma, blur, mse, rng, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
 
-  // Fixed-size median filter (replicated borders)
+  // Fast exact 256-bin sliding histogram median with 16-bin coarse buckets (replicated borders)
   function median(g: Gray, size: number): Gray {
     const { w, h } = g;
-    const r = (size - 1) / 2;
+    const r = (size - 1) >> 1;
+    const target = (size * size) >> 1;
+    const src = new Uint8Array(w * h);
+    for (let i = 0; i < src.length; i++) src[i] = Math.max(0, Math.min(255, Math.round(g.d[i])));
     const out = new Float32Array(w * h);
-    const win = new Float32Array(size * size);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let n = 0;
-        for (let j = -r; j <= r; j++)
-          for (let i = -r; i <= r; i++) win[n++] = g.d[Math.min(h - 1, Math.max(0, y + j)) * w + Math.min(w - 1, Math.max(0, x + i))];
-        out[y * w + x] = win.sort()[(n - 1) >> 1];
+    const fine = new Uint16Array(256);
+    const coarse = new Uint16Array(16);
+    const clampX = (x: number) => (x < 0 ? 0 : x >= w ? w - 1 : x);
+    const clampY = (y: number) => (y < 0 ? 0 : y >= h ? h - 1 : y);
+
+    for (let y = 0; y < h; y++) {
+      fine.fill(0);
+      coarse.fill(0);
+      for (let j = -r; j <= r; j++) {
+        const row = clampY(y + j) * w;
+        for (let i = -r; i <= r; i++) {
+          const v = src[row + clampX(i)];
+          fine[v]++;
+          coarse[v >> 4]++;
+        }
       }
+      for (let x = 0; x < w; x++) {
+        let acc = 0, cb = 0;
+        while (cb < 15 && acc + coarse[cb] <= target) acc += coarse[cb++];
+        let v = cb << 4;
+        while (acc + fine[v] <= target) acc += fine[v++];
+        out[y * w + x] = v;
+
+        if (x + 1 < w) {
+          const xOut = clampX(x - r);
+          const xIn = clampX(x + r + 1);
+          for (let j = -r; j <= r; j++) {
+            const row = clampY(y + j) * w;
+            const v0 = src[row + xOut];
+            const v1 = src[row + xIn];
+            fine[v0]--;
+            coarse[v0 >> 4]--;
+            fine[v1]++;
+            coarse[v1 >> 4]++;
+          }
+        }
+      }
+    }
     return { w, h, d: out };
   }
 
-  // Adaptive median filter, stages A and B as in my CS 7650 implementation
-  function adaptiveMedian(g: Gray, smax: number): { out: Gray; grown: Gray } {
+  // Adaptive median filter (stages A and B as in CS 7650 filtering.py), expanding ring-by-ring.
+  // `recovered` records window size s ONLY when an impulse pixel is replaced by zmed (0 otherwise).
+  function adaptiveMedian(g: Gray, smax: number): { out: Gray; recovered: Uint8Array; replacedCount: number } {
     const { w, h } = g;
+    const src = new Uint8Array(w * h);
+    for (let i = 0; i < src.length; i++) src[i] = Math.max(0, Math.min(255, Math.round(g.d[i])));
     const out = new Float32Array(w * h);
-    const grown = new Float32Array(w * h);
-    const win = new Float32Array(smax * smax);
-    for (let y = 0; y < h; y++)
+    const recovered = new Uint8Array(w * h);
+    const fine = new Uint16Array(256);
+    const coarse = new Uint16Array(16);
+    let replacedCount = 0;
+
+    const addPx = (v: number) => {
+      fine[v]++;
+      coarse[v >> 4]++;
+    };
+
+    for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        const zxy = g.d[y * w + x];
+        const idx = y * w + x;
+        const zxy = src[idx];
+        if (x < 1 || y < 1 || x > w - 2 || y > h - 2) {
+          out[idx] = zxy;
+          continue;
+        }
+        fine.fill(0);
+        coarse.fill(0);
+        for (let j = -1; j <= 1; j++) {
+          const row = (y + j) * w;
+          addPx(src[row + x - 1]);
+          addPx(src[row + x]);
+          addPx(src[row + x + 1]);
+        }
         let s = 3;
         for (;;) {
-          const r = (s - 1) / 2;
-          // as in the HW3 code: a window that would cross the image edge leaves the pixel as is
-          if (x < r || y < r || x > w - 1 - r || y > h - 1 - r) {
-            out[y * w + x] = zxy;
-            break;
-          }
-          let n = 0;
-          for (let j = -r; j <= r; j++)
-            for (let i = -r; i <= r; i++) win[n++] = g.d[Math.min(h - 1, Math.max(0, y + j)) * w + Math.min(w - 1, Math.max(0, x + i))];
-          const sorted = win.subarray(0, n).sort();
-          const zmin = sorted[0], zmax = sorted[n - 1], zmed = sorted[(n - 1) >> 1];
+          const target = (s * s) >> 1;
+          let cbMin = 0;
+          while (coarse[cbMin] === 0) cbMin++;
+          let zmin = cbMin << 4;
+          while (fine[zmin] === 0) zmin++;
+
+          let cbMax = 15;
+          while (coarse[cbMax] === 0) cbMax--;
+          let zmax = (cbMax << 4) + 15;
+          while (fine[zmax] === 0) zmax--;
+
+          let acc = 0, cbMed = 0;
+          while (cbMed < 15 && acc + coarse[cbMed] <= target) acc += coarse[cbMed++];
+          let zmed = cbMed << 4;
+          while (acc + fine[zmed] <= target) acc += fine[zmed++];
+
           if (zmin < zmed && zmed < zmax) {
-            // Stage B: keep the pixel unless it is itself an impulse
-            out[y * w + x] = zmin < zxy && zxy < zmax ? zxy : zmed;
+            // Stage B: keep zxy unless zxy itself is an impulse
+            if (zmin < zxy && zxy < zmax) {
+              out[idx] = zxy;
+            } else {
+              out[idx] = zmed;
+              recovered[idx] = s;
+              replacedCount++;
+            }
             break;
           }
           if (s + 2 > smax) {
-            out[y * w + x] = zmed;
+            out[idx] = zmed;
+            recovered[idx] = s;
+            replacedCount++;
             break;
           }
-          s += 2; // Stage A: the median was noise, so grow the window
+          s += 2; // Stage A: median was an impulse, grow window
+          const r = (s - 1) >> 1;
+          if (x < r || y < r || x > w - 1 - r || y > h - 1 - r) {
+            // Matches HW3 filtering.py: crossing the image border exits and keeps zxy
+            out[idx] = zxy;
+            break;
+          }
+          const top = (y - r) * w, bot = (y + r) * w;
+          for (let i = -r; i <= r; i++) {
+            addPx(src[top + x + i]);
+            addPx(src[bot + x + i]);
+          }
+          for (let j = -r + 1; j <= r - 1; j++) {
+            const row = (y + j) * w;
+            addPx(src[row + x - r]);
+            addPx(src[row + x + r]);
+          }
         }
-        grown[y * w + x] = s;
       }
-    return { out: { w, h, d: out }, grown: { w, h, d: grown } };
+    }
+    return { out: { w, h, d: out }, recovered, replacedCount };
+  }
+
+  function drawRecoveryMap(canvas: HTMLCanvasElement, recovered: Uint8Array, w: number, h: number, smax: number) {
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d')!;
+    const out = ctx.createImageData(w, h);
+    const span = Math.max(1, smax - 3);
+    for (let i = 0, p = 0; i < recovered.length; i++, p += 4) {
+      const s = recovered[i];
+      if (s === 0) {
+        out.data[p] = 10;
+        out.data[p + 1] = 6;
+        out.data[p + 2] = 6;
+      } else {
+        const [r, g, b] = magma(0.18 + 0.82 * Math.min(1, (s - 3) / span));
+        out.data[p] = r;
+        out.data[p + 1] = g;
+        out.data[p + 2] = b;
+      }
+      out.data[p + 3] = 255;
+    }
+    ctx.putImageData(out, 0, 0);
   }
 
   document.querySelectorAll<HTMLElement>('[data-demo="noise"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-      const clean = toGray(await loadRGB(`${root.dataset.base}/darkroom/aerial_full.png`, 1200));
+      const loaded = toGray(await loadRGB(`${root.dataset.base}/darkroom/aerial_full.png`, 1200));
+      const clean: Gray = { w: loaded.w, h: loaded.h, d: loaded.d.map((v) => Math.round(v)) };
       const pIn = q<HTMLInputElement>('[data-in="p"]');
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const mapIn = q<HTMLInputElement>('[data-in="map"]');
+      let noiseMode: 'sp' | 'gauss' = 'sp';
       let method = 'adaptive';
       let noisy: Gray = clean;
 
       const makeNoise = () => {
-        const p = Number(pIn.value) / 100;
         const rand = rng(11);
-        noisy = { w: clean.w, h: clean.h, d: clean.d.map((v) => (rand() < p ? (rand() < 0.5 ? 0 : 255) : v)) };
+        const d = new Float32Array(clean.d.length);
+        if (noiseMode === 'sp') {
+          const p = Number(pIn.value) / 100;
+          q('[data-o="plabel"]').textContent = 'Salt-and-pepper density';
+          q('[data-o="p"]').textContent = `${pIn.value}%`;
+          // Consume two PRNG uniforms per pixel unconditionally so dragging p grows impulses monotonically
+          for (let i = 0; i < d.length; i++) {
+            const u1 = rand(), u2 = rand();
+            d[i] = u1 < p ? (u2 < 0.5 ? 0 : 255) : clean.d[i];
+          }
+        } else {
+          const sigma = Number(pIn.value);
+          q('[data-o="plabel"]').textContent = 'Gaussian noise σ';
+          q('[data-o="p"]').textContent = String(sigma);
+          for (let i = 0; i < d.length; i++) {
+            const u1 = Math.max(1e-7, rand()), u2 = rand();
+            const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            d[i] = Math.round(Math.max(0, Math.min(255, clean.d[i] + sigma * z)));
+          }
+        }
+        noisy = { w: clean.w, h: clean.h, d };
         drawGray(q<HTMLCanvasElement>('[data-c="noisy"]'), noisy);
         q('[data-o="m0"]').textContent = mse(clean, noisy).toFixed(0);
-        q('[data-o="p"]').textContent = `${pIn.value}%`;
       };
 
       const filter = () => {
+        const smax = Number(sIn.value);
         q('[data-o="s"]').textContent = sIn.value;
         root.querySelectorAll<HTMLElement>('[data-only="adaptive"]').forEach((el) => (el.style.display = method === 'adaptive' ? '' : 'none'));
         const t0 = performance.now();
         let out: Gray = noisy;
-        let grown: Gray | null = null;
-        if (method === 'gauss') out = blur(noisy, 2);
+        let recovered: Uint8Array | null = null;
+        let replacedCount = 0;
+        if (method === 'gauss2') out = blur(noisy, 2);
+        else if (method === 'gauss7') out = blur(noisy, 7);
         else if (method === 'med3') out = median(noisy, 3);
         else if (method === 'med7') out = median(noisy, 7);
-        else if (method === 'adaptive') ({ out, grown } = adaptiveMedian(noisy, Number(sIn.value)));
+        else if (method === 'med19') out = median(noisy, 19);
+        else if (method === 'adaptive') ({ out, recovered, replacedCount } = adaptiveMedian(noisy, smax));
         const ms = performance.now() - t0;
         const c = q<HTMLCanvasElement>('[data-c="out"]');
-        if (grown && mapIn.checked) {
-          drawHeat(c, grown, [3, Number(sIn.value)]);
-          q('[data-o="cap"]').textContent = 'Final window size per pixel (dark = 3×3, bright = Smax)';
+        if (recovered && mapIn.checked) {
+          drawRecoveryMap(c, recovered, clean.w, clean.h, smax);
+          q('[data-o="cap"]').textContent = `Impulses recovered (${replacedCount.toLocaleString()} px; black = kept uncorrupted, purple = 3×3 → yellow = ${smax}×${smax})`;
         } else {
           drawGray(c, out);
-          q('[data-o="cap"]').textContent = 'Filtered';
+          q('[data-o="cap"]').textContent = method === 'adaptive' ? `Filtered (${replacedCount.toLocaleString()} impulses replaced)` : 'Filtered';
         }
         q('[data-o="m1"]').textContent = mse(clean, out).toFixed(0);
         q('[data-o="ms"]').textContent = `${ms.toFixed(0)} ms`;
       };
 
-      const rerun = debounce(filter, 80);
+      const rerun = debounce(filter, 60);
+      root.querySelectorAll<HTMLButtonElement>('[data-n]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const next = b.dataset.n as 'sp' | 'gauss';
+          if (next === noiseMode) return;
+          noiseMode = next;
+          root.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x === b));
+          if (noiseMode === 'gauss') {
+            pIn.min = '0';
+            pIn.max = '60';
+            pIn.step = '2';
+            pIn.value = '20';
+          } else {
+            pIn.min = '0';
+            pIn.max = '80';
+            pIn.step = '5';
+            pIn.value = '70';
+          }
+          makeNoise();
+          filter();
+        }),
+      );
       root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) =>
         b.addEventListener('click', () => {
           method = b.dataset.f!;

@@ -138,16 +138,16 @@ export function percentile(hist: Float64Array, q: number): number {
   return 255;
 }
 
-/** Otsu: between-class variance for every threshold, computed from the histogram alone. */
+/** Otsu: between-class variance for thresholds t ∈ [1, 254], matching CS 7650 otsu.py. */
 export function otsuCurve(hist: Float64Array): { sigmaB: Float64Array; best: number } {
   const total = hist.reduce((a, b) => a + b, 0);
   let sumAll = 0;
   for (let v = 0; v < 256; v++) sumAll += v * hist[v];
   const sigmaB = new Float64Array(256);
-  let w0 = 0,
+  let w0 = hist[0],
     sum0 = 0,
-    best = 0;
-  for (let t = 0; t < 256; t++) {
+    best = 1;
+  for (let t = 1; t <= 254; t++) {
     w0 += hist[t];
     sum0 += t * hist[t];
     const w1 = total - w0;

@@ -9,7 +9,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
   <div class="demo-figs two">
     <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Binary mask over the slide</figcaption></figure>
-    <figure><canvas data-c="resp"></canvas><figcaption>Scale-normalized response σ²∇²G<sub>σ</sub> ∗ I (red channel)</figcaption></figure>
+    <figure><canvas data-c="resp"></canvas><figcaption>Signed σ²∇²G<sub>σ</sub> ∗ I (mid-gray = 0; dark zero-crossing rings surround bright peaks)</figcaption></figure>
   </div>
   <div class="demo-controls">
     <label class="ctl">
@@ -28,7 +28,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   // multiplied by σ², thresholded into a binary mask (20 for the glomus slide, 25 for the cancer
   // slide). σ is given in original-slide pixels and rescaled for the smaller browser copy; the
   // σ²-normalized response is scale invariant, so the original thresholds still apply.
-  import { loadRGB, channel, blur, convolve3, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+  import { loadRGB, channel, blur, convolve3, drawGray, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
 
   const SLIDES: Record<string, { width: number; thr: number }> = {
     glomus: { width: 650, thr: 20 },
@@ -50,12 +50,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         q('[data-o="tnote"]').textContent = `(original setting ${slide.thr})`;
         const lap = convolve3(blur(channel(img, 0), sd), [0, 1, 0, 1, -4, 1, 0, 1, 0]);
         const { w, h } = lap;
-        let mx = 0;
+        let mx = 1e-6;
         for (let i = 0; i < lap.d.length; i++) {
           lap.d[i] *= sd * sd; // scale normalization
-          if (lap.d[i] > mx) mx = lap.d[i];
+          const a = Math.abs(lap.d[i]);
+          if (a > mx) mx = a;
         }
-        drawHeat(q<HTMLCanvasElement>('[data-c="resp"]'), lap, [0, mx]);
+        drawGray(q<HTMLCanvasElement>('[data-c="resp"]'), lap, [-mx, mx]);
         const thr = Number(tIn.value);
         const c = q<HTMLCanvasElement>('[data-c="det"]');
         c.width = w;

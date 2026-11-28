@@ -24,7 +24,7 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
       <aside class="sg-aside">
         <svg class="rose" viewBox="-60 -60 120 120" aria-hidden="true">
           {Array.from({ length: 8 }, (_, k) => {
-            const a0 = -Math.PI + (k * Math.PI) / 4, a1 = a0 + Math.PI / 4;
+            const a0 = (k * Math.PI) / 4 - Math.PI / 8, a1 = a0 + Math.PI / 4;
             const p = (a: number, r: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
             return <path data-sector={k} d={`M0 0 L${p(a0, 52)} A52 52 0 0 1 ${p(a1, 52)} Z`} />;
           })}
@@ -32,9 +32,9 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         </svg>
         <p class="code-line"><span data-o="bits">--------</span> <b data-o="code">–</b></p>
         <p>
-          Each building is a graph node. Its 8-bit code records which of the eight directions around it hold a
-          neighbor. That gives 256 possible codes, a small dictionary that describes the local layout and doesn't care
-          what the imagery looks like. <strong>Click any building.</strong>
+          Each building is a node in a distance-pruned Delaunay graph. Its 8-bit code records which of the eight
+          45° sectors around it hold a Delaunay neighbor. That gives 256 possible codes — a structural vocabulary
+          invariant to lighting, season, and sensor modality. <strong>Click any building.</strong>
         </p>
       </aside>
     </div>
@@ -71,10 +71,10 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
   <div class="sg-panel" data-panel="4" hidden>
     <p class="s4-lead">
       Both searches slide the same window across <strong>every</strong> position in a
-      <span data-o="n2">–</span>-building city and compare it with the UAV's view (dashed). The only difference is how
-      each window's histogram is computed. The recount touches every building inside the window; S-GIH reads the four-lookup
-      formula from step 3 for each of the window's 4×4 sub-windows, which share 25 corners. Each map advances at its method's
-      real, measured cost per window.
+      <span data-o="n2">–</span>-building city and minimize the parts-based BoGA <em>L</em><sub>1</sub> Manhattan distance
+      against the UAV's view (dashed). The recount visits every building inside each window; S-GIH looks up the 25 shared
+      corners of the window's 4×4 sub-windows in <em>M</em><sub>G</sub> and combines their <em>H</em><sub>G</sub> histograms in
+      <em>O</em>(1). Each map advances at its method's real, measured cost per window.
     </p>
     <div class="race2">
       <figure>
@@ -83,13 +83,13 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         <div class="rstat"><span class="bar"><i data-o="pn"></i></span><span data-o="sn">–</span></div>
       </figure>
       <figure>
-        <figcaption><b>Sliding window, S-GIH</b> · for every window, read its corners from the table (gold)</figcaption>
+        <figcaption><b>Sliding window, S-GIH</b> · for every window, read its 25 shared corners in <em>M</em><sub>G</sub> (gold)</figcaption>
         <canvas class="sg-c" data-c="map" width="1024" height="768"></canvas>
         <div class="rstat"><span class="bar gold"><i data-o="pg"></i></span><span data-o="sg">–</span></div>
       </figure>
     </div>
     <div class="s4-cards">
-      <div><span>One-time S-GIH build</span><b data-o="cb">–</b></div>
+      <div><span>One-time S-GIH build (<em>M</em><sub>G</sub> + <em>H</em><sub>G</sub>)</span><b data-o="cb">–</b></div>
       <div><span>Cost per window: recount vs S-GIH</span><b data-o="cp">–</b></div>
       <div><span>All windows: recount vs S-GIH</span><b data-o="ca">–</b></div>
     </div>
@@ -101,7 +101,7 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
     <details class="s4-more">
       <summary>Change the city or the UAV's errors</summary>
       <div class="sg-controls">
-        <label class="sg-ctl"><span>Buildings in the map <output data-o="n">–</output></span><input type="range" min="20000" max="100000" step="10000" value="60000" data-in="n" /></label>
+        <label class="sg-ctl"><span>Buildings in the map <output data-o="n">–</output></span><input type="range" min="20000" max="150000" step="10000" value="60000" data-in="n" /></label>
         <label class="sg-ctl"><span>Buildings missed in the query <output data-o="del">10%</output></span><input type="range" min="0" max="40" step="5" value="10" data-in="del" /></label>
         <label class="sg-ctl"><span>False detections added <output data-o="add">5%</output></span><input type="range" min="0" max="30" step="5" value="5" data-in="add" /></label>
       </div>
@@ -111,13 +111,13 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
 </div>
 
 <script>
-  import { W, H, CELL, VIEW, GW, GH, QW, QH, BINS, rng, makeCity, codes, integral, countIntegral, descFromIntegral, descNaive, intersect, codeColor, buildToy, toyQuery } from '../scripts/sgih';
+  import { W, H, CELL, VIEW, GW, GH, QW, QH, BINS, rng, pruneRadius, makeCity, codes, neighbours, buildSgih, sgihWindowL1, descNaive, l1Distance, codeColor, buildToy, toyQuery, type SgihStructure } from '../scripts/sgih';
 
   document.querySelectorAll<HTMLElement>('[data-demo="sgih"]').forEach((root) => {
     const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const cv = (n: string) => q<HTMLCanvasElement>(`[data-c="${n}"]`);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let city: ReturnType<typeof makeCity>, C: Uint8Array, I: Uint32Array, NI: Uint32Array;
+    let city: ReturnType<typeof makeCity>, C: Uint8Array, SG: SgihStructure;
     let buildMs = 0;
     let target = { x: 60, y: 36 };
     let step = 1;
@@ -152,10 +152,10 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
           if (d < bd) { bd = d; selNode = i; }
         }
       }
-      const R = 18, sx = (city.xs[selNode] - Z.x0) * Z.sc, sy = (city.ys[selNode] - Z.y0) * Z.sc, rr = R * Z.sc;
+      const R = pruneRadius(city.n), sx = (city.xs[selNode] - Z.x0) * Z.sc, sy = (city.ys[selNode] - Z.y0) * Z.sc, rr = R * Z.sc;
       const code = C[selNode];
       for (let k = 0; k < 8; k++) {
-        const a0 = -Math.PI + (k * Math.PI) / 4;
+        const a0 = (k * Math.PI) / 4 - Math.PI / 8;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.arc(sx, sy, rr, a0, a0 + Math.PI / 4);
@@ -165,9 +165,8 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         ctx.strokeStyle = 'rgba(242,195,90,0.5)';
         ctx.stroke();
       }
-      for (let j = 0; j < city.n; j++) {
+      for (const j of neighbours(city.xs, city.ys, selNode, R)) {
         const ex = city.xs[j] - city.xs[selNode], ey = city.ys[j] - city.ys[selNode];
-        if (j === selNode || ex * ex + ey * ey > R * R) continue;
         ctx.strokeStyle = '#fff4dc';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -379,38 +378,34 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
       for (let i = 0; i < extra; i++) { qx.push(X0 + r() * WW); qy.push(Y0 + r() * HH); }
       const QX = Float32Array.from(qx), QY = Float32Array.from(qy);
       const qd = new Float32Array(16 * BINS);
-      descNaive(QX, QY, codes(QX, QY), target.x, target.y, qd);
+      const qR = pruneRadius(city.n);
+      descNaive(QX, QY, codes(QX, QY, qR), target.x, target.y, qd);
       const nz: number[] = [];
-      let qMass = 0;
-      qd.forEach((v, i) => { if (v > 0) { nz.push(i); qMass += v; } });
+      qd.forEach((v, i) => { if (v > 0) nz.push(i); });
       const qIdx = Int32Array.from(nz), qVal = Float32Array.from(nz, (i) => qd[i]);
 
-      // measured costs: S-GIH over every window; recount on a sample (per-window time)
+      // measured costs: true S-GIH (M_G + H_G) over every window via L1 distance; recount on a sample
       const nx = GW - QW + 1, ny = GH - QH + 1, nw = nx * ny;
-      const sim = new Float32Array(nw), wd = new Float32Array(16 * BINS);
+      const dist = new Float32Array(nw), wd = new Float32Array(16 * BINS);
       const t0 = performance.now();
-      let best = 0, bx = 0, by = 0;
+      let best = Infinity, bx = 0, by = 0;
       for (let y = 0; y < ny; y++)
         for (let x = 0; x < nx; x++) {
-          descFromIntegral(I, x, y, wd, qIdx);
-          const wMass = NI[(y + QH) * (GW + 1) + x + QW] - NI[y * (GW + 1) + x + QW] - NI[(y + QH) * (GW + 1) + x] + NI[y * (GW + 1) + x];
-          const sc = intersect(qIdx, qVal, qMass, wd, wMass);
-          sim[y * nx + x] = sc;
-          if (sc > best) { best = sc; bx = x; by = y; }
+          const dL1 = sgihWindowL1(SG, x, y, qIdx, qVal);
+          dist[y * nx + x] = dL1;
+          if (dL1 < best) { best = dL1; bx = x; by = y; }
         }
       const tg = performance.now() - t0;
       const SAMPLE = 40, t1 = performance.now();
       for (let k = 0; k < SAMPLE; k++) {
-        descNaive(city.xs, city.ys, C, (k * 37) % nx, (k * 53) % ny, wd);
-        let m = 0;
-        for (let i = 0; i < wd.length; i++) m += wd[i];
-        intersect(qIdx, qVal, qMass, wd, m);
+        const m = descNaive(city.xs, city.ys, C, (k * 37) % nx, (k * 53) % ny, wd);
+        l1Distance(qIdx, qVal, wd, m);
       }
       const perN = (performance.now() - t1) / SAMPLE, perG = tg / nw, tn = perN * nw;
       let lo = Infinity, hi = -Infinity;
-      for (const v of sim) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      for (const v of dist) { if (v < lo) lo = v; if (v > hi) hi = v; }
       const fmt = (ms: number) => (ms < 1 ? `${(ms * 1000).toFixed(0)} µs` : ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(1)} s`);
-      q('[data-o="cb"]').textContent = fmt(buildMs);
+      q('[data-o="cb"]').textContent = `${fmt(buildMs)} (${SG.numIds.toLocaleString()} H_G rows)`;
       q('[data-o="cp"]').textContent = `${fmt(perN)} vs ${fmt(perG)}`;
       q('[data-o="ca"]').textContent = `${fmt(tn)} vs ${fmt(buildMs + tg)}`;
       const hit = Math.abs(bx - target.x) <= 1 && Math.abs(by - target.y) <= 1;
@@ -433,9 +428,9 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         ctx.fillRect((QW / 2) * CELL, (QH / 2 + rows) * CELL, part * CELL, CELL);
         if (kind === 'g' && done) {
           for (let i = 0; i < nw; i++) {
-            const t = (sim[i] - lo) / (hi - lo || 1);
-            if (t < 0.7) continue;
-            ctx.fillStyle = `rgba(242, ${Math.round(120 + 100 * t)}, 60, ${(t - 0.7) * 2.5})`;
+            const t = 1 - (dist[i] - lo) / (hi - lo || 1);
+            if (t < 0.72) continue;
+            ctx.fillStyle = `rgba(242, ${Math.round(120 + 100 * t)}, 60, ${(t - 0.72) * 2.6})`;
             ctx.fillRect(((i % nx) + QW / 2) * CELL - CELL / 2, (Math.floor(i / nx) + QH / 2) * CELL - CELL / 2, CELL, CELL);
           }
         }
@@ -498,12 +493,12 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         q('[data-o="pg"]').style.width = `${(kG / nw) * 100}%`;
         q('[data-o="sn"]').textContent = `${kN.toLocaleString()} / ${nw.toLocaleString()} windows · ${fmt(tN)}${kN < nw ? ` · this window: ${got.toLocaleString()} buildings counted` : ''}`;
         q('[data-o="sg"]').textContent =
-          tVirt < buildMs ? `building the table once… ${fmt(tVirt)}` : `${kG.toLocaleString()} / ${nw.toLocaleString()} windows · ${fmt(tG)} incl. build${kG < nw ? ' · this window: 25 table reads' : ''}`;
+          tVirt < buildMs ? `building M_G + H_G once… ${fmt(tVirt)}` : `${kG.toLocaleString()} / ${nw.toLocaleString()} windows · ${fmt(tG)} incl. build${kG < nw ? ' · this window: 25 M_G corner reads' : ''}`;
         q('[data-o="verdict"]').textContent =
           kG >= nw
             ? kN >= nw
-              ? `Both finished: same windows, same answer. S-GIH (build included) was ${(tn / totalG).toFixed(0)}× faster, and its best match ${hit ? 'is' : 'is not'} the UAV's true position.`
-              : `S-GIH finished all ${nw.toLocaleString()} windows and found the match${hit ? '' : ' (not the true position this time)'}. The recount has done ${Math.round((kN / nw) * 100)}% of the same windows.`
+              ? `Both finished: same windows, exact same L1 minimum. S-GIH (build included) was ${(tn / totalG).toFixed(0)}× faster, and its best match ${hit ? 'is' : 'is not'} the UAV's true position.`
+              : `S-GIH finished all ${nw.toLocaleString()} windows and found the L1 minimum${hit ? '' : ' (not the true position this time)'}. The recount has done ${Math.round((kN / nw) * 100)}% of the same windows.`
             : '';
         if (step === 4 && (kN < nw || kG < nw)) anim = requestAnimationFrame(frame);
       };
@@ -554,8 +549,7 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         city = makeCity(Number(nIn.value));
         C = codes(city.xs, city.ys);
         const tb = performance.now();
-        I = integral(city.xs, city.ys, C);
-        NI = countIntegral(city.xs, city.ys);
+        SG = buildSgih(city.xs, city.ys, C);
         buildMs = performance.now() - tb;
         mapBase = null;
         selNode = -1;

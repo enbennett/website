@@ -33,12 +33,14 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       <span data-role="hud-lai">Simulated LAI: 3.10</span>
       <span>·</span>
       <span data-role="hud-pts">Loading 3D points…</span>
+      <span>·</span>
+      <span data-role="hud-chan">RGB reflectance</span>
     </div>
     <div class="soy-controls-overlay">
       <button type="button" class="soy-mini-btn active" data-role="spin-btn" title="Toggle turntable rotation">⟳ Auto-Orbit</button>
       <button type="button" class="soy-mini-btn" data-role="reset-btn" title="Reset camera">Reset View</button>
     </div>
-    <p class="soy-hint">Drag to orbit · Scroll to zoom · Synthetic canopy generated to mirror the real pipeline's format (field data is not public)</p>
+    <p class="soy-hint">Drag to orbit · Scroll to zoom · Closed canopy (LAI 5.8) occludes soil in passive UAV SfM; gold grid marks the z = 0 early-season bare-soil baseline</p>
   </div>
 </div>
 
@@ -90,6 +92,7 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
     const hudPlot = root.querySelector<HTMLElement>('[data-role="hud-plot"]');
     const hudLai = root.querySelector<HTMLElement>('[data-role="hud-lai"]');
     const hudPts = root.querySelector<HTMLElement>('[data-role="hud-pts"]');
+    const hudChan = root.querySelector<HTMLElement>('[data-role="hud-chan"]');
     const spinBtn = root.querySelector<HTMLButtonElement>('[data-role="spin-btn"]');
     const resetBtn = root.querySelector<HTMLButtonElement>('[data-role="reset-btn"]');
 
@@ -98,10 +101,12 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       label: string;
       lai: number;
       pointCount: number;
-      points: number[][]; // [x, y, z, r, g, b, density, vdvi]
+      points: number[][]; // [x, y, z, r, g, b, log_density_scaled, physical_vdvi]
     };
 
     let plots: PlotData[] = [];
+    let maxHeightM = 0.88;
+    let vdviRange: [number, number] = [-0.15, 0.6];
     let currentIdx = 1;
     let colorMode: 'rgb' | 'height' | 'density' | 'vdvi' = 'rgb';
     let yaw = 0.68;
@@ -113,18 +118,28 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
     let lastY = 0;
     let visible = true;
 
+    const chanLabels: Record<typeof colorMode, string> = {
+      rgb: 'RGB reflectance',
+      height: 'Height z ∈ [0, 0.88 m]',
+      density: 'Shared log(1 + pts/m²)',
+      vdvi: 'Physical VDVI ∈ [-0.15, 0.60]',
+    };
+
     function updateHud() {
       const p = plots[currentIdx];
       if (!p) return;
       if (hudPlot) hudPlot.textContent = `Synthetic plot ${p.id}`;
       if (hudLai) hudLai.textContent = `Simulated LAI: ${p.lai.toFixed(2)}`;
       if (hudPts) hudPts.textContent = `${p.pointCount.toLocaleString()} 3D points`;
+      if (hudChan) hudChan.textContent = chanLabels[colorMode];
     }
 
     fetch(url)
       .then((r) => r.json())
       .then((data) => {
         plots = data.plots || [];
+        if (typeof data.maxHeightM === 'number') maxHeightM = data.maxHeightM;
+        if (Array.isArray(data.vdviRange) && data.vdviRange.length === 2) vdviRange = [data.vdviRange[0], data.vdviRange[1]];
         if (plots.length <= currentIdx) currentIdx = 0;
         updateHud();
       })
@@ -146,6 +161,7 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
         root.querySelectorAll('[data-role="mode-select"] .soy-pill').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         colorMode = (btn.dataset.mode as typeof colorMode) || 'rgb';
+        updateHud();
       });
     });
 
@@ -273,11 +289,11 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
         let g = p[4];
         let b = p[5];
         if (colorMode === 'height') {
-          [r, g, b] = viridis(p[2] / 0.72);
+          [r, g, b] = viridis(p[2] / maxHeightM);
         } else if (colorMode === 'density') {
           [r, g, b] = plasma(p[6]);
         } else if (colorMode === 'vdvi') {
-          [r, g, b] = viridis(p[7]);
+          [r, g, b] = viridis((p[7] - vdviRange[0]) / Math.max(1e-6, vdviRange[1] - vdviRange[0]));
         } else {
           // Boost slightly for dark background readability while keeping true canopy greens/soil tones
           r = Math.min(255, Math.round(r * 1.18 + 14));
