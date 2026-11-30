@@ -2,9 +2,9 @@
 import Layout from '../../layouts/Layout.astro';
 import ThemedNav from '../../components/ThemedNav.astro';
 import { SITE_META } from '../../data/siteConfig';
+import { withBase } from '../../utils/url';
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const pdf = `${base}/files/burned-area-poster-georesolution-2024.pdf`;
+const pdf = withBase('files/burned-area-poster-georesolution-2024.pdf');
 ---
 
 <Layout
@@ -16,7 +16,7 @@ const pdf = `${base}/files/burned-area-poster-georesolution-2024.pdf`;
     <header class="top wrap">
       <ThemedNav active="portfolio" variant="deck" />
       <div>
-        <a class="back" href={`${base}/portfolio#reading-sentinel2-wildfire-cv`}>← Back to cards</a>
+        <a class="back" href={withBase('portfolio#reading-sentinel2-wildfire-cv')}>← Back to cards</a>
         <h1>Automated Burned-Area Delineation from Satellite Imagery</h1>
         <p>Poster presented at the GeoResolution 2024 conference · Emma Bennett and Filiz Bunyak, University of Missouri</p>
         <div class="actions">
@@ -25,9 +25,11 @@ const pdf = `${base}/files/burned-area-poster-georesolution-2024.pdf`;
         </div>
       </div>
     </header>
+    <main>
     <figure class="poster wrap">
-      <img src={`${base}/projects/wildfire/poster_full.jpg`} alt="GeoResolution 2024 poster on automated burned-area delineation" />
+      <img src={withBase('projects/wildfire/poster_full.jpg')} alt="GeoResolution 2024 poster on automated burned-area delineation" />
     </figure>
+    </main>
   </div>
 </Layout>
 

@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="watershed" data-base={base}>
+<div class="demo" data-demo="watershed" data-base={BASE}>
   <div class="demo-figs three">
     <figure><canvas data-c="mask"></canvas><figcaption>K-means mask after closing + opening</figcaption></figure>
     <figure><canvas data-c="dt"></canvas><figcaption>Chebyshev distance + markers</figcaption></figure>
@@ -22,7 +22,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </div>
 
 <script>
-  import { loadRGB, toGray, channel, convolve3, drawGray, drawHeat, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+  import { loadRGB, toGray, channel, convolve3, drawGray, drawHeat, whenVisible, debounce, SOBEL_X, SOBEL_Y, type RGB } from '../../scripts/imgkit';
 
   // 3×3 4-connected cross structuring element — exact match to cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
   function morphCrossStep(src: Uint8Array, w: number, h: number, dilate: boolean): Uint8Array {
@@ -41,7 +41,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   }
 
   function morphCross(src: Uint8Array, w: number, h: number, passes: number, dilate: boolean): Uint8Array {
-    let cur = src.slice();
+    let cur: Uint8Array = src.slice();
     for (let k = 0; k < passes; k++) cur = morphCrossStep(cur, w, h, dilate);
     return cur;
   }
@@ -61,9 +61,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     return d;
   }
 
-  const SX = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
-  const SY = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
-
   document.querySelectorAll<HTMLElement>('[data-demo="watershed"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -80,7 +77,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       let maxGrad = 1e-6;
       for (const c of [0, 1, 2] as const) {
         const g = channel(photo, c);
-        const ix = convolve3(g, SX).d, iy = convolve3(g, SY).d;
+        const ix = convolve3(g, SOBEL_X).d, iy = convolve3(g, SOBEL_Y).d;
         for (let i = 0; i < grad.length; i++) grad[i] += ix[i] * ix[i] + iy[i] * iy[i];
       }
       for (let i = 0; i < grad.length; i++) {

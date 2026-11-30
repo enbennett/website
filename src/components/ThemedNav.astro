@@ -6,26 +6,18 @@
  *   - variant="film"  → a strip of 35mm negatives, current room lit by the safelight (Darkroom)
  * On phones both stay themed and simply shrink (tap targets stay ≥ 40px).
  */
+import { NAV_ITEMS } from '../data/siteConfig';
+import { withBase } from '../utils/url';
+
 interface Props {
   active: string;
   variant: 'deck' | 'clock' | 'film';
 }
 const { active, variant } = Astro.props;
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const link = (p: string) => (p ? `${base}/${p}` : `${base}/`);
-
-const items = [
-  { id: 'home', label: 'Home', path: '', numeral: '0' },
-  { id: 'portfolio', label: 'Portfolio', path: 'portfolio', numeral: 'I' },
-  { id: 'darkroom', label: 'Darkroom', path: 'darkroom', numeral: 'II' },
-  { id: 'publications', label: 'Publications', path: 'publications', numeral: 'III' },
-  { id: 'friends', label: 'Friends', path: 'friends', numeral: 'IV' },
-  { id: 'art', label: 'Art', path: 'art', numeral: 'V' },
-];
 const activeIndex = Math.max(
   0,
-  items.findIndex((i) => i.id === active),
+  NAV_ITEMS.findIndex((i) => i.id === active),
 );
 ---
 
@@ -33,10 +25,10 @@ const activeIndex = Math.max(
   {
     variant === 'deck' && (
       <ul class="deck">
-        {items.map((item, i) => (
+        {NAV_ITEMS.map((item, i) => (
           <li style={`--i:${i - 2.5}`}>
             <a
-              href={link(item.path)}
+              href={withBase(item.path)}
               class:list={['deck-card', { active: item.id === active }]}
               aria-current={item.id === active ? 'page' : undefined}
             >
@@ -59,10 +51,10 @@ const activeIndex = Math.max(
       <div class="film-strip">
         <span class="film-edge top" aria-hidden="true">KODAK SAFETY FILM 5063 ··▷</span>
         <ul class="film">
-          {items.map((item, idx) => (
+          {NAV_ITEMS.map((item, idx) => (
             <li>
               <a
-                href={link(item.path)}
+                href={withBase(item.path)}
                 class:list={['frame', { active: item.id === active }]}
                 aria-current={item.id === active ? 'page' : undefined}
               >
@@ -86,10 +78,10 @@ const activeIndex = Math.max(
           ))}
           <span class="chapter-ring" aria-hidden="true" />
           <ul class="clock-links">
-            {items.map((item, i) => (
+            {NAV_ITEMS.map((item, i) => (
               <li style={`--n:${i}`}>
                 <a
-                  href={link(item.path)}
+                  href={withBase(item.path)}
                   class:list={{ active: item.id === active }}
                   aria-current={item.id === active ? 'page' : undefined}
                 >

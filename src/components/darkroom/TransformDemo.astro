@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="transform" data-base={base}>
+<div class="demo" data-demo="transform" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="View">
     <button type="button" class="on" data-v="warp">Affine warp</button>
     <button type="button" data-v="mag">Gradient magnitude</button>
@@ -42,7 +42,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const smooth = binom(ksize - 1), deriv = conv1(binom(ksize - 3), [-1, 0, 1]);
     const [kx, ky] = dx ? [deriv, smooth] : [smooth, deriv];
     const { w, h } = g, r = (ksize - 1) / 2;
-    const refl = (i: number, n: number) => (i < 0 ? -i : i >= n ? 2 * n - i - 2 : i); // BORDER_REFLECT_101
+    const refl = (i: number, n: number) => {
+      if (n <= 1) return 0;
+      while (i < 0 || i >= n) i = i < 0 ? -i : 2 * n - i - 2; // BORDER_REFLECT_101
+      return i;
+    };
     const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
@@ -101,7 +105,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 4]);
         ctx.fillStyle = '#b8988a';
-        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.font = '10px ui-monospace, "SF Mono", Menlo, monospace';
         for (const deg of [0, 90, 180, 270]) {
           const x = Math.max(1, (deg / 360) * W);
           ctx.beginPath();

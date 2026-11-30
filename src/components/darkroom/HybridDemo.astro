@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="hybrid" data-base={base}>
+<div class="demo" data-demo="hybrid" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="View">
     <button type="button" class="on" data-v="hybrid">Hybrid image</button>
     <button type="button" data-v="sharpen">Sharpening</button>

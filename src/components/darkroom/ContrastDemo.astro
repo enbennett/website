@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="contrast" data-base={base}>
+<div class="demo" data-demo="contrast" data-base={BASE}>
   <div class="demo-figs two">
     <figure><canvas data-c="orig"></canvas><figcaption>Original</figcaption><canvas class="hist" data-c="h0" width="360" height="90"></canvas></figure>
     <figure><canvas data-c="out"></canvas><figcaption>Stretched</figcaption><canvas class="hist" data-c="h1" width="360" height="90"></canvas></figure>
@@ -23,7 +23,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const ctx = c.getContext('2d')!;
     const W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
-    const max = Math.max(...h);
+    const max = Math.max(1, ...h);
     ctx.fillStyle = 'rgba(255, 207, 185, 0.85)';
     for (let v = 0; v < 256; v++) {
       const bh = Math.sqrt(h[v] / max) * (H - 6);
@@ -53,13 +53,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         // Percentile endpoints r_min = P_{p%}(I), r_max = P_{(100-p)%}(I); p = 0 is plain min–max
         let lo = 0, hi = 255;
         if (p === 0) {
-          lo = hist.findIndex((v) => v > 0);
-          hi = 255 - [...hist].reverse().findIndex((v) => v > 0);
+          const first = hist.findIndex((v) => v > 0);
+          const lastRev = [...hist].reverse().findIndex((v) => v > 0);
+          lo = first >= 0 ? first : 0;
+          hi = lastRev >= 0 ? 255 - lastRev : 255;
         } else {
           lo = percentile(hist, p);
           hi = Math.max(lo + 1, percentile(hist, 1 - p));
         }
-        const out = { w: img.w, h: img.h, d: img.d.map((v) => Math.round(Math.max(0, Math.min(255, ((v - lo) / (hi - lo)) * 255)))) };
+        const span = Math.max(1, hi - lo);
+        const out = { w: img.w, h: img.h, d: img.d.map((v) => Math.round(Math.max(0, Math.min(255, ((v - lo) / span) * 255)))) };
         drawGray(q('[data-c="out"]') as HTMLCanvasElement, out);
         drawHist(q('[data-c="h0"]') as HTMLCanvasElement, hist, lo, hi);
         drawHist(q('[data-c="h1"]') as HTMLCanvasElement, histogram(out));

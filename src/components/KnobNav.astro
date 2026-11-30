@@ -1,32 +1,22 @@
 ---
+import { NAV_ITEMS } from '../data/siteConfig';
+import { withBase } from '../utils/url';
+
 interface Props {
   active?: string;
   labels?: 'left' | 'right';
 }
 const { active, labels = 'right' } = Astro.props;
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const link = (p: string) => (p ? `${base}/${p}` : `${base}/`);
-
-const items = [
-  { id: 'home', label: 'Home', path: '' },
-  { id: 'portfolio', label: 'Portfolio', path: 'portfolio' },
-  { id: 'darkroom', label: 'Darkroom', path: 'darkroom' },
-  { id: 'publications', label: 'Publications', path: 'publications' },
-  { id: 'friends', label: 'Friends', path: 'friends' },
-  { id: 'art', label: 'Art', path: 'art' },
-];
-
 ---
 
 <nav class:list={['knob-nav', `labels-${labels}`]} aria-label="Main">
   <!-- Desktop: chrome control knobs -->
   <ul class="knob-list">
     {
-      items.map((item) => (
+      NAV_ITEMS.map((item) => (
         <li>
           <a
-            href={link(item.path)}
+            href={withBase(item.path)}
             class:list={['knob-link', { active: active === item.id }]}
             aria-current={active === item.id ? 'page' : undefined}
           >
@@ -48,9 +38,9 @@ const items = [
     </summary>
     <ul class="dd-list">
       {
-        items.map((item) => (
+        NAV_ITEMS.map((item) => (
           <li>
-            <a href={link(item.path)} aria-current={active === item.id ? 'page' : undefined}>
+            <a href={withBase(item.path)} aria-current={active === item.id ? 'page' : undefined}>
               {item.label}
             </a>
           </li>
@@ -59,6 +49,21 @@ const items = [
     </ul>
   </details>
 </nav>
+
+<script>
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll<HTMLDetailsElement>('.nav-dd[open]').forEach((dd) => {
+      if (!dd.contains(e.target as Node)) dd.open = false;
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll<HTMLDetailsElement>('.nav-dd[open]').forEach((dd) => {
+        dd.open = false;
+      });
+    }
+  });
+</script>
 
 <style>
   .knob-list {
@@ -81,8 +86,9 @@ const items = [
   }
 
   /* ---- chrome knob: brushed-metal via conic + radial highlight + scale bezel ---- */
-  .knob {
-    --size: 48px;
+  /* shared by the desktop knobs and the mobile menu knob */
+  .knob,
+  .dd-knob {
     position: relative;
     width: var(--size);
     height: var(--size);
@@ -100,6 +106,9 @@ const items = [
         #82858a 300deg,
         #f4f5f7 360deg
       );
+  }
+  .knob {
+    --size: 48px;
     box-shadow:
       0 0 0 2px #1c120a,
       inset 0 0 0 2.5px rgba(0, 0, 0, 0.32),
@@ -125,7 +134,8 @@ const items = [
   }
 
   /* center hub */
-  .knob::after {
+  .knob::after,
+  .dd-knob::after {
     content: '';
     position: absolute;
     inset: 33%;
@@ -229,31 +239,12 @@ const items = [
 
   /* chrome knob trigger — matches the desktop control knobs */
   .dd-knob {
-    position: relative;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    flex: 0 0 auto;
-    background:
-      radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 42%),
-      conic-gradient(
-        from 215deg,
-        #f4f5f7 0deg, #8b8e93 60deg, #e7e8ea 120deg, #6f7277 180deg,
-        #dfe1e4 240deg, #82858a 300deg, #f4f5f7 360deg
-      );
+    --size: 42px;
     box-shadow:
       inset 0 0 0 3px rgba(0, 0, 0, 0.28),
       inset 0 2px 3px rgba(255, 255, 255, 0.5),
       0 3px 7px rgba(0, 0, 0, 0.45);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-  .dd-knob::after {
-    content: '';
-    position: absolute;
-    inset: 33%;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, #fdfdfe, #9a9da2 70%, #6f7277);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
   }
   .dd-knob-pointer {
     position: absolute;

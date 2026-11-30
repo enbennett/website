@@ -31,8 +31,13 @@ const cleanDoi = (s) =>
     .replace(/[.,;]+$/, '')
     .toLowerCase();
 
+const safeHttpUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : '');
+
 async function getJson(url) {
-  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': UA } });
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json', 'User-Agent': UA },
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.json();
 }
@@ -110,7 +115,7 @@ function toRecord(w, sources) {
     venue: src?.display_name || '',
     authors,
     firstAuthor: isMe(authors[0]),
-    url: w.doi || w.primary_location?.landing_page_url || '',
+    url: safeHttpUrl(w.doi) || safeHttpUrl(w.primary_location?.landing_page_url),
     citedBy: w.cited_by_count ?? 0,
     abstract: abstractOf(w),
     sources,
@@ -122,10 +127,11 @@ async function main() {
   const prevByDoi = new Map(prev.works.map((w) => [w.doi, w]));
 
   const sourcesByDoi = new Map();
-  const add = (doi, src) => {
+  const add = (doi, ...srcs) => {
     if (!doi) return;
     if (!sourcesByDoi.has(doi)) sourcesByDoi.set(doi, new Set());
-    sourcesByDoi.get(doi).add(src);
+    const set = sourcesByDoi.get(doi);
+    for (const src of srcs) if (src) set.add(src);
   };
 
   let anySource = false;

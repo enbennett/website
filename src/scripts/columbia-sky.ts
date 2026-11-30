@@ -1,6 +1,6 @@
 /**
  * Live sky for Columbia, MO: where the sun and moon are right now, what the sky looks like,
- * and which season it is. Used by the Publications Quad and the Friends window.
+ * and which season it is. Used by the Publications Quad, Friends window, and Art gallery.
  *
  * Positions come from the standard low-precision solar formulas (good to well under a degree);
  * the moon is approximate (phase from the synodic month, placed by its elongation from the sun),
@@ -8,6 +8,7 @@
  *
  * Preview any moment with ?at=2026-12-21T17:30 (read as Columbia local time).
  */
+import { rng } from './utils';
 
 const LAT = 38.9517;
 const LON = -92.3341;
@@ -38,10 +39,12 @@ export interface Sky {
 
 // ---------- astronomy ----------
 const wrap = (d: number) => ((d % 360) + 360) % 360;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 function altAz(raDeg: number, decDeg: number, lstDeg: number) {
   const ha = (lstDeg - raDeg) * RAD, dec = decDeg * RAD, lat = LAT * RAD;
-  const alt = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha));
+  const sinAlt = clamp(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), -1, 1);
+  const alt = Math.asin(sinAlt);
   const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(lat) - Math.sin(lat) * Math.cos(ha));
   return { alt: alt / RAD, az: wrap(az / RAD) };
 }
@@ -53,7 +56,7 @@ function bodies(date: Date) {
   const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD; // ecliptic longitude
   const e = (23.439 - 0.00000036 * d) * RAD;
   const ra = wrap(Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / RAD);
-  const dec = Math.asin(Math.sin(e) * Math.sin(L)) / RAD;
+  const dec = Math.asin(clamp(Math.sin(e) * Math.sin(L), -1, 1)) / RAD;
   const lst = wrap(280.46061837 + 360.98564736629 * d + LON); // local sidereal time, degrees
   const sun = altAz(ra, dec, lst);
   // moon: age in the synodic month from a known new moon (2000-01-06 18:14 UTC)
@@ -61,7 +64,7 @@ function bodies(date: Date) {
   const moonLon = L / RAD + age * 360; // elongation east of the sun along the ecliptic
   const ml = moonLon * RAD;
   const mra = wrap(Math.atan2(Math.cos(e) * Math.sin(ml), Math.cos(ml)) / RAD);
-  const mdec = Math.asin(Math.sin(e) * Math.sin(ml)) / RAD;
+  const mdec = Math.asin(clamp(Math.sin(e) * Math.sin(ml), -1, 1)) / RAD;
   const moon = altAz(mra, mdec, lst);
   return { sun, moon, age };
 }
@@ -85,15 +88,19 @@ function localParts(date: Date) {
 function fromLocal(s: string): Date | null {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{1,2}):(\d{2}))?$/);
   if (!m) return null;
-  const [y, mo, d, h = '12', mi = '0'] = m.slice(1);
-  const guess = Date.UTC(+y, +mo - 1, +d, +h, +mi);
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]), h = Number(m[4] ?? 12), mi = Number(m[5] ?? 0);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  if (!Number.isFinite(guess)) return null;
   // shift by the zone offset at that moment (twice, to settle across DST changes)
   let t = guess;
   for (let i = 0; i < 2; i++) {
-    const p = localParts(new Date(t));
+    const dt = new Date(t);
+    if (!Number.isFinite(dt.getTime())) return null;
+    const p = localParts(dt);
     t += guess - Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi);
   }
-  return new Date(t);
+  return Number.isFinite(t) ? new Date(t) : null;
 }
 
 function seasonOf(month: number): Season {
@@ -109,7 +116,7 @@ const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2),
 const css = (c: RGB) => `rgb(${c.map(Math.round).join(',')})`;
 const mix = (a: RGB, b: RGB, t: number): RGB => a.map((v, i) => v + (b[i] - v) * t) as RGB;
 const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
 
@@ -128,7 +135,7 @@ function skyColors(alt: number) {
   let i = 0;
   while (i < KEYS.length - 2 && alt > KEYS[i + 1][0]) i++;
   const [a0, c0] = KEYS[i], [a1, c1] = KEYS[i + 1];
-  const t = Math.min(1, Math.max(0, (alt - a0) / (a1 - a0)));
+  const t = clamp((alt - a0) / (a1 - a0), 0, 1);
   const [top, mid, low, horizon] = c0.map((c, k) => css(mix(hex(c), hex(c1[k]), t)));
   return { top, mid, low, horizon };
 }
@@ -168,8 +175,48 @@ export function southView(az: number, alt: number, fovDeg = 150) {
   return { x: 0.5 + off / fovDeg, y: alt / 70 };
 }
 
+export interface SceneSkyOptions {
+  fovDeg: number;
+  xRange: [number, number];
+  clampY?: boolean;
+  sceneBrightMin?: number;
+  sceneSatMin?: number;
+  sceneSepScale?: number;
+  cloudOpacity?: [number, number];
+}
+
+/** Apply shared sun/moon positions and daylight/cloud lighting variables onto a scene container. */
+export function applySceneSky(el: HTMLElement, s: Sky, opts: SceneSkyOptions) {
+  const st = el.style;
+  const sun = southView(s.sunAz, s.sunAlt, opts.fovDeg);
+  const moon = southView(s.moonAz, s.moonAlt, opts.fovDeg);
+  const [xMin, xMax] = opts.xRange;
+  const sx = clamp(sun.x, xMin, xMax);
+  const mx = clamp(moon.x, xMin, xMax);
+  const sy = opts.clampY ? Math.min(1, sun.y) : sun.y;
+  const my = opts.clampY ? Math.min(1, moon.y) : moon.y;
+
+  const sbMin = opts.sceneBrightMin ?? 0.35;
+  const ssMin = opts.sceneSatMin ?? 0.74;
+  const sepK = opts.sceneSepScale ?? 0.28;
+  const [coMin, coSpan] = opts.cloudOpacity ?? [0.28, 0.62];
+
+  st.setProperty('--sun-x', `${(sx * 100).toFixed(2)}%`);
+  st.setProperty('--sun-y', sy.toFixed(3));
+  st.setProperty('--sun-o', s.sunAlt > -1 ? '1' : '0');
+  st.setProperty('--moon-x', `${(mx * 100).toFixed(2)}%`);
+  st.setProperty('--moon-y', my.toFixed(3));
+  st.setProperty('--moon-o', s.moonAlt > 2 ? (0.35 + 0.65 * (1 - s.daylight)).toFixed(2) : '0');
+  st.setProperty('--scene-b', (sbMin + (1 - sbMin) * s.daylight).toFixed(3));
+  st.setProperty('--scene-s', (ssMin + (1 - ssMin) * s.daylight).toFixed(3));
+  st.setProperty('--scene-sep', (sepK * s.warm * s.daylight).toFixed(3));
+  st.setProperty('--cloud-b', (0.42 + 0.58 * s.daylight).toFixed(3));
+  st.setProperty('--cloud-sep', (0.75 * s.warm).toFixed(3));
+  st.setProperty('--cloud-o', (coMin + coSpan * s.daylight).toFixed(3));
+}
+
 /** Write the sky onto an element as CSS variables and data attributes, now and every minute. */
-export function runSky(el: HTMLElement, extra?: (s: Sky) => void) {
+export function runSky(el: HTMLElement, extra?: (s: Sky) => void): () => void {
   const at = new URLSearchParams(location.search).get('at');
   const fixed = at ? fromLocal(at) : null;
   const apply = () => {
@@ -191,13 +238,15 @@ export function runSky(el: HTMLElement, extra?: (s: Sky) => void) {
     extra?.(s);
   };
   apply();
-  if (!fixed) setInterval(apply, 60_000);
+  const id = fixed ? 0 : window.setInterval(apply, 60_000);
+  return () => {
+    if (id) window.clearInterval(id);
+  };
 }
 
 /** A fixed star field as one box-shadow string, scattered over a w×h pixel box. */
 export function starShadow(n = 120, seed = 7, w = 1000, h = 600) {
-  let s = seed;
-  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const r = rng(seed);
   const out: string[] = [];
   for (let i = 0; i < n; i++) {
     const a = 0.35 + r() * 0.65;

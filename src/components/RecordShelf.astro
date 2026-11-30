@@ -4,8 +4,8 @@
  * slides the record out; clicking opens that project's write-up on Portfolio.
  */
 import { PROJECTS } from '../data/siteConfig';
+import { withBase } from '../utils/url';
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f8f3e'];
 ---
 
@@ -19,12 +19,12 @@ const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f
     {
       PROJECTS.map((p, i) => (
         <li style={`--label:${labelColors[i % labelColors.length]}`}>
-          <a href={`${base}/portfolio#reading-${p.id}`} class="lp">
+          <a href={withBase(`portfolio#reading-${p.id}`)} class="lp">
             <span class="vinyl" aria-hidden="true">
               <span class="vinyl-label" />
             </span>
             <span class="sleeve">
-              <img src={`${base}/${p.cardImage}`} alt="" loading="lazy" />
+              <img src={withBase(p.cardImage)} alt="" loading="lazy" />
               <span class="sleeve-sticker">{p.arcanaNumeral}</span>
             </span>
             <span class="lp-title">{p.cardTitle}</span>
@@ -36,7 +36,7 @@ const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f
       ))
     }
   </ul>
-  <p class="shelf-more"><a href={`${base}/portfolio`}>See the full spread &amp; live demos →</a></p>
+  <p class="shelf-more"><a href={withBase('portfolio')}>See the full spread &amp; live demos →</a></p>
 </section>
 
 <style>

@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="conv" data-base={base}>
+<div class="demo" data-demo="conv" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="Kernel presets">
     <button type="button" data-k="0,0,0,0,1,0,0,0,0">Identity</button>
     <button type="button" data-k="0.0625,0.125,0.0625,0.125,0.25,0.125,0.0625,0.125,0.0625">Gaussian blur</button>
@@ -27,7 +27,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </div>
 
 <script>
-  import { loadRGB, toGray, convolve3, drawGray, minMax, whenVisible, type Gray } from '../../scripts/imgkit';
+  import { loadRGB, toGray, convolve3, drawGray, minMax, whenVisible, SOBEL_X, type Gray } from '../../scripts/imgkit';
 
   document.querySelectorAll<HTMLElement>('[data-demo="conv"]').forEach((root) => {
     whenVisible(root, async () => {
@@ -84,7 +84,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       );
       relu.addEventListener('change', run);
       pool.addEventListener('change', run);
-      setKernel([-1, 0, 1, -2, 0, 2, -1, 0, 1]);
+      setKernel(SOBEL_X);
       run();
     });
   });

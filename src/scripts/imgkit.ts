@@ -1,8 +1,25 @@
 // Small, dependency-free image-processing toolkit for the Darkroom demos.
 // Everything works on Float32 grayscale arrays (0–255) or RGBA byte arrays and runs in the browser.
+import { rng, sampleRamp, type RGBTuple } from './utils';
+
+export { rng };
 
 export type Gray = { w: number; h: number; d: Float32Array };
 export type RGB = { w: number; h: number; d: Uint8ClampedArray };
+
+export const SOBEL_X = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
+export const SOBEL_Y = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
+
+const MAGMA_STOPS: readonly RGBTuple[] = [
+  [0, 0, 4],
+  [40, 11, 84],
+  [101, 21, 110],
+  [159, 42, 99],
+  [212, 72, 66],
+  [245, 125, 21],
+  [250, 193, 39],
+  [252, 253, 191],
+];
 
 const cache = new Map<string, Promise<RGB>>();
 
@@ -10,25 +27,26 @@ const cache = new Map<string, Promise<RGB>>();
 export function loadRGB(url: string, maxDim = 480): Promise<RGB> {
   const key = `${url}@${maxDim}`;
   if (!cache.has(key)) {
-    cache.set(
-      key,
-      new Promise((resolve, reject) => {
-        const im = new Image();
-        im.onload = () => {
-          const s = Math.min(1, maxDim / Math.max(im.naturalWidth, im.naturalHeight));
-          const w = Math.max(1, Math.round(im.naturalWidth * s));
-          const h = Math.max(1, Math.round(im.naturalHeight * s));
-          const c = document.createElement('canvas');
-          c.width = w;
-          c.height = h;
-          const ctx = c.getContext('2d', { willReadFrequently: true })!;
-          ctx.drawImage(im, 0, 0, w, h);
-          resolve({ w, h, d: ctx.getImageData(0, 0, w, h).data });
-        };
-        im.onerror = reject;
-        im.src = url;
-      }),
-    );
+    const p = new Promise<RGB>((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, maxDim / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * s));
+        const h = Math.max(1, Math.round(im.naturalHeight * s));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true })!;
+        ctx.drawImage(im, 0, 0, w, h);
+        resolve({ w, h, d: ctx.getImageData(0, 0, w, h).data });
+      };
+      im.onerror = (err) => {
+        cache.delete(key);
+        reject(err);
+      };
+      im.src = url;
+    });
+    cache.set(key, p);
   }
   return cache.get(key)!;
 }
@@ -95,20 +113,7 @@ export function drawRGB(canvas: HTMLCanvasElement, img: RGB) {
 }
 
 export function magma(t: number): [number, number, number] {
-  const stops = [
-    [0, 0, 4],
-    [40, 11, 84],
-    [101, 21, 110],
-    [159, 42, 99],
-    [212, 72, 66],
-    [245, 125, 21],
-    [250, 193, 39],
-    [252, 253, 191],
-  ];
-  const x = t * (stops.length - 1);
-  const i = Math.min(stops.length - 2, Math.floor(x));
-  const f = x - i;
-  return [0, 1, 2].map((k) => Math.round(stops[i][k] + (stops[i + 1][k] - stops[i][k]) * f)) as [number, number, number];
+  return sampleRamp(MAGMA_STOPS, t);
 }
 
 export function minMax(a: Float32Array): [number, number] {
@@ -130,6 +135,7 @@ export function histogram(g: Gray): Float64Array {
 /** Percentile of the intensity distribution, from its histogram. */
 export function percentile(hist: Float64Array, q: number): number {
   const total = hist.reduce((a, b) => a + b, 0);
+  if (total === 0) return 0;
   let acc = 0;
   for (let v = 0; v < 256; v++) {
     acc += hist[v];
@@ -141,9 +147,10 @@ export function percentile(hist: Float64Array, q: number): number {
 /** Otsu: between-class variance for thresholds t ∈ [1, 254], matching CS 7650 otsu.py. */
 export function otsuCurve(hist: Float64Array): { sigmaB: Float64Array; best: number } {
   const total = hist.reduce((a, b) => a + b, 0);
+  const sigmaB = new Float64Array(256);
+  if (total === 0) return { sigmaB, best: 1 };
   let sumAll = 0;
   for (let v = 0; v < 256; v++) sumAll += v * hist[v];
-  const sigmaB = new Float64Array(256);
   let w0 = hist[0],
     sum0 = 0,
     best = 1;
@@ -169,6 +176,13 @@ export function gaussianKernel(sigma: number): Float32Array {
   return k;
 }
 
+/** Reflect an index safely into [0, n - 1] even when the offset exceeds n. */
+function reflectIndex(i: number, n: number): number {
+  if (n <= 1) return 0;
+  while (i < 0 || i >= n) i = i < 0 ? -i - 1 : 2 * n - i - 1;
+  return i;
+}
+
 /** Separable convolution with reflected borders. */
 export function convolveSeparable(g: Gray, kx: Float32Array, ky: Float32Array = kx): Gray {
   const { w, h } = g;
@@ -176,17 +190,16 @@ export function convolveSeparable(g: Gray, kx: Float32Array, ky: Float32Array = 
   const out = new Float32Array(w * h);
   const rx = (kx.length - 1) / 2;
   const ry = (ky.length - 1) / 2;
-  const refl = (i: number, n: number) => (i < 0 ? -i - 1 : i >= n ? 2 * n - i - 1 : i);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       let s = 0;
-      for (let k = -rx; k <= rx; k++) s += kx[k + rx] * g.d[y * w + refl(x + k, w)];
+      for (let k = -rx; k <= rx; k++) s += kx[k + rx] * g.d[y * w + reflectIndex(x + k, w)];
       tmp[y * w + x] = s;
     }
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       let s = 0;
-      for (let k = -ry; k <= ry; k++) s += ky[k + ry] * tmp[refl(y + k, h) * w + x];
+      for (let k = -ry; k <= ry; k++) s += ky[k + ry] * tmp[reflectIndex(y + k, h) * w + x];
       out[y * w + x] = s;
     }
   return { w, h, d: out };
@@ -198,12 +211,11 @@ export const blur = (g: Gray, sigma: number) => (sigma <= 0 ? clone(g) : convolv
 export function convolve3(g: Gray, k: number[]): Gray {
   const { w, h } = g;
   const out = new Float32Array(w * h);
-  const refl = (i: number, n: number) => (i < 0 ? -i - 1 : i >= n ? 2 * n - i - 1 : i);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       let s = 0;
       for (let j = -1; j <= 1; j++)
-        for (let i = -1; i <= 1; i++) s += k[(j + 1) * 3 + (i + 1)] * g.d[refl(y + j, h) * w + refl(x + i, w)];
+        for (let i = -1; i <= 1; i++) s += k[(j + 1) * 3 + (i + 1)] * g.d[reflectIndex(y + j, h) * w + reflectIndex(x + i, w)];
       out[y * w + x] = s;
     }
   return { w, h, d: out };
@@ -223,20 +235,24 @@ export function mse(a: Gray, b: Gray): number {
   return s / a.d.length;
 }
 
-/** Deterministic pseudo-random generator so demos are reproducible. */
-export function rng(seed = 7) {
-  let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
-
 /** Mount a demo once its element scrolls near the viewport (keeps the page fast). */
-export function whenVisible(el: Element, fn: () => void) {
-  if (!('IntersectionObserver' in window)) return fn();
+export function whenVisible(el: Element, fn: () => void | Promise<void>) {
+  const run = () => {
+    try {
+      const res = fn();
+      if (res && typeof res.catch === 'function') {
+        res.catch((err) => console.warn('Demo failed to initialize:', err));
+      }
+    } catch (err) {
+      console.warn('Demo failed to initialize:', err);
+    }
+  };
+  if (!('IntersectionObserver' in window)) return run();
   const io = new IntersectionObserver(
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         io.disconnect();
-        fn();
+        run();
       }
     },
     { rootMargin: '300px' },

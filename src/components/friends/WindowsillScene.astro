@@ -1,0 +1,1409 @@
+---
+/**
+ * Friends page windowsill: a south-facing window onto the live Columbia sky (columbia-sky.ts),
+ * curtains, sill plants, and the plant-stake site nav. Sets --daylight on the enclosing .nook
+ * so the rest of the room follows the window's light.
+ */
+import { NAV_ITEMS } from '../../data/siteConfig';
+import { withBase } from '../../utils/url';
+
+// Nav: wooden plant stakes in the windowsill planter
+const stakes = NAV_ITEMS.map((item) => ({
+  label: item.label,
+  href: withBase(item.path),
+  active: item.id === 'friends',
+}));
+---
+
+<section class="sill-scene" aria-label="Windowsill">
+  <!-- gradients shared by both curtains and both sill pots -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fn-curtain-fold" x1="0" x2="1">
+        <stop offset="0" stop-color="#c9744d" />
+        <stop offset="0.22" stop-color="#efb08a" />
+        <stop offset="0.45" stop-color="#d48058" />
+        <stop offset="0.68" stop-color="#f2ba96" />
+        <stop offset="0.88" stop-color="#c56f48" />
+        <stop offset="1" stop-color="#e59d76" />
+      </linearGradient>
+      <linearGradient id="fn-terra" x1="0" x2="1">
+        <stop offset="0" stop-color="#df8658" />
+        <stop offset="0.38" stop-color="#c4683c" />
+        <stop offset="0.8" stop-color="#9b4a26" />
+        <stop offset="1" stop-color="#783619" />
+      </linearGradient>
+    </defs>
+  </svg>
+  <div class="wall-shade" aria-hidden="true"></div>
+  <div class="room-night" aria-hidden="true"></div>
+  <p class="sky-caption"></p>
+  <div class="wainscot" aria-hidden="true"></div>
+
+  <!-- architectural double-hung wood window + countryside vista -->
+  <div class="window" aria-hidden="true">
+    <span class="window-cap"></span>
+    <div class="outside">
+      <span class="sky-stars"></span>
+      <span class="sky-moon"><i></i></span>
+      <span class="rays"></span>
+      <span class="sun"></span>
+      <span class="cloud cl1"></span><span class="cloud cl2"></span><span class="cloud cl3"></span>
+
+      <svg class="outside-birds" viewBox="0 0 120 36">
+        <path d="M4 18 q5 -6 10 0 q5 -6 10 0 M38 8 q4 -5 8 0 q4 -5 8 0 M68 22 q4 -4 7 0 q4 -4 7 0" fill="none" stroke="#3c5e78" stroke-width="1.3" stroke-linecap="round" opacity="0.7" />
+      </svg>
+
+      <!-- layered sunlit Missouri hills, hedgerows, wildflowers & trees -->
+      <svg class="landscape" viewBox="0 0 800 360" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="fn-far-hill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#8ec0aa" style="stop-color: var(--far-a, #8ec0aa)" />
+            <stop offset="1" stop-color="#6fa589" style="stop-color: var(--far-b, #6fa589)" />
+          </linearGradient>
+          <linearGradient id="fn-mid-hill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#9ad063" style="stop-color: var(--mid-a, #9ad063)" />
+            <stop offset="1" stop-color="#6da740" style="stop-color: var(--mid-b, #6da740)" />
+          </linearGradient>
+          <linearGradient id="fn-near-hill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#7ebb49" style="stop-color: var(--near-a, #7ebb49)" />
+            <stop offset="1" stop-color="#4d8328" style="stop-color: var(--near-b, #4d8328)" />
+          </linearGradient>
+        </defs>
+        <!-- Distant misty bluff ridge & distant woodland treeline -->
+        <path d="M0 248 Q160 198 340 226 T700 206 L800 218 L800 360 L0 360 Z" fill="url(#fn-far-hill)" opacity="0.85" />
+        <path d="M40 238 q18 -14 36 -2 q16 -12 34 0 q20 -15 40 2 L150 250 L40 250 Z M520 218 q20 -15 40 -2 q18 -12 36 2 q18 -14 36 0 L632 232 L520 232 Z" fill="#6ca188" opacity="0.55" />
+        <!-- Midground sunlit pasture hill -->
+        <path d="M0 262 Q210 208 450 254 T800 232 L800 360 L0 360 Z" fill="url(#fn-mid-hill)" />
+        <!-- Winding country meadow path + wooden fence posts -->
+        <path d="M430 252 Q390 282 440 312 T395 360 L432 360 Q475 314 426 282 T446 252 Z" fill="#e6d7b2" opacity="0.6" />
+        <g stroke="#8a6b48" stroke-width="1.3" opacity="0.65">
+          <line x1="360" y1="252" x2="360" y2="262" /><line x1="378" y1="255" x2="378" y2="265" /><line x1="396" y1="258" x2="396" y2="268" />
+          <path d="M356 256 L400 262 M356 260 L400 266" stroke-width="0.8" fill="none" />
+        </g>
+        <!-- Foreground rolling hill -->
+        <path d="M-20 302 Q190 256 420 296 T820 270 L820 360 L-20 360 Z" fill="url(#fn-near-hill)" />
+        <!-- Hedgerow shrubs along hill crest -->
+        <g class="hedge" fill="#4c802a" opacity="0.88">
+          <path d="M282 248 c-3 -10 8 -16 16 -10 c7 -8 18 -4 18 5 c9 -4 16 4 12 11 z" />
+          <path d="M628 242 c-4 -10 8 -17 17 -10 c8 -8 19 -3 19 6 c8 -3 14 4 11 10 z" />
+        </g>
+        <!-- Detailed outdoor trees with trunks, branches & scalloped sunlit crowns -->
+        <g transform="translate(118 202)">
+          <path d="M0 78 V38 M0 54 L-13 40 M0 48 L12 36" stroke="#5b402b" stroke-width="4.5" stroke-linecap="round" fill="none" />
+          <path class="crown crown-a" d="M-32 42 C-38 26 -24 12 -10 12 C-4 -4 16 -4 22 12 C36 14 42 30 32 42 C22 52 -20 52 -32 42 Z" fill="#437029" />
+          <path class="crown crown-b" d="M-24 34 C-28 20 -16 10 -4 10 C2 -2 18 0 22 12 C32 16 32 30 22 36 Z" fill="#5e933c" />
+          <ellipse class="crown-hi" cx="-6" cy="10" rx="13" ry="7" fill="#8ec25f" opacity="0.85" />
+          <ellipse class="crown-hi" cx="10" cy="16" rx="10" ry="5.5" fill="#84b856" opacity="0.75" />
+        </g>
+        <g transform="translate(204 218)">
+          <path d="M0 64 V32 M0 44 L-8 34 M0 41 L8 32" stroke="#5b402b" stroke-width="3.5" stroke-linecap="round" fill="none" />
+          <path class="crown crown-a" d="M-24 34 C-28 22 -18 10 -6 10 C-2 -2 12 -2 16 10 C26 12 30 24 22 34 C14 42 -16 42 -24 34 Z" fill="#48772c" />
+          <path class="crown crown-b" d="M-16 26 C-18 16 -8 8 0 8 C6 2 16 6 18 16 C22 22 16 28 8 30 Z" fill="#6da347" />
+          <ellipse class="crown-hi" cx="-3" cy="10" rx="9" ry="5" fill="#98cb69" opacity="0.82" />
+        </g>
+        <g transform="translate(566 206)">
+          <path d="M0 76 V34 M0 48 L12 36 M0 52 L-11 40" stroke="#563c28" stroke-width="4.2" stroke-linecap="round" fill="none" />
+          <path class="crown crown-a" d="M-30 40 C-36 24 -22 10 -8 10 C-2 -4 18 -4 24 10 C36 12 40 28 30 40 C20 50 -18 50 -30 40 Z" fill="#3f6c26" />
+          <path class="crown crown-b" d="M-20 32 C-24 18 -12 8 0 8 C8 -2 22 2 24 14 C30 20 26 32 16 34 Z" fill="#659b41" />
+          <ellipse class="crown-hi" cx="4" cy="9" rx="12" ry="6.5" fill="#93c665" opacity="0.85" />
+          <ellipse class="crown-hi" cx="-10" cy="17" rx="9" ry="5" fill="#86ba58" opacity="0.75" />
+        </g>
+        <!-- Slender cedar/cypress pair -->
+        <g transform="translate(712 204)">
+          <rect x="-2" y="48" width="4" height="24" fill="#563c28" />
+          <path d="M0 4 C-14 28 -13 52 0 54 C13 52 14 28 0 4 Z" class="cedar" fill="#3f6c28" />
+          <path d="M-2 8 C-10 26 -9 46 -1 50" fill="#6ca046" opacity="0.55" />
+        </g>
+        <!-- Sunlit meadow wildflowers -->
+        <g class="flowers" fill="#fff8c9" opacity="0.8">
+          <circle cx="84" cy="316" r="2" /><circle cx="102" cy="324" r="1.6" /><circle cx="148" cy="310" r="2" />
+          <circle cx="256" cy="320" r="1.8" /><circle cx="512" cy="318" r="2" /><circle cx="618" cy="306" r="1.8" />
+          <circle cx="688" cy="322" r="2.1" /><circle cx="742" cy="312" r="1.6" />
+        </g>
+      </svg>
+
+      <!-- seasonal weather: snow, spring petals, autumn leaves, summer-night fireflies -->
+      <div class="season-fx">
+        {Array.from({ length: 18 }, (_, i) => (
+          <i style={`--x:${(i * 53) % 100}%;--d:${7 + (i % 6) * 1.6}s;--delay:${-i * 1.15}s;--s:${0.6 + ((i * 7) % 5) * 0.18}`} />
+        ))}
+      </div>
+
+      <!-- Subtle diagonal glass reflection streaks -->
+      <span class="glass-glint g1"></span>
+      <span class="glass-glint g2"></span>
+    </div>
+
+    <!-- Profiled double-hung sash mullions (6-over-6) + brass crescent lock -->
+    <span class="mullion v v1"></span>
+    <span class="mullion v v2"></span>
+    <span class="mullion h h-top"></span>
+    <span class="mullion h h-meet"><i class="sash-lock"></i></span>
+    <span class="mullion h h-bot"></span>
+
+    <!-- Turned walnut & brass curtain rod + pleated woven linen curtains -->
+    <div class="curtain-rod">
+      <span class="finial left"></span>
+      <span class="bracket left"></span>
+      <span class="bracket right"></span>
+      <span class="finial right"></span>
+    </div>
+
+    <svg class="curtain left" viewBox="0 0 150 480" preserveAspectRatio="none">
+      {/* Brass curtain rings */}
+      {[18, 46, 74, 102, 130].map((rx) => (
+        <ellipse cx={rx} cy="8" rx="4.5" ry="7" fill="none" stroke="#b88d48" stroke-width="2.6" />
+      ))}
+      {/* Gathered & pleated drape pinched by tie-back */}
+      <path
+        d="M4 12 H144 C138 120 112 225 94 296 C108 356 126 418 132 470 Q108 478 86 468 Q62 478 40 468 Q18 476 2 468 Z"
+        fill="url(#fn-curtain-fold)"
+      />
+      {/* Woven linen stripe & fold shadow lines */}
+      <g fill="none" stroke="#fff3e4" stroke-opacity="0.38" stroke-width="1.4">
+        <path d="M26 12 C24 128 22 230 20 296 C22 356 26 420 28 470" />
+        <path d="M62 12 C58 128 48 230 42 296 C48 356 58 420 62 470" />
+        <path d="M98 12 C92 128 74 230 64 296 C74 356 90 420 96 470" />
+        <path d="M128 12 C120 128 96 230 82 296 C94 356 114 420 120 470" />
+      </g>
+      <g fill="none" stroke="#8f4324" stroke-opacity="0.32" stroke-width="2">
+        <path d="M44 12 C41 128 35 230 31 296 C35 356 42 420 45 470" />
+        <path d="M80 12 C75 128 61 230 53 296 C61 356 74 420 79 470" />
+        <path d="M114 12 C106 128 86 230 74 296 C85 356 104 420 110 470" />
+      </g>
+      {/* Woven tie-back band */}
+      <path d="M0 290 Q50 306 97 293 L95 306 Q48 319 0 303 Z" fill="#b55d37" stroke="#f5d5bc" stroke-width="0.9" />
+    </svg>
+
+    <svg class="curtain right" viewBox="0 0 150 480" preserveAspectRatio="none">
+      {[20, 48, 76, 104, 132].map((rx) => (
+        <ellipse cx={rx} cy="8" rx="4.5" ry="7" fill="none" stroke="#b88d48" stroke-width="2.6" />
+      ))}
+      <path
+        d="M146 12 H6 C12 120 38 225 56 296 C42 356 24 418 18 470 Q42 478 64 468 Q88 478 110 468 Q132 476 148 468 Z"
+        fill="url(#fn-curtain-fold)"
+      />
+      <g fill="none" stroke="#fff3e4" stroke-opacity="0.38" stroke-width="1.4">
+        <path d="M124 12 C126 128 128 230 130 296 C128 356 124 420 122 470" />
+        <path d="M88 12 C92 128 102 230 108 296 C102 356 92 420 88 470" />
+        <path d="M52 12 C58 128 76 230 86 296 C76 356 60 420 54 470" />
+        <path d="M22 12 C30 128 54 230 68 296 C56 356 36 420 30 470" />
+      </g>
+      <g fill="none" stroke="#8f4324" stroke-opacity="0.32" stroke-width="2">
+        <path d="M106 12 C109 128 115 230 119 296 C115 356 108 420 105 470" />
+        <path d="M70 12 C75 128 89 230 97 296 C89 356 76 420 71 470" />
+        <path d="M36 12 C44 128 64 230 76 296 C65 356 46 420 40 470" />
+      </g>
+      <path d="M150 290 Q100 306 53 293 L55 306 Q102 319 150 303 Z" fill="#b55d37" stroke="#f5d5bc" stroke-width="0.9" />
+    </svg>
+  </div>
+
+  <div class="beams" aria-hidden="true"></div>
+  <div class="motes" aria-hidden="true">
+    {Array.from({ length: 16 }, (_, i) => <span style={`--x:${(i * 37) % 100}%;--d:${8 + (i % 5) * 2}s;--delay:${-i * 1.3}s`} />)}
+  </div>
+
+  <!-- 3D-perspective moulded wooden windowsill -->
+  <div class="sill" aria-hidden="true">
+    <span class="sill-top"><i class="sun-patch p1"></i><i class="sun-patch p2"></i></span>
+    <span class="sill-nose"></span>
+    <span class="sill-apron"></span>
+  </div>
+
+  <!-- ==================== HANGING GOLDEN POTHOS IN MACRAMÉ HANGER ==================== -->
+  <svg class="hanger" viewBox="0 0 210 430" aria-hidden="true">
+    <defs>
+      <linearGradient id="fn-hpot" x1="0" x2="1">
+        <stop offset="0" stop-color="#e39264" />
+        <stop offset="0.45" stop-color="#c76e42" />
+        <stop offset="1" stop-color="#8b4322" />
+      </linearGradient>
+      <symbol id="fn-pothos-leaf" viewBox="-16 -4 32 38">
+        <path d="M0 0 C-13 -4 -18 10 -9 21 L0 32 L9 21 C18 10 13 -4 0 0 Z" fill="currentColor" />
+        <path d="M-2 5 C-8 6 -9 14 -3 19 C-1 14 1 9 -2 5 Z" fill="#dce896" opacity="0.52" />
+        <path d="M0 1 Q-1 16 0 30" stroke="#3c5429" stroke-width="1" fill="none" opacity="0.55" />
+      </symbol>
+    </defs>
+    <!-- Brass ceiling ring & braided macramé cords with wooden beads -->
+    <circle cx="105" cy="7" r="5.5" fill="none" stroke="#cfa14e" stroke-width="2.5" />
+    <g stroke="#c9b18a" stroke-width="2" fill="none">
+      <path d="M105 12 L62 84 M105 12 L105 84 M105 12 L148 84" />
+      <!-- Macramé diamond basket cradle -->
+      <path d="M62 84 L84 106 L68 126 M148 84 L126 106 L142 126 M105 84 L84 106 L105 126 L126 106 Z" stroke-width="1.6" />
+    </g>
+    <!-- Wooden macramé beads -->
+    <circle cx="77" cy="59" r="3.6" fill="#a4693d" /><circle cx="105" cy="59" r="3.6" fill="#a4693d" /><circle cx="133" cy="59" r="3.6" fill="#a4693d" />
+
+    <!-- Turned terracotta hanging bowl -->
+    <ellipse cx="105" cy="84" rx="46" ry="8" fill="#432e1f" />
+    <path d="M56 84 H154 C150 114 136 128 105 128 C74 128 60 114 56 84 Z" fill="url(#fn-hpot)" />
+    <rect x="53" y="79" width="104" height="8" rx="4" fill="url(#fn-hpot)" stroke="#7d3b1d" stroke-width="0.7" />
+    <path d="M62 98 Q105 104 148 98" stroke="#f3c59e" stroke-width="1.6" fill="none" opacity="0.5" />
+    <!-- Macramé tassel tail below pot -->
+    <path d="M98 128 L105 138 L112 128 M101 138 V160 M105 138 V164 M109 138 V158" stroke="#c9b18a" stroke-width="1.8" fill="none" stroke-linecap="round" />
+
+    <!-- Crown leaves & five cascading variegated vines -->
+    <g class="vine-sway">
+      <!-- Rim foliage cluster -->
+      <use href="#fn-pothos-leaf" x="50" y="64" width="28" height="33" style="color:#6d9849" transform="rotate(-38 64 80)" />
+      <use href="#fn-pothos-leaf" x="78" y="62" width="30" height="35" style="color:#88b25d" transform="rotate(-8 93 79)" />
+      <use href="#fn-pothos-leaf" x="106" y="63" width="28" height="33" style="color:#77a351" transform="rotate(18 120 79)" />
+      <use href="#fn-pothos-leaf" x="130" y="66" width="27" height="32" style="color:#96be6a" transform="rotate(42 143 82)" />
+
+      <!-- Cascading stems -->
+      <g fill="none" stroke="#4f6d38" stroke-width="2.2" stroke-linecap="round">
+        <path d="M68 88 C52 155, 76 235, 58 320 C50 356, 62 388, 56 414" />
+        <path d="M88 90 C80 148, 96 205, 86 274" />
+        <path d="M116 90 C128 158, 106 232, 120 310 C126 342, 116 368, 122 390" />
+        <path d="M140 88 C158 142, 142 198, 154 252" />
+      </g>
+
+      <!-- Vine 1 leaves (long left) -->
+      <use href="#fn-pothos-leaf" x="42" y="114" width="28" height="33" style="color:#7da854" transform="rotate(18 56 130)" />
+      <use href="#fn-pothos-leaf" x="54" y="156" width="26" height="31" style="color:#95bd69" transform="rotate(-22 67 171)" />
+      <use href="#fn-pothos-leaf" x="48" y="202" width="28" height="33" style="color:#699445" transform="rotate(16 62 218)" />
+      <use href="#fn-pothos-leaf" x="52" y="248" width="25" height="30" style="color:#8bb460" transform="rotate(-18 64 263)" />
+      <use href="#fn-pothos-leaf" x="42" y="294" width="26" height="30" style="color:#7ca753" transform="rotate(14 55 309)" />
+      <use href="#fn-pothos-leaf" x="40" y="342" width="23" height="27" style="color:#98bf6c" transform="rotate(-14 51 355)" />
+      <use href="#fn-pothos-leaf" x="44" y="384" width="20" height="24" style="color:#a7cc7a" transform="rotate(8 54 396)" />
+
+      <!-- Vine 2 leaves (mid-left) -->
+      <use href="#fn-pothos-leaf" x="72" y="132" width="26" height="31" style="color:#658f42" transform="rotate(-14 85 147)" />
+      <use href="#fn-pothos-leaf" x="78" y="182" width="25" height="29" style="color:#8eb763" transform="rotate(20 90 196)" />
+      <use href="#fn-pothos-leaf" x="72" y="232" width="23" height="27" style="color:#7ba652" transform="rotate(-12 83 245)" />
+      <use href="#fn-pothos-leaf" x="74" y="264" width="20" height="24" style="color:#9ec472" />
+
+      <!-- Vine 3 leaves (long center-right) -->
+      <use href="#fn-pothos-leaf" x="110" y="122" width="28" height="33" style="color:#8ab35f" transform="rotate(-20 124 138)" />
+      <use href="#fn-pothos-leaf" x="104" y="168" width="27" height="32" style="color:#6c9748" transform="rotate(18 117 184)" />
+      <use href="#fn-pothos-leaf" x="100" y="216" width="26" height="31" style="color:#97bf6b" transform="rotate(-16 113 231)" />
+      <use href="#fn-pothos-leaf" x="106" y="264" width="25" height="30" style="color:#7aa551" transform="rotate(15 118 279)" />
+      <use href="#fn-pothos-leaf" x="108" y="312" width="23" height="27" style="color:#91b966" transform="rotate(-18 119 325)" />
+      <use href="#fn-pothos-leaf" x="108" y="358" width="20" height="24" style="color:#a5ca78" transform="rotate(10 118 370)" />
+
+      <!-- Vine 4 leaves (outer right) -->
+      <use href="#fn-pothos-leaf" x="138" y="118" width="26" height="30" style="color:#78a34f" transform="rotate(-24 151 133)" />
+      <use href="#fn-pothos-leaf" x="136" y="166" width="24" height="28" style="color:#9ac16e" transform="rotate(16 148 180)" />
+      <use href="#fn-pothos-leaf" x="140" y="214" width="22" height="26" style="color:#85ae5a" transform="rotate(-14 151 227)" />
+      <use href="#fn-pothos-leaf" x="142" y="244" width="19" height="23" style="color:#a7cc7a" />
+    </g>
+  </svg>
+
+  <!-- ==================== MONSTERA DELICIOSA & PROPAGATION VASE (LEFT SILL) ==================== -->
+  <svg class="pot-left" viewBox="0 0 320 330" aria-hidden="true">
+    <defs>
+      <linearGradient id="fn-glass-vase" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#9adbc0" stop-opacity="0.72" />
+        <stop offset="0.5" stop-color="#3f8266" stop-opacity="0.62" />
+        <stop offset="1" stop-color="#1e4d39" stop-opacity="0.78" />
+      </linearGradient>
+      <!-- Masks that carve genuine Swiss-cheese fenestrations out of each monstera leaf -->
+      <mask id="fn-mon-l1">
+        <rect x="-20" y="-20" width="340" height="340" fill="#fff" />
+        <path d="M22 104 L48 117 L46 122 L18 111 Z M14 130 L45 137 L44 142 L12 137 Z M86 88 L64 108 L67 112 L91 94 Z M96 112 L68 126 L70 131 L98 119 Z" fill="#000" />
+        <ellipse cx="48" cy="105" rx="3.2" ry="5.5" transform="rotate(-25 48 105)" fill="#000" />
+        <ellipse cx="58" cy="128" rx="3" ry="5" transform="rotate(-20 58 128)" fill="#000" />
+      </mask>
+      <mask id="fn-mon-l2">
+        <rect x="-20" y="-20" width="340" height="340" fill="#fff" />
+        <path d="M98 40 L126 60 L124 65 L94 47 Z M92 68 L124 80 L123 85 L90 75 Z M172 38 L142 60 L144 65 L176 45 Z M178 66 L144 80 L145 85 L180 73 Z" fill="#000" />
+        <ellipse cx="126" cy="48" rx="3.2" ry="5.5" fill="#000" />
+        <ellipse cx="144" cy="48" rx="3.2" ry="5.5" fill="#000" />
+      </mask>
+      <mask id="fn-mon-l3">
+        <rect x="-20" y="-20" width="340" height="340" fill="#fff" />
+        <path d="M188 70 L206 94 L202 98 L182 76 Z M254 96 L222 108 L220 113 L252 104 Z M246 122 L216 126 L215 131 L244 129 Z" fill="#000" />
+        <ellipse cx="216" cy="96" rx="3.5" ry="5" transform="rotate(25 216 96)" fill="#000" />
+      </mask>
+    </defs>
+
+    <!-- Contact shadows on wooden sill -->
+    <ellipse cx="136" cy="316" rx="64" ry="8" fill="rgba(35, 24, 14, 0.34)" />
+    <ellipse cx="250" cy="314" rx="28" ry="5" fill="rgba(35, 24, 14, 0.28)" />
+
+    <!-- Swaying Monstera stems, aerial roots & lush fenestrated canopy -->
+    <g class="leaf-sway">
+      <!-- Lower & back shaded leaves filling out the base above the pot -->
+      <path d="M130 232 C108 206, 86 192, 68 184" stroke="#335325" stroke-width="4.2" fill="none" />
+      <path d="M74 196 C32 212, 16 164, 50 148 C78 136, 102 168, 74 196 Z" fill="#395d2b" />
+      <path d="M74 196 C54 180, 48 164, 50 148" stroke="#5b8844" stroke-width="1.4" fill="none" opacity="0.65" />
+
+      <path d="M142 232 C164 204, 184 190, 204 180" stroke="#365728" stroke-width="4" fill="none" />
+      <path d="M194 192 C232 204, 244 156, 212 142 C186 132, 166 164, 194 192 Z" fill="#416831" />
+      <path d="M194 192 C210 176, 214 158, 212 142" stroke="#66944b" stroke-width="1.4" fill="none" opacity="0.65" />
+
+      <!-- Mid-canopy heart leaf behind main stems -->
+      <path d="M134 232 C122 194, 108 166, 98 144" stroke="#3f652f" stroke-width="4.2" fill="none" />
+      <path d="M102 156 C68 152, 72 98, 106 96 C138 96, 138 150, 102 156 Z" fill="#497337" />
+
+      <!-- Curving aerial roots -->
+      <path d="M122 198 C102 216, 94 248, 98 274" stroke="#7d6245" stroke-width="2.4" fill="none" stroke-linecap="round" />
+      <path d="M148 204 C162 218, 166 232, 162 246" stroke="#745a3e" stroke-width="2" fill="none" stroke-linecap="round" />
+
+      <!-- Main arching petioles -->
+      <path d="M130 236 C112 194, 84 162, 58 132" stroke="#486e35" stroke-width="5" fill="none" stroke-linecap="round" />
+      <path d="M136 236 C135 180, 134 130, 135 88" stroke="#4f783a" stroke-width="5.2" fill="none" stroke-linecap="round" />
+      <path d="M142 236 C162 192, 188 154, 212 122" stroke="#537d3d" stroke-width="4.8" fill="none" stroke-linecap="round" />
+      <!-- Young unfurling chartreuse leaf scroll -->
+      <path d="M140 234 C150 206, 158 188, 164 168" stroke="#78a650" stroke-width="3.4" fill="none" />
+      <path d="M162 174 C154 146, 170 120, 180 128 C188 136, 174 164, 162 174 Z" fill="#9bc968" />
+      <path d="M164 170 C166 152, 172 138, 178 130" stroke="#c3e396" stroke-width="1.1" fill="none" />
+
+      <!-- Left hero leaf (fenestrated) -->
+      <g mask="url(#fn-mon-l1)">
+        <path d="M66 150 C20 166, 8 98, 40 76 C74 54, 114 100, 66 150 Z" fill="#598641" />
+        <path d="M66 150 C24 162, 14 100, 40 76 Z" fill="#68984c" opacity="0.55" />
+        <path d="M64 148 C40 122, 38 96, 40 76" stroke="#8dbd69" stroke-width="2.1" fill="none" />
+        <path d="M49 116 L24 102 M54 130 L22 126 M48 110 L76 92 M54 126 L82 112" stroke="#7fb05d" stroke-width="1.2" fill="none" opacity="0.78" />
+      </g>
+
+      <!-- Tall center sunlit hero leaf (fenestrated) -->
+      <g mask="url(#fn-mon-l2)">
+        <path d="M135 108 C82 108, 84 24, 135 16 C186 24, 188 108, 135 108 Z" fill="#6ea04e" />
+        <path d="M135 108 C86 108, 86 26, 135 16 Z" fill="#81b35d" opacity="0.65" />
+        <line x1="135" y1="106" x2="135" y2="20" stroke="#aad382" stroke-width="2.3" />
+        <path d="M135 54 L102 36 M135 72 L98 60 M135 54 L168 36 M135 72 L172 60" stroke="#9cc774" stroke-width="1.3" fill="none" opacity="0.82" />
+      </g>
+
+      <!-- Right reaching sunlit leaf (fenestrated) -->
+      <g mask="url(#fn-mon-l3)">
+        <path d="M202 142 C164 104, 198 54, 234 68 C270 82, 252 154, 202 142 Z" fill="#639247" />
+        <path d="M202 142 C170 106, 200 58, 234 68 Z" fill="#76a756" opacity="0.5" />
+        <path d="M202 142 C216 114, 226 88, 234 68" stroke="#96c371" stroke-width="2.1" fill="none" />
+        <path d="M216 108 L192 88 M222 94 L248 92 M214 118 L242 118" stroke="#8ab865" stroke-width="1.2" fill="none" opacity="0.75" />
+      </g>
+    </g>
+
+    <!-- Ribbed terracotta pot, potting soil & clay saucer -->
+    <ellipse cx="136" cy="232" rx="48" ry="8" fill="#3a2618" />
+    <g fill="#cabaa0" opacity="0.55">
+      <circle cx="116" cy="232" r="1.4" /><circle cx="148" cy="234" r="1.2" /><circle cx="158" cy="230" r="1.3" />
+    </g>
+    <path d="M86 232 H186 L173 308 H99 Z" fill="url(#fn-terra)" />
+    <rect x="81" y="224" width="110" height="12" rx="4" fill="url(#fn-terra)" stroke="#7d391c" stroke-width="0.8" />
+    <path d="M90 254 Q136 260 182 254 M93 274 Q136 280 179 274" stroke="#8a3f1e" stroke-width="1.3" fill="none" opacity="0.55" />
+    <path d="M90 306 H182 L177 316 H95 Z" fill="#a8522b" stroke="#6e3116" stroke-width="0.8" />
+
+    <!-- Emerald glass propagation bottle with rooted cutting -->
+    <g transform="translate(226 218)">
+      <!-- Cutting stem, roots underwater & two vibrant leaves -->
+      <path d="M24 44 C24 22, 28 6, 36 -8" stroke="#5b843e" stroke-width="2.6" fill="none" stroke-linecap="round" />
+      <path d="M24 44 C18 58, 14 70, 17 84 M24 52 C28 64, 33 74, 30 86 M22 60 C16 68, 12 76, 10 82" stroke="#efe6cf" stroke-width="1.2" fill="none" opacity="0.85" />
+      <path d="M36 -8 C22 -18, 14 -2, 26 8 L36 16 L44 6 C52 -4, 46 -16, 36 -8 Z" fill="#82b25c" />
+      <path d="M26 12 C12 6, 8 20, 20 26 L30 30 L34 20 C38 12, 34 6, 26 12 Z" fill="#6b9a48" transform="rotate(-24 26 18)" />
+      <!-- Glass bottle body & water meniscus -->
+      <path d="M17 24 H31 V38 C42 44 45 54 45 70 V88 C45 93 41 96 36 96 H12 C7 96 3 93 3 88 V70 C3 54 6 44 17 38 Z" fill="url(#fn-glass-vase)" stroke="#b6ebd3" stroke-width="1" />
+      <ellipse cx="24" cy="54" rx="18.5" ry="3" fill="#c9f4e0" opacity="0.45" />
+      <rect x="15" y="21" width="18" height="4" rx="2" fill="#9adbc0" opacity="0.8" />
+      <!-- Specular highlight on glass -->
+      <path d="M10 52 C8 62 8 76 10 88" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.55" />
+    </g>
+  </svg>
+
+  <!-- ==================== RIGHT SILL: ECHEVERIA, SNAKE PLANT, CACTUS & BRASS CAN ==================== -->
+  <svg class="pot-right" viewBox="0 0 420 240" aria-hidden="true">
+    <defs>
+      <linearGradient id="fn-stoneware" x1="0" x2="1">
+        <stop offset="0" stop-color="#f7f0e2" />
+        <stop offset="0.55" stop-color="#e5dac4" />
+        <stop offset="1" stop-color="#bfb198" />
+      </linearGradient>
+      <linearGradient id="fn-walnut-pot" x1="0" x2="1">
+        <stop offset="0" stop-color="#966b4b" />
+        <stop offset="0.45" stop-color="#6e4b32" />
+        <stop offset="1" stop-color="#452d1d" />
+      </linearGradient>
+      <linearGradient id="fn-brass" x1="0" x2="1">
+        <stop offset="0" stop-color="#8b6623" />
+        <stop offset="0.28" stop-color="#f7df96" />
+        <stop offset="0.52" stop-color="#d4a141" />
+        <stop offset="0.8" stop-color="#9c7328" />
+        <stop offset="1" stop-color="#5e4314" />
+      </linearGradient>
+    </defs>
+
+    <!-- Sill contact shadows -->
+    <ellipse cx="62" cy="226" rx="38" ry="6" fill="rgba(35, 24, 14, 0.3)" />
+    <ellipse cx="164" cy="226" rx="38" ry="6" fill="rgba(35, 24, 14, 0.32)" />
+    <ellipse cx="258" cy="226" rx="34" ry="5.5" fill="rgba(35, 24, 14, 0.3)" />
+    <ellipse cx="348" cy="226" rx="40" ry="6" fill="rgba(35, 24, 14, 0.32)" />
+
+    <!-- 1. Speckled cream stoneware pot + rose-tipped Echeveria rosette -->
+    <g transform="translate(18 118)">
+      <!-- Outer spiral petals -->
+      {Array.from({ length: 10 }, (_, k) => (
+        <g transform={`rotate(${k * 36} 44 36)`}>
+          <ellipse cx="44" cy="14" rx="9" ry="18" fill={k % 2 ? '#84ab92' : '#779e86'} stroke="#d8847a" stroke-width="1.1" />
+        </g>
+      ))}
+      <!-- Mid spiral petals -->
+      {Array.from({ length: 8 }, (_, k) => (
+        <g transform={`rotate(${k * 45 + 18} 44 34)`}>
+          <ellipse cx="44" cy="18" rx="7.2" ry="13" fill="#a2c4a6" stroke="#de8c80" stroke-width="1" />
+        </g>
+      ))}
+      <!-- Inner pale celadon rosette heart -->
+      {Array.from({ length: 6 }, (_, k) => (
+        <g transform={`rotate(${k * 60 + 10} 44 33)`}>
+          <ellipse cx="44" cy="24" rx="5" ry="8.5" fill="#c7e0be" stroke="#e49b8e" stroke-width="0.9" />
+        </g>
+      ))}
+      <circle cx="44" cy="33" r="4.5" fill="#dcecc9" />
+      <!-- Wheel-thrown stoneware pot with raw clay base -->
+      <path d="M12 46 H76 L70 100 H18 Z" fill="url(#fn-stoneware)" stroke="#b0a289" stroke-width="0.8" />
+      <path d="M17.5 92 H70.5 L70 106 H18 Z" fill="#b99874" />
+      <rect x="9" y="42" width="70" height="7" rx="3" fill="url(#fn-stoneware)" stroke="#b0a289" stroke-width="0.7" />
+      <g fill="#8c7d68" opacity="0.45">
+        <circle cx="26" cy="62" r="1" /><circle cx="48" cy="58" r="1.2" /><circle cx="60" cy="74" r="1" />
+        <circle cx="34" cy="80" r="1.1" /><circle cx="52" cy="84" r="0.9" />
+      </g>
+    </g>
+
+    <!-- 2. Glazed walnut planter + variegated Snake Plant (Sansevieria Laurentii) -->
+    <g transform="translate(120 14)">
+      <g class="leaf-sway">
+        <!-- Back blades -->
+        <path d="M34 150 C26 106, 20 64, 24 22 C36 62, 42 106, 44 150 Z" fill="#2d4c27" stroke="#d8be57" stroke-width="2.2" />
+        <path d="M52 150 C62 108, 70 68, 66 28 C54 68, 48 108, 44 150 Z" fill="#35582e" stroke="#dec45e" stroke-width="2.2" />
+        <!-- Mid & front sword blades -->
+        <path d="M24 152 C14 118, 8 88, 12 54 C24 86, 30 118, 34 152 Z" fill="#3f6635" stroke="#e2c965" stroke-width="2" />
+        <path d="M44 152 C40 102, 38 50, 44 4 C52 50, 52 102, 48 152 Z" fill="#48743c" stroke="#e8cf6d" stroke-width="2.4" />
+        <path d="M56 152 C68 120, 78 92, 76 58 C64 90, 58 120, 50 152 Z" fill="#3c6233" stroke="#dfc660" stroke-width="2" />
+        <!-- Characteristic wavy tiger cross-banding -->
+        <g stroke="#8ebc78" stroke-width="1.6" fill="none" opacity="0.55">
+          <path d="M41 38 q4 -3 8 0 M40 58 q5 3 10 0 M40 78 q5 -3 10 0 M41 98 q4 3 9 0 M42 118 q4 -3 8 0" />
+          <path d="M15 82 q5 -2 9 1 M18 102 q5 2 9 -1 M22 122 q5 -2 8 1" />
+          <path d="M64 84 q5 -2 8 1 M60 104 q5 2 8 -1 M56 124 q4 -2 8 1" />
+        </g>
+      </g>
+      <!-- Fluted walnut ceramic pot -->
+      <ellipse cx="44" cy="148" rx="33" ry="6" fill="#332115" />
+      <path d="M10 148 H78 L71 208 H17 Z" fill="url(#fn-walnut-pot)" />
+      <rect x="7" y="144" width="74" height="7" rx="3" fill="url(#fn-walnut-pot)" />
+      <g stroke="#3d2718" stroke-width="1.2" opacity="0.45">
+        <line x1="24" y1="152" x2="27" y2="206" /><line x1="37" y1="152" x2="38" y2="206" />
+        <line x1="51" y1="152" x2="50" y2="206" /><line x1="64" y1="152" x2="61" y2="206" />
+      </g>
+      <path d="M13 206 H75 L72 212 H16 Z" fill="#593b26" />
+    </g>
+
+    <!-- 3. Ribbed barrel & offset cactus trio with pink crown blooms -->
+    <g transform="translate(222 122)">
+      <!-- Left & right offsets -->
+      <ellipse cx="18" cy="48" rx="12" ry="15" fill="#6b9647" stroke="#486b2d" stroke-width="0.9" />
+      <ellipse cx="56" cy="46" rx="13" ry="16" fill="#78a452" stroke="#4f7432" stroke-width="0.9" />
+      <!-- Main ribbed barrel cactus -->
+      <ellipse cx="37" cy="36" rx="20" ry="24" fill="#5e8a3d" stroke="#3f6126" stroke-width="1" />
+      <g fill="none" stroke="#8ab863" stroke-width="1.1" opacity="0.75">
+        <path d="M37 12 V58" />
+        <path d="M37 12 C27 22 25 44 33 58" />
+        <path d="M37 12 C47 22 49 44 41 58" />
+        <path d="M34 13 C19 24 18 44 27 57" />
+        <path d="M40 13 C55 24 56 44 47 57" />
+      </g>
+      <!-- Tiny pale spine areoles -->
+      <g fill="#f5ecd2" opacity="0.85">
+        <circle cx="37" cy="24" r="1.1" /><circle cx="37" cy="36" r="1.1" /><circle cx="37" cy="48" r="1.1" />
+        <circle cx="27" cy="28" r="1" /><circle cx="26" cy="41" r="1" /><circle cx="47" cy="28" r="1" /><circle cx="48" cy="41" r="1" />
+        <circle cx="16" cy="44" r="0.9" /><circle cx="58" cy="42" r="0.9" />
+      </g>
+      <!-- Crown of pink cactus blossoms -->
+      <g transform="translate(37 12)">
+        <ellipse cx="-6" cy="-2" rx="5" ry="3" transform="rotate(-25 -6 -2)" fill="#e879a0" />
+        <ellipse cx="6" cy="-2" rx="5" ry="3" transform="rotate(25 6 -2)" fill="#e879a0" />
+        <ellipse cx="0" cy="-5" rx="4.5" ry="3.5" fill="#f59ab9" />
+        <circle cx="0" cy="-2" r="2.4" fill="#ffe07d" />
+      </g>
+      <g transform="translate(57 30)">
+        <ellipse cx="-3" cy="-2" rx="3.5" ry="2.2" transform="rotate(-20 -3 -2)" fill="#ee88ac" />
+        <ellipse cx="3" cy="-2" rx="3.5" ry="2.2" transform="rotate(20 3 -2)" fill="#ee88ac" />
+        <circle cx="0" cy="-1.5" r="1.6" fill="#ffe07d" />
+      </g>
+      <!-- Petite terracotta pot with river pebbles -->
+      <ellipse cx="37" cy="56" rx="28" ry="5" fill="#c9bca3" />
+      <path d="M7 56 H67 L61 102 H13 Z" fill="url(#fn-terra)" />
+      <rect x="4" y="52" width="66" height="6.5" rx="3" fill="url(#fn-terra)" />
+    </g>
+
+    <!-- 4. Vintage brushed-brass Haws-style watering can -->
+    <g transform="translate(306 138)">
+      <!-- Long gooseneck spout & brass rose sprinkler head -->
+      <path d="M16 66 C-6 52, -16 30, -28 10 L-24 7 C-10 26, 2 46, 20 58 Z" fill="url(#fn-brass)" />
+      <ellipse cx="-28" cy="7" rx="4.5" ry="7.5" transform="rotate(-38 -28 7)" fill="url(#fn-brass)" stroke="#6d4e17" stroke-width="0.8" />
+      <!-- Top & rear loop handle -->
+      <path d="M26 42 C26 14, 76 14, 78 48 C88 50, 92 68, 76 76" fill="none" stroke="url(#fn-brass)" stroke-width="4.5" stroke-linecap="round" />
+      <!-- Cylindrical brass body + domed hood -->
+      <path d="M16 44 C16 34, 76 34, 76 44 L78 86 C78 90, 14 90, 14 86 Z" fill="url(#fn-brass)" stroke="#6d4e17" stroke-width="0.8" />
+      <ellipse cx="46" cy="44" rx="30" ry="6.5" fill="#f3d88b" stroke="#8a6521" stroke-width="0.8" />
+      <ellipse cx="52" cy="43" rx="13" ry="3.5" fill="#5e4314" />
+      <!-- Bright sun catchlight down the brass cylinder -->
+      <line x1="32" y1="49" x2="31" y2="85" stroke="#fff7d6" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+    </g>
+  </svg>
+
+  <!-- nav: plant stakes in a long planter box -->
+  <nav class="stake-nav" aria-label="Main">
+    <div class="stakes">
+      {
+        stakes.map((s, i) => (
+          <a href={s.href} class:list={['stake', { active: s.active }]} aria-current={s.active ? 'page' : undefined} style={`--tilt:${[-4, 2, -1, 3, -3, 2][i]}deg`}>
+            <span class="stake-label">{s.label}</span>
+            {s.active && <span class="sprout" aria-hidden="true" />}
+          </a>
+        ))
+      }
+    </div>
+    <div class="planter-box" aria-hidden="true"><span class="soil"></span></div>
+  </nav>
+</section>
+
+<script>
+  import { applySceneSky, runSky, starShadow } from '../../scripts/columbia-sky';
+
+  const room = document.querySelector<HTMLElement>('.sill-scene');
+  if (room) {
+    room.querySelector<HTMLElement>('.sky-stars')!.style.boxShadow = starShadow(90, 5, 900, 300);
+    const caption = room.querySelector<HTMLElement>('.sky-caption')!;
+    const nook = room.closest<HTMLElement>('.nook');
+    runSky(room, (s) => {
+      // the rest of the room (letter, playlist, floor) follows the window's light
+      nook?.style.setProperty('--daylight', s.daylight.toFixed(3));
+      // the window faces south: east on the left, west on the right
+      applySceneSky(room, s, {
+        fovDeg: 140,
+        xRange: [0.12, 0.88],
+        clampY: true,
+        sceneBrightMin: 0.32,
+        sceneSatMin: 0.7,
+        sceneSepScale: 0.3,
+        cloudOpacity: [0.25, 0.7],
+      });
+      caption.textContent = `Columbia, MO · ${s.label} · ${s.season}`;
+    });
+  }
+</script>
+
+<style>
+  /* ================= windowsill scene ================= */
+  .sill-scene {
+    position: relative;
+    height: clamp(500px, 50vw, 660px);
+    overflow: hidden;
+    background:
+      radial-gradient(880px 540px at 60% 28%, rgba(255, 222, 156, 0.28), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.16 0 0 0 0 0.08 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(90deg, rgba(255, 248, 228, 0.032) 0 2px, transparent 2px 72px, rgba(0, 0, 0, 0.04) 72px 74px, transparent 74px 144px),
+      linear-gradient(180deg, #4b5841 0%, #3e4a35 100%);
+  }
+  .wall-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(16, 22, 12, 0.22), transparent 28%, rgba(16, 22, 12, 0.28));
+    pointer-events: none;
+  }
+  /* beadboard wainscot under the sill */
+  .wainscot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 2px, rgba(255, 255, 255, 0.04) 2px 4px, transparent 4px 36px),
+      linear-gradient(180deg, #323c2b, #283122);
+    border-top: 2px solid rgba(0, 0, 0, 0.35);
+  }
+
+  .window {
+    position: absolute;
+    left: 61%;
+    top: 38px;
+    width: min(60%, 840px);
+    height: calc(100% - 106px);
+    transform: translateX(-50%);
+    padding: 16px;
+    --trim-night: calc(var(--dim, 0) * 48%);
+    background:
+      linear-gradient(rgba(22, 20, 30, calc(var(--dim, 0) * 0.48)), rgba(22, 20, 30, calc(var(--dim, 0) * 0.48))),
+      linear-gradient(180deg, #f6efe0, #e8dcc5);
+    border-radius: 5px 5px 0 0;
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, #fdfaf2, #1c1a24 var(--trim-night)),
+      inset 0 0 0 6px color-mix(in srgb, #d6c8ad, #1c1a24 var(--trim-night)),
+      0 0 0 8px color-mix(in srgb, #dfd2b7, #1c1a24 var(--trim-night)),
+      0 0 0 10px color-mix(in srgb, #b5a485, #1c1a24 var(--trim-night)),
+      0 22px 54px rgba(0, 0, 0, 0.42),
+      0 0 150px rgba(255, 220, 152, 0.36);
+  }
+  .window-cap {
+    position: absolute;
+    top: -16px;
+    left: -18px;
+    right: -18px;
+    height: 10px;
+    border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(180deg, #fbf6ea 0 4px, #dfd1b5 4px 8px, #b8a688 8px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .outside {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow: inset 0 3px 10px rgba(30, 50, 70, 0.28);
+    background: linear-gradient(
+      180deg,
+      var(--sky-top, #3583d4) 0%,
+      var(--sky-mid, #6cb2ee) 38%,
+      var(--sky-low, #bce1fa) 64%,
+      var(--sky-hz, #e9f5d8) 82%
+    );
+    transition: background 2s linear;
+    --hz: 66%;
+  }
+
+  /* ---- live sky through the window (columbia-sky.ts) ---- */
+  .sky-stars {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: var(--stars, 0);
+    transition: opacity 2s linear;
+  }
+  .sky-moon {
+    position: absolute;
+    left: var(--moon-x, 30%);
+    top: calc(var(--hz) - var(--moon-y, 0.5) * (var(--hz) - 8%));
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+    border-radius: 50%;
+    overflow: hidden;
+    opacity: var(--moon-o, 0);
+    background: radial-gradient(circle at 40% 40%, #fbf8ec, #dcd8c8);
+    box-shadow: 0 0 26px 8px rgba(225, 232, 255, 0.35);
+    transition: opacity 2s linear;
+  }
+  .sky-moon i {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: var(--sky-mid, #14224a);
+    transform: translateX(calc(var(--moon-waxing, 1) * -1 * var(--moon-lit, 1) * 40px));
+    opacity: 0.94;
+  }
+  .outside .cloud {
+    filter: brightness(var(--cloud-b, 1)) sepia(var(--cloud-sep, 0)) saturate(calc(1 + var(--cloud-sep, 0))) hue-rotate(calc(var(--cloud-sep, 0) * -18deg));
+    opacity: var(--cloud-o, 0.95);
+  }
+  .landscape {
+    filter: brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
+    transition: filter 2s linear;
+  }
+  .sill-scene[data-phase='night'] .outside-birds,
+  .sill-scene[data-phase='twilight'] .outside-birds {
+    display: none;
+  }
+  /* indoors after dark: a warm lamp-lit wall instead of daylight */
+  .room-night {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: calc(1 - var(--daylight, 1));
+    background:
+      radial-gradient(520px 420px at 12% 70%, rgba(255, 196, 120, 0.22), transparent 70%),
+      linear-gradient(180deg, rgba(18, 12, 30, 0.35), rgba(18, 12, 30, 0.18));
+    transition: opacity 2s linear;
+  }
+  .sky-caption {
+    position: absolute;
+    right: 18px;
+    bottom: 50px;
+    z-index: 4;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: rgba(246, 242, 230, 0.7);
+  }
+
+  /* ---- seasons ---- */
+  .sill-scene[data-season='spring'] {
+    --far-a: #9fd3b6;
+    --far-b: #7db896;
+    --mid-a: #a9de70;
+    --mid-b: #79b84a;
+    --near-a: #8fcf55;
+    --near-b: #5c9c32;
+  }
+  .sill-scene[data-season='spring'] .crown-hi {
+    fill: #f7bfd2;
+    opacity: 0.95;
+  }
+  .sill-scene[data-season='spring'] .flowers {
+    fill: #f9cadb;
+  }
+  .sill-scene[data-season='autumn'] {
+    --far-a: #b4bb8c;
+    --far-b: #95a070;
+    --mid-a: #c9b862;
+    --mid-b: #a08b40;
+    --near-a: #b29a46;
+    --near-b: #7e6a2e;
+  }
+  .sill-scene[data-season='autumn'] .crown-a {
+    fill: #c4542a;
+  }
+  .sill-scene[data-season='autumn'] .crown-b {
+    fill: #e08a2e;
+  }
+  .sill-scene[data-season='autumn'] .crown-hi {
+    fill: #f4c050;
+  }
+  .sill-scene[data-season='autumn'] .hedge {
+    fill: #8d5b2b;
+  }
+  .sill-scene[data-season='autumn'] .flowers {
+    fill: #f2c14e;
+  }
+  .sill-scene[data-season='winter'] {
+    --far-a: #c9d7de;
+    --far-b: #aebfc9;
+    --mid-a: #eef3f6;
+    --mid-b: #d2dde4;
+    --near-a: #f6f9fa;
+    --near-b: #d9e4ea;
+  }
+  .sill-scene[data-season='winter'] .crown {
+    fill: rgba(104, 84, 70, 0.3);
+  }
+  .sill-scene[data-season='winter'] .crown-hi {
+    fill: rgba(255, 255, 255, 0.7);
+  }
+  .sill-scene[data-season='winter'] .hedge {
+    fill: #a4b0a6;
+  }
+  .sill-scene[data-season='winter'] .flowers {
+    display: none;
+  }
+
+  /* falling weather; each season styles the same particles */
+  .season-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .season-fx i {
+    position: absolute;
+    left: var(--x);
+    top: -6%;
+    display: none;
+    animation: fall var(--d) linear infinite;
+    animation-delay: var(--delay);
+  }
+  @keyframes fall {
+    to {
+      transform: translate(40px, 125vh) rotate(540deg);
+    }
+  }
+  .sill-scene[data-season='winter'] .season-fx i {
+    display: block;
+    width: calc(6px * var(--s));
+    height: calc(6px * var(--s));
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+  }
+  .sill-scene[data-season='autumn'] .season-fx i:nth-child(3n) {
+    display: block;
+    width: calc(11px * var(--s));
+    height: calc(8px * var(--s));
+    border-radius: 0 70% 0 70%;
+    background: #d6722e;
+  }
+  .sill-scene[data-season='spring'] .season-fx i:nth-child(3n + 1) {
+    display: block;
+    width: calc(8px * var(--s));
+    height: calc(6px * var(--s));
+    border-radius: 60% 10% 60% 10%;
+    background: #f8c3d4;
+  }
+  /* summer nights: fireflies over the meadow instead of falling things */
+  .sill-scene[data-season='summer'][data-phase='night'] .season-fx i:nth-child(2n),
+  .sill-scene[data-season='summer'][data-phase='twilight'] .season-fx i:nth-child(2n) {
+    display: block;
+    top: calc(62% + var(--s) * 20%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #fff6a0;
+    box-shadow: 0 0 8px 3px rgba(255, 240, 120, 0.7);
+    animation: firefly var(--d) ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .season-fx {
+      display: none;
+    }
+  }
+  @keyframes firefly {
+    0% {
+      transform: translate(0, 0);
+      opacity: 0.1;
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(30px, -24px);
+      opacity: 0.2;
+    }
+  }
+  .sun {
+    position: absolute;
+    left: var(--sun-x, 80%);
+    top: calc(var(--hz) - var(--sun-y, 0.8) * (var(--hz) - 8%));
+    margin: -36px 0 0 -36px;
+    opacity: var(--sun-o, 1);
+    transition: opacity 2s linear;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffdf0 0 42%, #ffe98a 74%, #ffd34d);
+    box-shadow: 0 0 46px 22px rgba(255, 238, 160, 0.85), 0 0 130px 65px rgba(255, 245, 200, 0.45);
+  }
+  .rays {
+    position: absolute;
+    left: var(--sun-x, 80%);
+    top: calc(var(--hz) - var(--sun-y, 0.8) * (var(--hz) - 8%));
+    margin: -200px 0 0 -200px;
+    opacity: calc(var(--sun-o, 1) * var(--daylight, 1));
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255, 248, 205, 0.34) 0 5deg, transparent 5deg 18deg);
+    mask-image: radial-gradient(circle, black 15%, transparent 66%);
+    -webkit-mask-image: radial-gradient(circle, black 15%, transparent 66%);
+    animation: rays 64s linear infinite;
+  }
+  @keyframes rays {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .cloud {
+    position: absolute;
+    height: 24px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, #ffffff, #e9f3fb);
+    box-shadow: 0 4px 10px rgba(45, 95, 145, 0.12);
+    opacity: 0.94;
+    animation: cloudy linear infinite;
+  }
+  .cloud::before,
+  .cloud::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 45% 35%, #fff 50%, #ebf4fc);
+  }
+  .cloud::before {
+    width: 56%;
+    height: 210%;
+    left: 14%;
+    top: -98%;
+  }
+  .cloud::after {
+    width: 42%;
+    height: 160%;
+    right: 12%;
+    top: -58%;
+  }
+  .cl1 {
+    top: 17%;
+    width: 124px;
+    animation-duration: 74s;
+    animation-delay: -12s;
+  }
+  .cl2 {
+    top: 31%;
+    width: 88px;
+    opacity: 0.85;
+    animation-duration: 98s;
+    animation-delay: -62s;
+  }
+  .cl3 {
+    top: 9%;
+    width: 68px;
+    opacity: 0.8;
+    animation-duration: 84s;
+    animation-delay: -36s;
+  }
+  @keyframes cloudy {
+    from {
+      left: -25%;
+    }
+    to {
+      left: 110%;
+    }
+  }
+  .outside-birds {
+    position: absolute;
+    left: 34%;
+    top: 19%;
+    width: 96px;
+    pointer-events: none;
+  }
+  .landscape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .glass-glint {
+    position: absolute;
+    top: -10%;
+    bottom: -10%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+    opacity: calc(1 - var(--dim, 0) * 0.6);
+    transform: skewX(-24deg);
+    pointer-events: none;
+  }
+  .glass-glint.g1 {
+    left: 22%;
+    width: 44px;
+  }
+  .glass-glint.g2 {
+    left: 31%;
+    width: 16px;
+    opacity: 0.75;
+  }
+
+  /* profiled double-hung window muntins + meeting rail */
+  .mullion {
+    position: absolute;
+    background: linear-gradient(90deg, #d8cab0, #f8f2e4 45%, #e5d8be);
+    box-shadow: 1px 1px 3px rgba(30, 24, 16, 0.22);
+    z-index: 1;
+  }
+  .mullion.v {
+    top: 16px;
+    bottom: 16px;
+    width: 7px;
+  }
+  .mullion.v1 {
+    left: 34.5%;
+  }
+  .mullion.v2 {
+    left: 65.5%;
+  }
+  .mullion.h {
+    left: 16px;
+    right: 16px;
+    height: 7px;
+    background: linear-gradient(180deg, #faf4e7, #e4d7bd 65%, #c7b89c);
+  }
+  .mullion.h-top {
+    top: 27%;
+  }
+  .mullion.h-bot {
+    top: 75%;
+  }
+  .mullion.h-meet {
+    top: 50%;
+    height: 13px;
+    margin-top: -6px;
+    background: linear-gradient(180deg, #fbf6ea 0 3px, #e8dcc3 3px 10px, #bfb093 10px);
+    box-shadow: 0 3px 5px rgba(25, 20, 12, 0.28);
+  }
+  .sash-lock {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 20px;
+    height: 8px;
+    transform: translate(-50%, -50%);
+    border-radius: 4px;
+    background: linear-gradient(90deg, #8b6623, #f6df96 48%, #9b7328);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  /* turned walnut & brass curtain rod + pleated drapes */
+  .curtain-rod {
+    position: absolute;
+    top: -28px;
+    left: -14%;
+    right: -14%;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #b8915c, #7c5934 60%, #52391f);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35);
+    z-index: 2;
+  }
+  .finial {
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: radial-gradient(circle at 38% 34%, #fae39c, #c4923a 58%, #6d4e18);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  }
+  .finial.left {
+    left: -10px;
+  }
+  .finial.right {
+    right: -10px;
+  }
+  .bracket {
+    position: absolute;
+    top: -3px;
+    width: 7px;
+    height: 15px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #8b6623, #f0d486, #7a581c);
+  }
+  .bracket.left {
+    left: 9%;
+  }
+  .bracket.right {
+    right: 9%;
+  }
+
+  .curtain {
+    position: absolute;
+    top: -27px;
+    bottom: -6px;
+    width: 21%;
+    height: calc(100% + 33px);
+    z-index: 2;
+    filter: drop-shadow(4px 8px 12px rgba(24, 18, 12, 0.32)) brightness(calc(1 - var(--dim, 0) * 0.42)) saturate(calc(1 - var(--dim, 0) * 0.18));
+    animation: billow 9s ease-in-out infinite alternate;
+  }
+  .curtain.left {
+    left: -12%;
+    transform-origin: 0 0;
+  }
+  .curtain.right {
+    right: -12%;
+    transform-origin: 100% 0;
+    animation-delay: -4s;
+  }
+  @keyframes billow {
+    to {
+      transform: skewX(1.6deg) scaleX(1.03);
+    }
+  }
+
+  .beams {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(112deg, rgba(255, 234, 172, 0.1) 0 68px, transparent 68px 148px);
+    mask-image: radial-gradient(ellipse at 58% 32%, black 15%, transparent 72%);
+    -webkit-mask-image: radial-gradient(ellipse at 58% 32%, black 15%, transparent 72%);
+    opacity: calc(1 - var(--dim, 0));
+    transition: opacity 2s linear;
+  }
+  .motes {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    opacity: calc(1 - var(--dim, 0));
+  }
+  .motes span {
+    position: absolute;
+    left: var(--x);
+    bottom: 20%;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: rgba(255, 244, 206, 0.82);
+    box-shadow: 0 0 6px rgba(255, 236, 175, 0.6);
+    animation: float var(--d) linear infinite;
+    animation-delay: var(--delay);
+  }
+  @keyframes float {
+    from {
+      transform: translate(0, 0);
+      opacity: 0;
+    }
+    20% {
+      opacity: 1;
+    }
+    to {
+      transform: translate(32px, -270px);
+      opacity: 0;
+    }
+  }
+
+  /* 3D moulded wooden windowsill */
+  .sill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 34px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .sill-top {
+    display: block;
+    position: relative;
+    height: 20px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #ece0c8 0%, #faf3e4 100%);
+    border-top: 1px solid #d5c6ab;
+  }
+  .sun-patch {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(255, 248, 214, 0.65);
+    transform: skewX(-32deg);
+  }
+  .sun-patch.p1 {
+    left: 44%;
+    width: 14%;
+  }
+  .sun-patch.p2 {
+    left: 61%;
+    width: 15%;
+  }
+  .sill-nose {
+    display: block;
+    height: 14px;
+    background: linear-gradient(180deg, #fdf8ec 0 3px, #e6d8be 4px 11px, #c6b698 12px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.28);
+  }
+  .sill-apron {
+    display: block;
+    height: 12px;
+    background: linear-gradient(180deg, #cab99b, #b2a183);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.38);
+  }
+
+  /* botanicals arranged along the sill & ceiling */
+  .hanger {
+    position: absolute;
+    top: 0;
+    right: clamp(8px, 4.5vw, 84px);
+    width: clamp(120px, 13.5vw, 195px);
+    z-index: 3;
+    pointer-events: none;
+    filter: drop-shadow(5px 10px 12px rgba(18, 26, 14, 0.34)) brightness(calc(1 - var(--dim, 0) * 0.42)) saturate(calc(1 - var(--dim, 0) * 0.18));
+  }
+  .vine-sway {
+    transform-origin: 105px 88px;
+    animation: vine 6.5s ease-in-out infinite alternate;
+  }
+  @keyframes vine {
+    to {
+      transform: rotate(2.2deg);
+    }
+  }
+  .pot-left {
+    position: absolute;
+    bottom: 54px;
+    left: clamp(-10px, 4vw, 90px);
+    width: clamp(200px, 23vw, 310px);
+    z-index: 3;
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(6px 10px 12px rgba(20, 28, 15, 0.32)) brightness(calc(1 - var(--dim, 0) * 0.42)) saturate(calc(1 - var(--dim, 0) * 0.18));
+  }
+  .pot-right {
+    position: absolute;
+    bottom: 54px;
+    right: clamp(12px, 14vw, 240px);
+    width: clamp(250px, 31vw, 415px);
+    z-index: 3;
+    pointer-events: none;
+    filter: drop-shadow(5px 9px 11px rgba(20, 28, 15, 0.3)) brightness(calc(1 - var(--dim, 0) * 0.42)) saturate(calc(1 - var(--dim, 0) * 0.18));
+  }
+  .leaf-sway {
+    transform-origin: 50% 100%;
+    transform-box: fill-box;
+    animation: sway 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes sway {
+    to {
+      transform: rotate(1.6deg);
+    }
+  }
+
+  /* ---- stake nav ---- */
+  /* top-left: a cedar planter box on a floating wall shelf */
+  .stake-nav {
+    position: absolute;
+    top: 28px;
+    left: clamp(10px, 3vw, 48px);
+    width: min(640px, calc(100% - 20px));
+    z-index: 4;
+  }
+  .stake-nav::after {
+    content: '';
+    position: absolute;
+    left: -10px;
+    right: -10px;
+    bottom: -14px;
+    height: 14px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #e8dcc2, #c9b894);
+    box-shadow: 0 10px 16px rgba(0, 0, 0, 0.35);
+  }
+  .stakes {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 8px;
+  }
+  .stake {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    width: 98px;
+    height: 104px;
+    margin-bottom: -26px; /* stakes sink into the soil */
+    text-decoration: none;
+    transform: rotate(var(--tilt));
+    transform-origin: 50% 100%;
+    transition: transform 0.25s ease;
+  }
+  .stake::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 12px;
+    height: 100%;
+    margin-left: -6px;
+    background: linear-gradient(90deg, #c9a87e, #e2c79f 50%, #b8956a);
+    clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%);
+  }
+  .stake-label {
+    position: relative;
+    margin-top: 6px;
+    height: max-content;
+    padding: 0.32rem 0.55rem;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    color: #3a2a1c;
+    background: linear-gradient(180deg, #f3e6c8, #e2cfa5);
+    border: 1px solid #b8956a;
+    border-radius: 3px;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+    white-space: nowrap;
+  }
+  .stake:hover,
+  .stake:focus-visible {
+    transform: rotate(0deg) translateY(-8px);
+  }
+  .stake:focus-visible {
+    outline: none;
+  }
+  .stake:focus-visible .stake-label {
+    outline: 3px solid #e8a24c;
+    outline-offset: 2px;
+  }
+  .stake.active .stake-label {
+    color: #fff6ec;
+    background: linear-gradient(180deg, #c36d43, #a9582f);
+    border-color: #7a3a1e;
+  }
+  .sprout {
+    position: absolute;
+    top: -16px;
+    right: 18px;
+    width: 18px;
+    height: 18px;
+    background: #8fb466;
+    border-radius: 0 100% 0 100%;
+    transform: rotate(-20deg);
+    animation: sprout 3s ease-in-out infinite alternate;
+  }
+  @keyframes sprout {
+    to {
+      transform: rotate(-4deg) scale(1.08);
+    }
+  }
+  .planter-box {
+    position: relative;
+    height: 46px;
+    border-radius: 4px 4px 8px 8px;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 90px),
+      linear-gradient(180deg, #8c6445, #6e4b31);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+  }
+  .soil {
+    position: absolute;
+    top: -6px;
+    left: 6px;
+    right: 6px;
+    height: 12px;
+    border-radius: 6px;
+    background: #3f2c1e;
+  }
+
+  /* ================= responsive ================= */
+  @media (max-width: 900px) {
+    .window {
+      width: 68%;
+      left: 58%;
+    }
+    .pot-right {
+      right: 8%;
+      width: 280px;
+    }
+  }
+  @media (max-width: 600px) {
+    .sill-scene {
+      height: 560px;
+    }
+    .stake-nav {
+      top: 14px;
+    }
+    .stake {
+      width: auto;
+      height: 90px;
+    }
+    .stake-label {
+      font-size: 0.66rem;
+      padding: 0.25rem 0.32rem;
+    }
+    .window {
+      left: 50%;
+      top: 188px;
+      width: 76%;
+      height: calc(100% - 256px);
+    }
+    .hanger {
+      display: none;
+    }
+    .pot-left {
+      left: 0;
+      width: 158px;
+      bottom: 55px;
+    }
+    .pot-right {
+      right: 2px;
+      width: 205px;
+      bottom: 55px;
+    }
+  }
+
+  /* after dark the sill, trim and nav stakes are lit by the room, not the sun */
+  .sill,
+  .curtain-rod,
+  .wainscot,
+  .stake-nav {
+    filter: brightness(calc(1 - var(--dim, 0) * 0.42)) saturate(calc(1 - var(--dim, 0) * 0.18));
+  }
+</style>

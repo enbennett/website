@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="log" data-base={base}>
+<div class="demo" data-demo="log" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="Slide">
     <button type="button" class="on" data-img="glomus">Glomus tumor</button>
     <button type="button" data-img="cancer">Metastatic breast cancer</button>
@@ -40,9 +40,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const tIn = q<HTMLInputElement>('[data-in="t"]');
-      let img: RGB, slide = SLIDES.glomus;
+      let img: RGB | undefined, slide = SLIDES.glomus;
+      let loadSeq = 0;
 
       const run = () => {
+        if (!img) return;
         const sigma = Number(sIn.value);
         const sd = sigma * (img.w / slide.width); // σ in the browser copy's pixels
         q('[data-o="s"]').textContent = String(sigma);
@@ -77,9 +79,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       };
 
       const load = async (name: string) => {
-        slide = SLIDES[name];
+        const seq = ++loadSeq;
+        const nextSlide = SLIDES[name];
+        const loaded = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 420);
+        if (seq !== loadSeq) return;
+        slide = nextSlide;
         tIn.value = String(slide.thr);
-        img = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 420);
+        img = loaded;
         run();
       };
       root.querySelectorAll<HTMLButtonElement>('[data-img]').forEach((b) =>

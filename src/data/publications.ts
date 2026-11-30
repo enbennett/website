@@ -31,11 +31,10 @@ function fromGenerated(w: GeneratedWork): PublicationItem {
     year: w.year,
     type: (w.type as PublicationItem['type']) || 'Article',
     firstAuthor: w.firstAuthor,
-    summary: '',
     abstract: (w as { abstract?: string }).abstract || '',
     metricsTag: '',
     doi: w.doi,
-    url: w.url,
+    url: w.url || (w.doi ? `https://doi.org/${cleanDoi(w.doi)}` : ''),
   };
 }
 
@@ -49,19 +48,23 @@ export function getPublications(): PublicationItem[] {
     const curated = curatedByDoi.get(cleanDoi(w.doi)) || curatedByTitle.get(norm(w.title));
     if (!curated) return auto;
     used.add(curated);
+    const doi = curated.doi || auto.doi;
     return {
       ...auto,
       ...curated,
       // keep the live DOI link and year if the curated entry lacks them
-      doi: curated.doi || auto.doi,
-      url: auto.url || curated.url,
+      doi,
+      url: auto.url || curated.url || (doi ? `https://doi.org/${cleanDoi(doi)}` : ''),
       year: curated.year || auto.year,
       abstract: auto.abstract || curated.abstract || '',
     };
   });
 
   // curated entries the APIs haven't picked up yet still show
-  const leftovers = PUBLICATIONS.filter((p) => !used.has(p));
+  const leftovers = PUBLICATIONS.filter((p) => !used.has(p)).map((p) => ({
+    ...p,
+    url: p.url || (p.doi ? `https://doi.org/${cleanDoi(p.doi)}` : ''),
+  }));
   return [...merged, ...leftovers].sort((a, b) => b.year - a.year || Number(b.firstAuthor) - Number(a.firstAuthor));
 }
 

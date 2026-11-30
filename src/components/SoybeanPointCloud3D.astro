@@ -1,6 +1,7 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const dataUrl = `${base}/projects/soybean/plots_3d.json`;
+import { withBase } from '../utils/url';
+
+const dataUrl = withBase('projects/soybean/plots_3d.json');
 ---
 
 <div class="soy-viewer" data-url={dataUrl}>
@@ -45,42 +46,25 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
 </div>
 
 <script>
-  function viridis(t: number): [number, number, number] {
-    const c = Math.max(0, Math.min(1, t));
-    // Smooth 4-stop Viridis approximation
-    const stops = [
-      [68, 1, 84],
-      [49, 104, 142],
-      [53, 183, 121],
-      [253, 231, 37],
-    ];
-    const s = c * (stops.length - 1);
-    const i = Math.min(stops.length - 2, Math.floor(s));
-    const f = s - i;
-    return [
-      Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * f),
-      Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * f),
-      Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * f),
-    ];
-  }
+  import { whenVisible } from '../scripts/imgkit';
+  import { sampleRamp, type RGBTuple } from '../scripts/utils';
 
-  function plasma(t: number): [number, number, number] {
-    const c = Math.max(0, Math.min(1, t));
-    const stops = [
-      [25, 18, 68],
-      [126, 3, 168],
-      [218, 90, 105],
-      [248, 219, 68],
-    ];
-    const s = c * (stops.length - 1);
-    const i = Math.min(stops.length - 2, Math.floor(s));
-    const f = s - i;
-    return [
-      Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * f),
-      Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * f),
-      Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * f),
-    ];
-  }
+  const VIRIDIS_STOPS: readonly RGBTuple[] = [
+    [68, 1, 84],
+    [49, 104, 142],
+    [53, 183, 121],
+    [253, 231, 37],
+  ];
+
+  const PLASMA_STOPS: readonly RGBTuple[] = [
+    [25, 18, 68],
+    [126, 3, 168],
+    [218, 90, 105],
+    [248, 219, 68],
+  ];
+
+  const viridis = (t: number) => sampleRamp(VIRIDIS_STOPS, t);
+  const plasma = (t: number) => sampleRamp(PLASMA_STOPS, t);
 
   document.querySelectorAll<HTMLElement>('.soy-viewer').forEach((root) => {
     const canvas = root.querySelector<HTMLCanvasElement>('.soy-canvas');
@@ -112,17 +96,63 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
     let yaw = 0.68;
     let pitch = 0.56;
     let zoom = 1.05;
-    let autoSpin = true;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let autoSpin = !reduceMotion;
+    spinBtn?.classList.toggle('active', autoSpin);
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
-    let visible = true;
+    let visible = false;
+    let rafId = 0;
 
-    const chanLabels: Record<typeof colorMode, string> = {
-      rgb: 'RGB reflectance',
-      height: 'Height z ∈ [0, 0.88 m]',
-      density: 'Shared log(1 + pts/m²)',
-      vdvi: 'Physical VDVI ∈ [-0.15, 0.60]',
+    const chanLabel = (mode: typeof colorMode) =>
+      mode === 'height'
+        ? `Height z ∈ [0, ${maxHeightM.toFixed(2)} m]`
+        : mode === 'density'
+          ? 'Shared log(1 + pts/m²)'
+          : mode === 'vdvi'
+            ? `Physical VDVI ∈ [${vdviRange[0].toFixed(2)}, ${vdviRange[1].toFixed(2)}]`
+            : 'RGB reflectance';
+
+    // per-point colors are cached per (plot, channel); projection buffers are reused every frame
+    let colorKey = '';
+    let colors: string[] = [];
+    let psx = new Float32Array(0), psy = new Float32Array(0), pdepth = new Float32Array(0), psz = new Float32Array(0);
+    let order = new Uint32Array(0);
+
+    function pointColors(plot: PlotData): string[] {
+      const key = `${plot.id}|${colorMode}`;
+      if (key === colorKey) return colors;
+      const vSpan = Math.max(1e-6, vdviRange[1] - vdviRange[0]);
+      colors = plot.points.map((p) => {
+        let r = p[3], g = p[4], b = p[5];
+        if (colorMode === 'height') [r, g, b] = viridis(p[2] / maxHeightM);
+        else if (colorMode === 'density') [r, g, b] = plasma(p[6]);
+        else if (colorMode === 'vdvi') [r, g, b] = viridis((p[7] - vdviRange[0]) / vSpan);
+        else {
+          // Boost slightly for dark background readability while keeping true canopy greens/soil tones
+          r = Math.min(255, Math.round(r * 1.18 + 14));
+          g = Math.min(255, Math.round(g * 1.24 + 18));
+          b = Math.min(255, Math.round(b * 1.12 + 12));
+        }
+        return `rgb(${r},${g},${b})`;
+      });
+      colorKey = key;
+      return colors;
+    }
+
+    function ensureBuffers(n: number) {
+      if (order.length === n) return;
+      psx = new Float32Array(n);
+      psy = new Float32Array(n);
+      pdepth = new Float32Array(n);
+      psz = new Float32Array(n);
+      order = new Uint32Array(n);
+    }
+
+    const isShown = () => visible && !root.closest('[hidden]');
+    const requestFrame = () => {
+      if (!rafId && isShown()) rafId = requestAnimationFrame(render);
     };
 
     function updateHud() {
@@ -131,21 +161,28 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       if (hudPlot) hudPlot.textContent = `Synthetic plot ${p.id}`;
       if (hudLai) hudLai.textContent = `Simulated LAI: ${p.lai.toFixed(2)}`;
       if (hudPts) hudPts.textContent = `${p.pointCount.toLocaleString()} 3D points`;
-      if (hudChan) hudChan.textContent = chanLabels[colorMode];
+      if (hudChan) hudChan.textContent = chanLabel(colorMode);
+      requestFrame();
     }
 
-    fetch(url)
-      .then((r) => r.json())
-      .then((data) => {
-        plots = data.plots || [];
-        if (typeof data.maxHeightM === 'number') maxHeightM = data.maxHeightM;
-        if (Array.isArray(data.vdviRange) && data.vdviRange.length === 2) vdviRange = [data.vdviRange[0], data.vdviRange[1]];
-        if (plots.length <= currentIdx) currentIdx = 0;
-        updateHud();
-      })
-      .catch(() => {
-        if (hudPts) hudPts.textContent = 'Offline preview';
-      });
+    whenVisible(root, () => {
+      fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((data) => {
+          plots = data.plots || [];
+          if (typeof data.maxHeightM === 'number') maxHeightM = data.maxHeightM;
+          if (Array.isArray(data.vdviRange) && data.vdviRange.length === 2) vdviRange = [data.vdviRange[0], data.vdviRange[1]];
+          if (plots.length <= currentIdx) currentIdx = 0;
+          colorKey = '';
+          updateHud();
+        })
+        .catch(() => {
+          if (hudPts) hudPts.textContent = 'Offline preview';
+        });
+    });
 
     root.querySelectorAll<HTMLButtonElement>('[data-role="plot-select"] .soy-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -168,12 +205,14 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
     spinBtn?.addEventListener('click', () => {
       autoSpin = !autoSpin;
       spinBtn.classList.toggle('active', autoSpin);
+      requestFrame();
     });
 
     resetBtn?.addEventListener('click', () => {
       yaw = 0.68;
       pitch = 0.56;
       zoom = 1.05;
+      requestFrame();
     });
 
     canvas.addEventListener('pointerdown', (e) => {
@@ -183,6 +222,7 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       lastX = e.clientX;
       lastY = e.clientY;
       canvas.setPointerCapture(e.pointerId);
+      requestFrame();
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!dragging) return;
@@ -194,25 +234,42 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       // Free tumble: no clamp, so you can roll the plot over the top, see it edge-on and from
       // underneath, and come all the way around. Wrapped to (−π, π] so it never drifts.
       pitch = Math.atan2(Math.sin(pitch + dy * 0.0075), Math.cos(pitch + dy * 0.0075));
+      requestFrame();
     });
     const stopDrag = () => {
       dragging = false;
     };
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
+    canvas.addEventListener('lostpointercapture', stopDrag);
     canvas.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
         zoom = Math.max(0.65, Math.min(2.1, zoom * (e.deltaY < 0 ? 1.08 : 0.93)));
+        requestFrame();
       },
       { passive: false }
     );
 
     const io = new IntersectionObserver((entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
+      visible = entries[0]?.isIntersecting ?? false;
+      if (visible) requestFrame();
+      else {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     });
     io.observe(canvas);
+
+    window.addEventListener('demo-tab-change', () => {
+      if (root.closest('[hidden]')) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else {
+        requestFrame();
+      }
+    });
 
     function project(x: number, y: number, z: number, w: number, h: number, cy: number, sy: number, cp: number, sp: number) {
       const rx = x * cy - y * sy;
@@ -230,8 +287,8 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
     }
 
     function render() {
-      requestAnimationFrame(render);
-      if (!visible) return;
+      rafId = 0;
+      if (!isShown() || !ctx || !canvas) return;
       if (autoSpin && !dragging) yaw += 0.0045;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -278,51 +335,40 @@ const dataUrl = `${base}/projects/soybean/plots_3d.json`;
       }
 
       const plot = plots[currentIdx];
-      if (!plot) return;
-
-      const pts = plot.points;
-      const n = pts.length;
-      const order = new Array<{ sx: number; sy: number; depth: number; r: number; g: number; b: number; sz: number }>(n);
-
-      for (let i = 0; i < n; i++) {
-        const p = pts[i];
-        const pr = project(p[0], p[1], p[2], cw, ch, cy, sy, cp, sp);
-        let r = p[3];
-        let g = p[4];
-        let b = p[5];
-        if (colorMode === 'height') {
-          [r, g, b] = viridis(p[2] / maxHeightM);
-        } else if (colorMode === 'density') {
-          [r, g, b] = plasma(p[6]);
-        } else if (colorMode === 'vdvi') {
-          [r, g, b] = viridis((p[7] - vdviRange[0]) / Math.max(1e-6, vdviRange[1] - vdviRange[0]));
-        } else {
-          // Boost slightly for dark background readability while keeping true canopy greens/soil tones
-          r = Math.min(255, Math.round(r * 1.18 + 14));
-          g = Math.min(255, Math.round(g * 1.24 + 18));
-          b = Math.min(255, Math.round(b * 1.12 + 12));
+      if (plot) {
+        const pts = plot.points;
+        const n = pts.length;
+        const fill = pointColors(plot);
+        ensureBuffers(n);
+        const minSz = 1.6 * dpr, maxSz = 4.4 * dpr;
+        const scaleK = Math.min(cw, ch) * 0.66 * zoom;
+        // same projection as project(), inlined so the hot loop allocates nothing
+        for (let i = 0; i < n; i++) {
+          const p = pts[i];
+          const rx = p[0] * cy - p[1] * sy;
+          const ry = p[0] * sy + p[1] * cy;
+          const cz = p[2] - 0.24;
+          const pz = ry * cp + cz * sp + 3.35;
+          const scale = scaleK / Math.max(0.6, pz);
+          psx[i] = cw * 0.5 + rx * scale;
+          psy[i] = ch * 0.54 + (ry * sp - cz * cp) * scale;
+          pdepth[i] = pz;
+          psz[i] = Math.max(minSz, Math.min(maxSz, scale * 0.022));
+          order[i] = i;
         }
-        order[i] = {
-          sx: pr.sx,
-          sy: pr.sy,
-          depth: pr.depth,
-          r,
-          g,
-          b,
-          sz: Math.max(1.6 * dpr, Math.min(4.4 * dpr, pr.scale * 0.022)),
-        };
+
+        order.sort((a, b) => pdepth[b] - pdepth[a]);
+
+        for (let k = 0; k < n; k++) {
+          const i = order[k];
+          const sz = psz[i];
+          ctx.fillStyle = fill[i];
+          ctx.fillRect(psx[i] - sz * 0.5, psy[i] - sz * 0.5, sz, sz);
+        }
       }
 
-      order.sort((a, b) => b.depth - a.depth);
-
-      for (let i = 0; i < n; i++) {
-        const o = order[i];
-        ctx.fillStyle = `rgb(${o.r},${o.g},${o.b})`;
-        ctx.fillRect(o.sx - o.sz * 0.5, o.sy - o.sz * 0.5, o.sz, o.sz);
-      }
+      if (autoSpin || dragging) requestFrame();
     }
-
-    requestAnimationFrame(render);
   });
 </script>
 

@@ -6,20 +6,19 @@
  * Columns. Site navigation lives top-left on a campus lamppost: wayfinding blades
  * in Mizzou black and gold, the current room in gold.
  */
+import { NAV_ITEMS } from '../data/siteConfig';
+import { withBase } from '../utils/url';
+
 interface Props {
   active: string;
 }
 const { active } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-const cols = [
-  { id: 'home', label: 'Home', href: `${base}/` },
-  { id: 'portfolio', label: 'Portfolio', href: `${base}/portfolio` },
-  { id: 'darkroom', label: 'Darkroom', href: `${base}/darkroom` },
-  { id: 'publications', label: 'Publications', href: `${base}/publications` },
-  { id: 'friends', label: 'Friends', href: `${base}/friends` },
-  { id: 'art', label: 'Art', href: `${base}/art` },
-];
+const cols = NAV_ITEMS.map((item) => ({
+  id: item.id,
+  label: item.label,
+  href: withBase(item.path),
+}));
 
 // Bay x-centers for Jesse Hall's symmetric facade (center = 600)
 const endPavLeft = [180, 214, 248];
@@ -746,7 +745,7 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
 </section>
 
 <script>
-  import { runSky, southView, starShadow } from '../scripts/columbia-sky';
+  import { applySceneSky, runSky, starShadow } from '../scripts/columbia-sky';
 
   const quad = document.querySelector<HTMLElement>('.quad');
   if (quad) {
@@ -756,9 +755,11 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     if (hall) {
       const lit = hall.cloneNode(true) as SVGSVGElement;
       lit.classList.add('jesse-lights');
+      lit.removeAttribute('id');
       lit.querySelectorAll('defs').forEach((d) => d.remove());
       let k = 0;
       lit.querySelectorAll<SVGElement>('*').forEach((el) => {
+        el.removeAttribute('id');
         if (el.tagName === 'g') return;
         if (el.getAttribute('fill') !== 'url(#qc-glass)' || (k++ * 7919) % 10 < 3) el.remove();
         else {
@@ -770,25 +771,15 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     }
     const caption = quad.querySelector<HTMLElement>('.sky-caption')!;
     runSky(quad, (s) => {
-      const st = quad.style;
-      const sun = southView(s.sunAz, s.sunAlt, 240), moon = southView(s.moonAz, s.moonAlt, 240);
-      const clampX = (x: number) => Math.min(0.93, Math.max(0.2, x)); // keep clear of the lamppost
-      sun.x = clampX(sun.x);
-      moon.x = clampX(moon.x);
-      st.setProperty('--sun-x', `${(sun.x * 100).toFixed(2)}%`);
-      st.setProperty('--sun-y', sun.y.toFixed(3));
-      st.setProperty('--sun-o', s.sunAlt > -1 ? '1' : '0');
-      st.setProperty('--moon-x', `${(moon.x * 100).toFixed(2)}%`);
-      st.setProperty('--moon-y', moon.y.toFixed(3));
-      st.setProperty('--moon-o', s.moonAlt > 2 ? (0.35 + 0.65 * (1 - s.daylight)).toFixed(2) : '0');
-      // the buildings, trees and lawn follow the light; a little warmth near sunrise and sunset
-      st.setProperty('--scene-b', (0.38 + 0.62 * s.daylight).toFixed(3));
-      st.setProperty('--scene-s', (0.78 + 0.22 * s.daylight).toFixed(3));
-      st.setProperty('--cloud-b', (0.42 + 0.58 * s.daylight).toFixed(3));
-      st.setProperty('--cloud-sep', (0.75 * s.warm).toFixed(3));
-      st.setProperty('--cloud-o', (0.28 + 0.62 * s.daylight).toFixed(3));
-      st.setProperty('--scene-sep', (0.28 * s.warm * s.daylight).toFixed(3));
-      st.setProperty('--windows', (1 - Math.min(1, Math.max(0, (s.sunAlt + 8) / 7))).toFixed(3));
+      applySceneSky(quad, s, {
+        fovDeg: 240,
+        xRange: [0.2, 0.93], // keep clear of the lamppost
+        sceneBrightMin: 0.38,
+        sceneSatMin: 0.78,
+        sceneSepScale: 0.28,
+        cloudOpacity: [0.28, 0.62],
+      });
+      quad.style.setProperty('--windows', (1 - Math.min(1, Math.max(0, (s.sunAlt + 8) / 7))).toFixed(3));
       caption.textContent = `Live sky over Columbia, MO · ${s.label}`;
     });
   }

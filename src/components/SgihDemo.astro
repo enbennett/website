@@ -11,14 +11,14 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
 
 <div class="sg" data-demo="sgih">
   <div class="sg-steps" role="tablist" aria-label="S-GIH walkthrough">
-    <button type="button" role="tab" class="on" data-step="1">1 · Encode each building</button>
-    <button type="button" role="tab" data-step="2">2 · Build the lookup matrix</button>
-    <button type="button" role="tab" data-step="3">3 · Any window in four lookups</button>
-    <button type="button" role="tab" data-step="4">4 · Slide it everywhere</button>
+    <button type="button" role="tab" id="sg-tab-1" aria-controls="sg-panel-1" aria-selected="true" class="on" tabindex="0" data-step="1">1 · Encode each building</button>
+    <button type="button" role="tab" id="sg-tab-2" aria-controls="sg-panel-2" aria-selected="false" tabindex="-1" data-step="2">2 · Build the lookup matrix</button>
+    <button type="button" role="tab" id="sg-tab-3" aria-controls="sg-panel-3" aria-selected="false" tabindex="-1" data-step="3">3 · Any window in four lookups</button>
+    <button type="button" role="tab" id="sg-tab-4" aria-controls="sg-panel-4" aria-selected="false" tabindex="-1" data-step="4">4 · Slide it everywhere</button>
   </div>
 
   <!-- ===== step 1: node codes ===== -->
-  <div class="sg-panel" data-panel="1">
+  <div class="sg-panel" role="tabpanel" id="sg-panel-1" aria-labelledby="sg-tab-1" data-panel="1">
     <div class="sg-split">
       <canvas class="sg-c" data-c="zoom" width="800" height="520" aria-label="Close-up of building graph; click a building"></canvas>
       <aside class="sg-aside">
@@ -41,7 +41,7 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
   </div>
 
   <!-- ===== step 2: building M_G and H_G (Alg. 1–2) on a small graph ===== -->
-  <div class="sg-panel" data-panel="2" hidden>
+  <div class="sg-panel" role="tabpanel" id="sg-panel-2" aria-labelledby="sg-tab-2" data-panel="2" hidden>
     <div class="toy-row">
       <figure><canvas class="toy" data-c="tgraph" width="420" height="300"></canvas><figcaption>Sparse spatial graph: each dot is a building, colored by its code.</figcaption></figure>
       <figure><canvas class="toy" data-c="tm" width="420" height="300"></canvas><figcaption>Lookup matrix M<sub>G</sub>: node IDs propagate right and down; <b class="ps">★</b> pseudo-nodes appear where two propagations collide.</figcaption></figure>
@@ -56,7 +56,7 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
   </div>
 
   <!-- ===== step 3: O(1) window lookup ===== -->
-  <div class="sg-panel" data-panel="3" hidden>
+  <div class="sg-panel" role="tabpanel" id="sg-panel-3" aria-labelledby="sg-tab-3" data-panel="3" hidden>
     <div class="toy-row two">
       <figure><canvas class="toy drag" data-c="tq" width="560" height="400" aria-label="Drag to choose a window"></canvas><figcaption>Drag a rectangle anywhere. Its histogram comes from just the four corner IDs in M<sub>G</sub>.</figcaption></figure>
       <div class="toy-math">
@@ -68,7 +68,7 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
   </div>
 
   <!-- ===== step 4: both methods slide the same window ===== -->
-  <div class="sg-panel" data-panel="4" hidden>
+  <div class="sg-panel" role="tabpanel" id="sg-panel-4" aria-labelledby="sg-tab-4" data-panel="4" hidden>
     <p class="s4-lead">
       Both searches slide the same window across <strong>every</strong> position in a
       <span data-o="n2">–</span>-building city and minimize the parts-based BoGA <em>L</em><sub>1</sub> Manhattan distance
@@ -309,8 +309,14 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
     const tAdvance = () => { if (shown < toy.steps.length) { shown++; renderBuild(); return true; } return false; };
     q('[data-act="tbuild"]').addEventListener('click', () => {
       window.clearInterval(tTimer);
+      if (reduce) {
+        // no playback for reduced motion: jump straight to the finished table
+        shown = toy.steps.length;
+        renderBuild();
+        return;
+      }
       if (shown >= toy.steps.length) shown = 0;
-      tTimer = window.setInterval(() => { if (!tAdvance()) window.clearInterval(tTimer); }, reduce ? 0 : 420);
+      tTimer = window.setInterval(() => { if (!tAdvance()) window.clearInterval(tTimer); }, 420);
     });
     q('[data-act="tnew"]').addEventListener('click', () => { window.clearInterval(tTimer); toySeed++; toy = makeToy(); shown = 0; renderBuild(); sel = [3, 2, 9, 6]; });
 
@@ -356,6 +362,8 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         renderQuery();
       });
       c.addEventListener('pointerup', () => (start = null));
+      c.addEventListener('pointercancel', () => (start = null));
+      c.addEventListener('lostpointercapture', () => (start = null));
     })();
 
     // ================= step 4: many windows =================
@@ -401,13 +409,16 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
         const m = descNaive(city.xs, city.ys, C, (k * 37) % nx, (k * 53) % ny, wd);
         l1Distance(qIdx, qVal, wd, m);
       }
-      const perN = (performance.now() - t1) / SAMPLE, perG = tg / nw, tn = perN * nw;
+      const safeTg = Math.max(tg, 0.05);
+      const perN = Math.max((performance.now() - t1) / SAMPLE, 1e-4);
+      const perG = safeTg / nw;
+      const tn = perN * nw;
       let lo = Infinity, hi = -Infinity;
       for (const v of dist) { if (v < lo) lo = v; if (v > hi) hi = v; }
       const fmt = (ms: number) => (ms < 1 ? `${(ms * 1000).toFixed(0)} µs` : ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(1)} s`);
       q('[data-o="cb"]').textContent = `${fmt(buildMs)} (${SG.numIds.toLocaleString()} H_G rows)`;
       q('[data-o="cp"]').textContent = `${fmt(perN)} vs ${fmt(perG)}`;
-      q('[data-o="ca"]').textContent = `${fmt(tn)} vs ${fmt(buildMs + tg)}`;
+      q('[data-o="ca"]').textContent = `${fmt(tn)} vs ${fmt(buildMs + safeTg)}`;
       const hit = Math.abs(bx - target.x) <= 1 && Math.abs(by - target.y) <= 1;
 
       const cN = cv('raceN'), cG = cv('map');
@@ -475,12 +486,14 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
       };
 
       // playback: virtual time runs so the S-GIH search takes ~6 s on screen
-      const totalG = buildMs + tg;
+      const totalG = Math.max(0.05, buildMs + safeTg);
       const rate = totalG / 6000;
       let tVirt = 0, last = performance.now();
       let ff = false;
       q<HTMLButtonElement>('[data-act="ff"]').onclick = () => { ff = true; };
       const frame = (now: number) => {
+        anim = 0;
+        if (step !== 4 || root.closest('[hidden]')) return;
         const dt = now - last;
         last = now;
         tVirt += dt * rate * (ff ? 12 : 1);
@@ -529,11 +542,20 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
     nIn.addEventListener('change', () => build(true));
 
     // ================= steps + build =================
+    function stopTimers() {
+      window.clearInterval(tTimer);
+      tTimer = 0;
+      cancelAnimationFrame(anim);
+      anim = 0;
+    }
+
     function show(n: number) {
+      stopTimers();
       step = n;
       root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => {
         b.classList.toggle('on', Number(b.dataset.step) === n);
         b.setAttribute('aria-selected', String(Number(b.dataset.step) === n));
+        b.tabIndex = Number(b.dataset.step) === n ? 0 : -1;
       });
       root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = Number(p.dataset.panel) !== n));
       if (n === 2) renderBuild();
@@ -542,7 +564,32 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
       if (n === 1) step1();
       if (n === 4) search();
     }
-    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.step))));
+    const stepTabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-step]'));
+    stepTabs.forEach((b, idx) => {
+      b.addEventListener('click', () => show(Number(b.dataset.step)));
+      b.addEventListener('keydown', (e) => {
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (idx + 1) % stepTabs.length;
+        else if (e.key === 'ArrowLeft') next = (idx - 1 + stepTabs.length) % stepTabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = stepTabs.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        stepTabs[next].focus();
+        show(Number(stepTabs[next].dataset.step));
+      });
+    });
+
+    let raceCut = false;
+    window.addEventListener('demo-tab-change', () => {
+      if (root.closest('[hidden]')) {
+        raceCut ||= anim !== 0;
+        stopTimers();
+      } else if (raceCut && city && step === 4) {
+        raceCut = false;
+        search(); // replay the race that was cut off when the tab hid
+      }
+    });
 
     function build(rerun = false) {
       setTimeout(() => {
@@ -669,48 +716,6 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
     font-family: var(--font-mono);
     font-size: 0.74rem;
     color: var(--ink-dim);
-  }
-  .s4-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-  }
-  .s4-side {
-    display: grid;
-    gap: 0.7rem;
-  }
-  .s4-count {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: 0.85rem;
-    color: var(--ink-dim);
-  }
-  .s4-count b {
-    font-family: var(--font-mono);
-    font-size: 1.1rem;
-    color: #9ff5d2;
-  }
-  .s4-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1rem;
-    font-size: 0.82rem;
-    color: var(--ink);
-  }
-  .s4-legend .sw {
-    display: inline-block;
-    width: 18px;
-    height: 4px;
-    margin-right: 6px;
-    vertical-align: middle;
-  }
-  .sw.naive {
-    background: #d8d0e8;
-  }
-  .sw.gih {
-    background: #f2c35a;
   }
   .s4-cards {
     display: grid;
@@ -996,7 +1001,6 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
     .sg-explain,
     .toy-row,
     .toy-row.two,
-    .s4-grid,
     .s4-cards,
     .race2 {
       grid-template-columns: 1fr;

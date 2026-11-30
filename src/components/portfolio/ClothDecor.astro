@@ -1,0 +1,342 @@
+---
+/**
+ * Everything laid on the Portfolio velvet cloth around the card spread: the woven border bands,
+ * the slowly turning mandala + zodiac ring, an amethyst cluster, the brass incense boat, and two
+ * beeswax candles. Purely decorative; rendered inside the page's .cloth section.
+ */
+---
+
+<!-- gradients shared by the incense boat and both candles (kept outside any element that can be hidden) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="tr-brass" x1="0" x2="1">
+      <stop offset="0" stop-color="#7c5b20" />
+      <stop offset="0.35" stop-color="#f3d683" />
+      <stop offset="0.6" stop-color="#be9236" />
+      <stop offset="1" stop-color="#5e4314" />
+    </linearGradient>
+    <linearGradient id="tr-wax" x1="0" x2="1">
+      <stop offset="0" stop-color="#d2bc92" />
+      <stop offset="0.35" stop-color="#fdf4df" />
+      <stop offset="0.72" stop-color="#ead7b0" />
+      <stop offset="1" stop-color="#b39a6d" />
+    </linearGradient>
+    <radialGradient id="tr-wax-glow" cx="0.5" cy="0.06" r="0.55">
+      <stop offset="0" stop-color="#ffb85c" stop-opacity="0.75" />
+      <stop offset="1" stop-color="#ffb85c" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+</svg>
+
+<span class="tapestry-band top" aria-hidden="true"></span>
+<span class="tapestry-band bottom" aria-hidden="true"></span>
+
+<!-- woven tapestry: mandala + zodiac ring behind the spread -->
+<svg class="mandala" viewBox="-300 -300 600 600" aria-hidden="true">
+  <g fill="none" stroke="#e7c766">
+    <circle r="290" stroke-width="1.2" /><circle r="276" stroke-width=".6" stroke-dasharray="2 6" />
+    <circle r="230" stroke-width="1" /><circle r="170" stroke-width=".8" /><circle r="110" stroke-width="1" /><circle r="52" stroke-width="1.2" />
+    {Array.from({ length: 24 }, (_, i) => <line x1="0" y1="-110" x2="0" y2="-170" stroke-width=".7" transform={`rotate(${i * 15})`} />)}
+    {Array.from({ length: 12 }, (_, i) => <line x1="0" y1="-230" x2="0" y2="-290" stroke-width=".8" transform={`rotate(${i * 30 + 15})`} />)}
+    {Array.from({ length: 16 }, (_, i) => <path d="M0 -52 Q 18 -82 0 -110 Q -18 -82 0 -52 Z" stroke-width=".8" transform={`rotate(${i * 22.5})`} />)}
+    <polygon points="0,-48 11,-15 46,-15 18,6 28,40 0,20 -28,40 -18,6 -46,-15 -11,-15" stroke-width="1" />
+  </g>
+  <g fill="#e7c766" font-size="26" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    {/* zodiac ring */}
+    {Array.from({ length: 12 }, (_, i) => (
+      <text transform={`rotate(${i * 30}) translate(0 -252) rotate(${-i * 30})`} dy="9">{String.fromCodePoint(0x2648 + i)}{'\uFE0E'}</text>
+    ))}
+  </g>
+</svg>
+
+<!-- things on the cloth: amethyst crystal cluster + brass boat incense burner -->
+<div class="props" aria-hidden="true">
+  <svg class="crystals" viewBox="0 0 110 86">
+    <defs>
+      <linearGradient id="tr-amethyst-1" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#d7b4ff" />
+        <stop offset="0.45" stop-color="#8b4cc4" />
+        <stop offset="1" stop-color="#3b1760" />
+      </linearGradient>
+      <linearGradient id="tr-amethyst-2" x1="1" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#f5c99b" />
+        <stop offset="0.35" stop-color="#a665dc" />
+        <stop offset="1" stop-color="#4b1e78" />
+      </linearGradient>
+      <linearGradient id="tr-quartz" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#fff6ea" />
+        <stop offset="0.55" stop-color="#cfb8e6" />
+        <stop offset="1" stop-color="#6f4896" />
+      </linearGradient>
+    </defs>
+    <ellipse cx="54" cy="74" rx="44" ry="8" fill="rgba(10, 4, 20, 0.55)" />
+    {/* Left leaning point */}
+    <polygon points="28,72 14,36 24,20 38,32 44,70" fill="url(#tr-amethyst-1)" stroke="#e9d2ff" stroke-width="0.6" stroke-opacity="0.55" />
+    <polygon points="24,20 38,32 31,71 24,42" fill="#52237c" opacity="0.55" />
+    {/* Tall center amethyst prism */}
+    <polygon points="40,73 38,24 53,6 68,24 66,73" fill="url(#tr-amethyst-2)" stroke="#f6e4ff" stroke-width="0.7" stroke-opacity="0.65" />
+    <polygon points="53,6 68,24 66,73 53,73" fill="#461b70" opacity="0.48" />
+    <polyline points="38,24 53,32 68,24" fill="none" stroke="#f7e6ff" stroke-width="0.7" opacity="0.65" />
+    {/* Warm candlelit quartz point on right */}
+    <polygon points="60,73 66,36 82,24 92,40 80,73" fill="url(#tr-quartz)" stroke="#fff1dc" stroke-width="0.6" stroke-opacity="0.6" />
+    <polygon points="82,24 92,40 80,73 74,46" fill="#6b4391" opacity="0.45" />
+    {/* Small foreground crystal */}
+    <polygon points="44,75 48,50 58,43 66,54 62,75" fill="url(#tr-amethyst-1)" />
+    {/* Tiny specular facet sparkles */}
+    <circle cx="49" cy="18" r="1.4" fill="#fffdf6" />
+    <circle cx="79" cy="31" r="1.2" fill="#fff5df" />
+  </svg>
+
+  <div class="incense">
+    <span class="smoke s1"></span><span class="smoke s2"></span><span class="smoke s3"></span>
+    <svg class="incense-svg" viewBox="0 0 140 120">
+      <ellipse cx="68" cy="108" rx="54" ry="8" fill="rgba(8, 3, 18, 0.55)" />
+      {/* Bamboo stick + ash tip */}
+      <line x1="38" y1="98" x2="104" y2="18" stroke="#6f4b2c" stroke-width="2.8" stroke-linecap="round" />
+      <line x1="99" y1="24" x2="105" y2="17" stroke="#beb6c4" stroke-width="2.8" stroke-linecap="round" />
+      {/* Carved brass boat censer */}
+      <path d="M12 96 Q68 118 124 96 Q110 112 68 112 Q26 112 12 96 Z" fill="url(#tr-brass)" stroke="#523910" stroke-width="0.8" />
+      <path d="M8 94 Q68 104 128 94 Q122 99 68 103 Q14 99 8 94 Z" fill="#f7dfa0" opacity="0.75" />
+      {/* Lotus holder finial on left end of boat */}
+      <path d="M26 97 C22 90, 28 84, 34 89 C38 84, 44 90, 40 97 Z" fill="url(#tr-brass)" />
+    </svg>
+    <span class="ember"></span>
+  </div>
+</div>
+
+<!-- Sculpted beeswax pillar candles in brass chamberstick saucers -->
+<div class="candle candle-left" aria-hidden="true">
+  <span class="halo"></span>
+  <span class="flame"><i class="flame-core"></i></span>
+  <svg class="candle-svg" viewBox="0 0 76 128">
+    <ellipse cx="36" cy="120" rx="30" ry="6" fill="rgba(8, 3, 18, 0.55)" />
+    {/* Curved charred cotton wick */}
+    <path d="M36 12 Q37 6 35 2" stroke="#24150c" stroke-width="2" fill="none" stroke-linecap="round" />
+    {/* Pillar wax body + subsurface top glow */}
+    <rect x="19" y="12" width="34" height="96" rx="4" fill="url(#tr-wax)" />
+    <rect x="19" y="12" width="34" height="54" rx="4" fill="url(#tr-wax-glow)" />
+    <ellipse cx="36" cy="13" rx="17" ry="3.8" fill="#ffe6b3" />
+    {/* Sculpted melted wax drips */}
+    <path d="M22 13 V46 a2.2 2.2 0 0 0 4.4 0 V26 M31 14 V62 a2.4 2.4 0 0 0 4.8 0 V15 M45 13 V39 a2 2 0 0 0 4 0 V14" fill="#fbf0d6" opacity="0.92" />
+    {/* Hammered brass saucer holder + finger loop */}
+    <path d="M54 106 C66 102, 70 114, 56 116" fill="none" stroke="url(#tr-brass)" stroke-width="3.2" stroke-linecap="round" />
+    <ellipse cx="36" cy="109" rx="28" ry="5.5" fill="url(#tr-brass)" stroke="#5c4214" stroke-width="0.8" />
+    <path d="M10 109 Q36 122 62 109 L56 118 Q36 125 16 118 Z" fill="url(#tr-brass)" />
+  </svg>
+</div>
+
+<div class="candle candle-right short" aria-hidden="true">
+  <span class="halo"></span>
+  <span class="flame"><i class="flame-core"></i></span>
+  <svg class="candle-svg" viewBox="0 0 76 98">
+    <ellipse cx="36" cy="90" rx="30" ry="6" fill="rgba(8, 3, 18, 0.55)" />
+    <path d="M36 12 Q35 6 37 2" stroke="#24150c" stroke-width="2" fill="none" stroke-linecap="round" />
+    <rect x="19" y="12" width="34" height="66" rx="4" fill="url(#tr-wax)" />
+    <rect x="19" y="12" width="34" height="44" rx="4" fill="url(#tr-wax-glow)" />
+    <ellipse cx="36" cy="13" rx="17" ry="3.8" fill="#ffe6b3" />
+    <path d="M24 13 V42 a2.2 2.2 0 0 0 4.4 0 V15 M41 14 V50 a2.3 2.3 0 0 0 4.6 0 V14" fill="#fbf0d6" opacity="0.92" />
+    <path d="M18 76 C6 72, 2 84, 16 86" fill="none" stroke="url(#tr-brass)" stroke-width="3.2" stroke-linecap="round" />
+    <ellipse cx="36" cy="79" rx="28" ry="5.5" fill="url(#tr-brass)" stroke="#5c4214" stroke-width="0.8" />
+    <path d="M10 79 Q36 92 62 79 L56 88 Q36 95 16 88 Z" fill="url(#tr-brass)" />
+  </svg>
+</div>
+
+<style>
+  .tapestry-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 26px;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 13px 13px, rgba(231, 199, 102, 0.55) 0 3px, transparent 3.5px) 0 0 / 26px 26px,
+      linear-gradient(45deg, transparent 42%, rgba(231, 199, 102, 0.35) 43% 57%, transparent 58%) 0 0 / 26px 26px,
+      linear-gradient(-45deg, transparent 42%, rgba(231, 199, 102, 0.35) 43% 57%, transparent 58%) 0 0 / 26px 26px,
+      rgba(60, 20, 70, 0.55);
+    border-top: 1px solid rgba(231, 199, 102, 0.4);
+    border-bottom: 1px solid rgba(231, 199, 102, 0.4);
+  }
+  .tapestry-band.top {
+    top: 12px;
+  }
+  .tapestry-band.bottom {
+    bottom: 12px;
+  }
+
+  .props > * {
+    position: absolute;
+    pointer-events: none;
+  }
+  .crystals {
+    bottom: 24px;
+    left: clamp(5rem, 9.5vw, 8.5rem);
+    width: 98px;
+    height: 76px;
+    z-index: 1;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  }
+  .incense {
+    bottom: 24px;
+    right: clamp(5rem, 9.5vw, 8.8rem);
+    width: 132px;
+    height: 170px;
+    z-index: 1;
+  }
+  .incense-svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 132px;
+    height: 114px;
+  }
+  .incense .ember {
+    position: absolute;
+    bottom: 95px;
+    left: 98px;
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff2c6 0%, #ff7b29 60%, #b8290e 100%);
+    box-shadow: 0 0 9px 2px rgba(255, 130, 50, 0.8);
+    animation: glow 2.4s ease-in-out infinite;
+  }
+  .incense .smoke {
+    position: absolute;
+    bottom: 98px;
+    left: 92px;
+    width: 20px;
+    height: 50px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(235, 224, 246, 0.38), transparent 70%);
+    filter: blur(2px);
+    animation: smoke 6s ease-out infinite;
+    opacity: 0;
+  }
+  .incense .s2 {
+    animation-delay: -2s;
+  }
+  .incense .s3 {
+    animation-delay: -4s;
+  }
+  @keyframes smoke {
+    0% {
+      transform: translate(0, 0) scale(0.6);
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translate(-14px, -90px) scale(1.8) rotate(-20deg);
+      opacity: 0;
+    }
+  }
+
+
+  /* ---- richer tapestry ---- */
+  .mandala {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: min(92vw, 860px);
+    height: min(92vw, 860px);
+    transform: translate(-50%, -50%);
+    opacity: 0.22;
+    pointer-events: none;
+    animation: turn 400s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
+  /* ---- candles ---- */
+  .candle {
+    position: absolute;
+    bottom: clamp(1.2rem, 3.2vw, 2.2rem);
+    width: 72px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .candle-left {
+    left: clamp(0.6rem, 2.8vw, 2.6rem);
+  }
+  .candle-right {
+    right: clamp(0.6rem, 2.8vw, 2.6rem);
+  }
+  .candle-svg {
+    display: block;
+    width: 72px;
+    height: auto;
+  }
+  .candle .flame {
+    position: relative;
+    display: block;
+    width: 15px;
+    height: 28px;
+    margin: 0 auto -3px;
+    transform: translateX(-2px);
+    border-radius: 50% 50% 45% 45% / 68% 68% 32% 32%;
+    background: radial-gradient(ellipse at 50% 72%, #fffbe8 0 20%, #ffd46b 42%, #f29d38 68%, rgba(242, 95, 35, 0) 84%);
+    transform-origin: 50% 90%;
+    animation: flicker 2.6s ease-in-out infinite;
+  }
+  .candle .flame-core {
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: 6px;
+    height: 9px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(130, 175, 255, 0.85), rgba(130, 175, 255, 0) 75%);
+  }
+  .candle-right .flame {
+    animation-delay: -1.1s;
+  }
+  .candle .halo {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    width: 190px;
+    height: 190px;
+    margin-left: -97px;
+    margin-top: -82px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 196, 98, 0.44), rgba(242, 160, 61, 0.14) 42%, transparent 70%);
+    animation: glow 2.6s ease-in-out infinite;
+  }
+  @keyframes flicker {
+    0%,
+    100% {
+      transform: rotate(-2deg) scaleY(1);
+    }
+    25% {
+      transform: rotate(2deg) scaleY(1.08);
+    }
+    50% {
+      transform: rotate(-1deg) scaleY(0.94);
+    }
+    75% {
+      transform: rotate(1.5deg) scaleY(1.04);
+    }
+  }
+  @keyframes glow {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+
+  @media (max-width: 1020px) {
+    .crystals,
+    .incense,
+    .candle {
+      display: none;
+    }
+  }
+</style>

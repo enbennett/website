@@ -4,8 +4,6 @@
    Color is per-page, set via [data-theme] (see PALETTES.md).
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Sorts+Mill+Goudy:ital@0;1&display=swap');
-
 :root {
   /* --- shared typography --- */
   --font-display: 'IM Fell English', Georgia, 'Times New Roman', serif;

@@ -1,6 +1,10 @@
 // Sparse Graph Integral Histogram (S-GIH) search, written for the website from the method
 // described in Bennett et al., SPIE DCS 2025 and JARS 2026. Runs on a procedurally generated
 // city; no sponsor code or data.
+import { rng, sampleRamp, type RGBTuple } from './utils';
+
+export { rng };
+
 export const W = 4096, H = 3072; // world units (≈ a 4 km × 3 km city at 1 m)
 export const CELL = 32; // lookup-grid compression factor
 export const VIEW = 0.25; // canvas pixels per world unit
@@ -8,16 +12,20 @@ export const GW = W / CELL, GH = H / CELL; // 128 × 96 grid
 export const QW = 20, QH = 16; // query window in cells (4×4 sub-windows of 5×4 cells)
 export const BINS = 256;
 
-export function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
+const CODE_STOPS: readonly RGBTuple[] = [
+  [70, 90, 170],
+  [90, 170, 190],
+  [150, 210, 140],
+  [240, 200, 90],
+  [250, 140, 90],
+];
 
 /** Pruning radius scaled to local building spacing (JARS 2026 Eq. 2: d_max = α / r_spatial). */
 export const pruneRadius = (n: number) => Math.max(8, Math.min(26, 18 * Math.sqrt(60000 / Math.max(n, 1))));
 
 // ---- procedural city: districts with their own street grid, rotation and density ----
 export function makeCity(n: number) {
+  const target = Math.max(100, n);
   const r = rng(42);
   const D = Array.from({ length: 60 }, () => ({
     x: r() * W, y: r() * H, a: r() * Math.PI, s: 5 + r() * 5, p: 0.55 + r() * 0.4, st: 3 + Math.floor(r() * 3),
@@ -44,7 +52,7 @@ export function makeCity(n: number) {
     const jr = rng(7);
     D.forEach((d, di) => {
       const s = d.s * f, c = Math.cos(d.a), sn = Math.sin(d.a), bb = lo[di];
-      if (!isFinite(bb[0])) return;
+      if (!isFinite(bb[0]) || s <= 0) return;
       const corners = [[bb[0], bb[1]], [bb[2], bb[1]], [bb[0], bb[3]], [bb[2], bb[3]]];
       const us = corners.map(([x, y]) => (x * c + y * sn) / s), vs = corners.map(([x, y]) => (-x * sn + y * c) / s);
       for (let u = Math.floor(Math.min(...us)); u <= Math.ceil(Math.max(...us)); u++)
@@ -61,53 +69,57 @@ export function makeCity(n: number) {
     return { xs, ys };
   };
   let out = fill(1);
-  out = fill(Math.sqrt(out.xs.length / n)); // rescale the street spacing to hit the target count
+  if (out.xs.length > 0) {
+    out = fill(Math.sqrt(out.xs.length / target)); // rescale the street spacing to hit the target count
+  }
   return { xs: Float32Array.from(out.xs), ys: Float32Array.from(out.ys), n: out.xs.length };
 }
 
-/** Empty-circumcircle test along the perpendicular bisector of (i, j) so only true Delaunay edges survive. */
-function isDelaunayEdge(
+/**
+ * Shared empty-circumcircle test along the perpendicular bisector of edge (i, j).
+ * Calls `visit(testPoint)` with every candidate third point k; returns true iff some
+ * circumcircle through (i, j) contains no candidate k.
+ */
+function hasEmptyCircumcircle(
   xs: Float32Array,
   ys: Float32Array,
-  head: Int32Array,
-  next: Int32Array,
-  bw: number,
-  bh: number,
-  B: number,
   i: number,
   j: number,
+  visit: (check: (k: number) => boolean) => void,
 ): boolean {
   const xi = xs[i], yi = ys[i], xj = xs[j], yj = ys[j];
   const dx = xj - xi, dy = yj - yi, d2 = dx * dx + dy * dy;
   if (d2 === 0) return false;
   const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
   const mx = 0.5 * (xi + xj), my = 0.5 * (yi + yj), h2 = 0.25 * d2;
-  let tMin = -1e9, tMax = 1e9;
-  const cx = Math.floor(mx / B), cy = Math.floor(my / B);
-  for (let by = cy - 1; by <= cy + 1; by++) {
-    if (by < 0 || by >= bh) continue;
-    for (let bx = cx - 1; bx <= cx + 1; bx++) {
-      if (bx < 0 || bx >= bw) continue;
-      for (let k = head[by * bw + bx]; k >= 0; k = next[k]) {
-        if (k === i || k === j) continue;
-        const rx = xs[k] - mx, ry = ys[k] - my;
-        const xk = rx * ux + ry * uy, yk = rx * nx + ry * ny;
-        const num = xk * xk + yk * yk - h2;
-        if (Math.abs(yk) < 1e-6) {
-          if (num < -1e-6) return false;
-          continue;
-        }
-        const t = num / (2 * yk);
-        if (yk > 0) {
-          if (t < tMax) tMax = t;
-        } else if (t > tMin) {
-          tMin = t;
-        }
-        if (tMin >= tMax - 1e-5) return false;
+  let tMin = -1e9, tMax = 1e9, ok = true;
+
+  visit((k) => {
+    if (k === i || k === j) return true;
+    const rx = xs[k] - mx, ry = ys[k] - my;
+    const xk = rx * ux + ry * uy, yk = rx * nx + ry * ny;
+    const num = xk * xk + yk * yk - h2;
+    if (Math.abs(yk) < 1e-6) {
+      if (num < -1e-6) {
+        ok = false;
+        return false;
       }
+      return true;
     }
-  }
-  return tMin < tMax - 1e-5;
+    const t = num / (2 * yk);
+    if (yk > 0) {
+      if (t < tMax) tMax = t;
+    } else if (t > tMin) {
+      tMin = t;
+    }
+    if (tMin >= tMax - 1e-5) {
+      ok = false;
+      return false;
+    }
+    return true;
+  });
+
+  return ok && tMin < tMax - 1e-5;
 }
 
 /** 8-bit directional code over distance-pruned Delaunay edges (sectors centered on k·45° as in graph.py). */
@@ -129,7 +141,20 @@ export function codes(xs: Float32Array, ys: Float32Array, R = pruneRadius(xs.len
         if (j === i) continue;
         const ex = xs[j] - xs[i], ey = ys[j] - ys[i];
         if (ex * ex + ey * ey > R * R) continue;
-        if (!isDelaunayEdge(xs, ys, head, next, bw, bh, B, i, j)) continue;
+        const mx = 0.5 * (xs[i] + xs[j]), my = 0.5 * (ys[i] + ys[j]);
+        const mcx = Math.floor(mx / B), mcy = Math.floor(my / B);
+        const isDelaunay = hasEmptyCircumcircle(xs, ys, i, j, (check) => {
+          for (let nby = mcy - 1; nby <= mcy + 1; nby++) {
+            if (nby < 0 || nby >= bh) continue;
+            for (let nbx = mcx - 1; nbx <= mcx + 1; nbx++) {
+              if (nbx < 0 || nbx >= bw) continue;
+              for (let k = head[nby * bw + nbx]; k >= 0; k = next[k]) {
+                if (!check(k)) return;
+              }
+            }
+          }
+        });
+        if (!isDelaunay) continue;
         const sec = ((Math.round(Math.atan2(ey, ex) / (Math.PI / 4)) % 8) + 8) & 7;
         code |= 1 << sec;
       }
@@ -149,24 +174,12 @@ export function neighbours(xs: Float32Array, ys: Float32Array, i: number, R = pr
   }
   const out: number[] = [];
   for (const j of cand) {
-    const xi = xs[i], yi = ys[i], xj = xs[j], yj = ys[j];
-    const dx = xj - xi, dy = yj - yi, d2 = dx * dx + dy * dy;
-    if (d2 > R * R || d2 === 0) continue;
-    const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
-    const mx = 0.5 * (xi + xj), my = 0.5 * (yi + yj), h2 = 0.25 * d2;
-    let tMin = -1e9, tMax = 1e9, ok = true;
-    for (const k of cand) {
-      if (k === j) continue;
-      const rx = xs[k] - mx, ry = ys[k] - my;
-      const xk = rx * ux + ry * uy, yk = rx * nx + ry * ny;
-      const num = xk * xk + yk * yk - h2;
-      if (Math.abs(yk) < 1e-6) { if (num < -1e-6) { ok = false; break; } continue; }
-      const t = num / (2 * yk);
-      if (yk > 0) { if (t < tMax) tMax = t; }
-      else if (t > tMin) tMin = t;
-      if (tMin >= tMax - 1e-5) { ok = false; break; }
-    }
-    if (ok) out.push(j);
+    const ex = xs[j] - xs[i], ey = ys[j] - ys[i];
+    if (ex * ex + ey * ey > R * R) continue;
+    const isDelaunay = hasEmptyCircumcircle(xs, ys, i, j, (check) => {
+      for (const k of cand) if (!check(k)) return;
+    });
+    if (isDelaunay) out.push(j);
   }
   return out;
 }
@@ -246,7 +259,6 @@ const cornerOffs = new Int32Array(25);
 export function sgihWindowL1(sg: SgihStructure, wx: number, wy: number, qIdx: Int32Array, qVal: Float32Array): number {
   const sw = QW / 4, sh = QH / 4, stride = GW + 1;
   const { M, H, totals } = sg;
-  // 25 shared corner reads in M_G for the 4×4 parts-based BoGA grid
   for (let r = 0; r <= 4; r++) {
     const rowOff = (wy + r * sh) * stride + wx;
     for (let c = 0; c <= 4; c++) cornerOffs[r * 5 + c] = M[rowOff + c * sw] * BINS;
@@ -299,10 +311,7 @@ export const l1Distance = (qIdx: Int32Array, qVal: Float32Array, w: Float32Array
 export function codeColor(code: number): [number, number, number] {
   let k = 0;
   for (let c = code; c; c >>= 1) k += c & 1;
-  const t = k / 8;
-  const stops = [[70, 90, 170], [90, 170, 190], [150, 210, 140], [240, 200, 90], [250, 140, 90]];
-  const x = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
-  return [0, 1, 2].map((j) => Math.round(stops[i][j] + (stops[i + 1][j] - stops[i][j]) * f)) as [number, number, number];
+  return sampleRamp(CODE_STOPS, k / 8);
 }
 
 // ---------------------------------------------------------------------------------------------

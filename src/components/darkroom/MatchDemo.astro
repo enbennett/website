@@ -5,10 +5,10 @@
  * matrix, three matching rules, 25 px homography check) were run offline on the Oxford bikes and
  * leuven sets; matches.json holds their outputs, so every number here is what that code produced.
  */
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="match" data-base={base}>
+<div class="demo" data-demo="match" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="Image set">
     <button type="button" class="on" data-set="bikes">Bikes · blur</button>
     <button type="button" data-set="leuven">Leuven · lighting</button>
@@ -60,13 +60,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const base = root.dataset.base;
-      const data: Record<string, SetData> = await (await fetch(`${base}/darkroom/match/matches.json`)).json();
+      const res = await fetch(`${base}/darkroom/match/matches.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: Record<string, SetData> = await res.json();
       const kIn = q<HTMLInputElement>('[data-in="k"]');
       const tIn = q<HTMLInputElement>('[data-in="t"]');
       let set = 'bikes', desc = 'raw', rule = 'ratio';
-      const imgs = new Map<string, HTMLImageElement>();
-      const img = async (name: string) => {
-        if (!imgs.has(name)) imgs.set(name, await loadImg(`${base}/darkroom/match/${name}.jpg`));
+      let drawSeq = 0;
+      const imgs = new Map<string, Promise<HTMLImageElement>>();
+      const img = (name: string) => {
+        if (!imgs.has(name)) {
+          const p = loadImg(`${base}/darkroom/match/${name}.jpg`).catch((err) => {
+            imgs.delete(name);
+            throw err;
+          });
+          imgs.set(name, p);
+        }
         return imgs.get(name)!;
       };
       const RULES: Record<string, string> = { thresh: 'Distance threshold', nn: 'Nearest-neighbor threshold', ratio: 'Distance ratio' };
@@ -80,6 +89,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const fmt = (v: number) => (v >= 1000 ? Math.round(v).toLocaleString() : v < 10 ? v.toFixed(2) : v.toFixed(0));
 
       const draw = async () => {
+        const seq = ++drawSeq;
         const k = Number(kIn.value);
         q('[data-o="k"]').textContent = String(k);
         const S = data[set];
@@ -91,11 +101,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         let matches: [number, number][] = [];
         if (rule === 'thresh') matches = P.thresh.filter((m) => m[2] < thr).map((m) => [m[0], m[1]]);
         else if (rule === 'nn') P.nn.forEach(([j, d1], i) => d1 < thr && matches.push([i, j]));
-        else P.nn.forEach(([j, d1, d2], i) => d1 / d2 < thr && matches.push([i, j]));
+        else P.nn.forEach(([j, d1, d2], i) => d2 > 0 && d1 / d2 < thr && matches.push([i, j]));
         // the notebook's error(): warp image-1 point by H, true if |dx| and |dy| are both < 25 px
         const [x1, y1] = S.points[0], [x2, y2] = S.points[k - 1], H = S.H[String(k)];
         const scored = matches.map(([i, j]) => {
           const w = H[2][0] * x1[i] + H[2][1] * y1[i] + H[2][2];
+          if (Math.abs(w) < 1e-9) return { i, j, ok: false };
           const px = (H[0][0] * x1[i] + H[0][1] * y1[i] + H[0][2]) / w;
           const py = (H[1][0] * x1[i] + H[1][1] * y1[i] + H[1][2]) / w;
           return { i, j, ok: Math.abs(px - x2[j]) < 25 && Math.abs(py - y2[j]) < 25 };
@@ -111,6 +122,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             : 'Return the threshold slider to the middle (50) for the original course setting.';
 
         const [A, B] = await Promise.all([img(`${set}1`), img(`${set}${k}`)]);
+        if (seq !== drawSeq) return;
         const c = q<HTMLCanvasElement>('[data-c="pair"]');
         const gap = 12, sc = S.scale;
         c.width = A.width + gap + B.width;

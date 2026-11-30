@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="otsu" data-base={base}>
+<div class="demo" data-demo="otsu" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="Test image">
     <button type="button" class="on" data-img="lungs">Lungs</button>
     <button type="button" data-img="square">Square</button>
@@ -44,22 +44,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const input = q<HTMLInputElement>('[data-in="t"]');
-      let raw: RGB, img: Gray, hist: Float64Array, curve: { sigmaB: Float64Array; best: number };
+      let raw: RGB | undefined, img: Gray | undefined, hist: Float64Array, curve: { sigmaB: Float64Array; best: number } | undefined;
       let currentName = 'lungs';
       let chMode = '0';
+      let loadSeq = 0;
 
       const drawHist = (t: number) => {
+        if (!curve) return;
         const c = q<HTMLCanvasElement>('[data-c="hist"]');
         const ctx = c.getContext('2d')!;
         const W = c.width, H = c.height;
         ctx.clearRect(0, 0, W, H);
-        const hm = Math.max(...hist);
+        const hm = Math.max(1, ...hist);
         ctx.fillStyle = 'rgba(255, 207, 185, 0.6)';
         for (let v = 0; v < 256; v++) {
           const bh = Math.sqrt(hist[v] / hm) * (H - 8);
           ctx.fillRect((v / 256) * W, H - bh, W / 256 + 0.6, bh);
         }
-        const sm = Math.max(...curve.sigmaB);
+        const sm = Math.max(1e-9, ...curve.sigmaB);
         ctx.strokeStyle = '#f2c35a';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -82,16 +84,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       };
 
       const run = () => {
+        if (!img || !curve) return;
         const t = Number(input.value);
         q('[data-o="t"]').textContent = String(t);
         const bin = { w: img.w, h: img.h, d: img.d.map((v) => (v > t ? 255 : 0)) };
         drawGray(q<HTMLCanvasElement>('[data-c="bin"]'), bin);
         drawHist(t);
-        const pct = (curve.sigmaB[t] / curve.sigmaB[curve.best]) * 100;
+        const maxSigma = curve.sigmaB[curve.best];
+        const pct = maxSigma > 0 ? (curve.sigmaB[t] / maxSigma) * 100 : 0;
         q('[data-o="read"]').textContent = `σ²_B(${t}) is ${pct.toFixed(1)}% of the maximum. Otsu picks t* = ${curve.best}.`;
       };
 
       const applyChannel = () => {
+        if (!raw) return;
         const isRiver = currentName === 'river';
         q('[data-only="river"]').style.display = isRiver ? '' : 'none';
         if (!isRiver || chMode === 'gray') {
@@ -109,10 +114,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       };
 
       const load = async (name: string) => {
-        currentName = name;
+        const seq = ++loadSeq;
         // orig/lungs.png and orig/square.png are lossless grayscale; river.jpg preserves the full RGB channels from HW2A
         const url = name === 'river' ? `${root.dataset.base}/darkroom/river.jpg` : `${root.dataset.base}/darkroom/orig/${name}.png`;
-        raw = await loadRGB(url, 2000);
+        const loaded = await loadRGB(url, 2000);
+        if (seq !== loadSeq) return;
+        currentName = name;
+        raw = loaded;
         applyChannel();
       };
 
@@ -131,6 +139,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       );
       input.addEventListener('input', run);
       q('[data-act="snap"]').addEventListener('click', () => {
+        if (!curve) return;
         input.value = String(curve.best);
         run();
       });

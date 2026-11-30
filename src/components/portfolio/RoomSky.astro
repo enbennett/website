@@ -1,0 +1,117 @@
+---
+/** Portfolio room décor: twinkling stars and a moon-phase garland hanging over the tarot room. */
+---
+
+<div class="room-sky" aria-hidden="true">
+  {Array.from({ length: 22 }, (_, i) => <span class="star" style={`--x:${(i * 47) % 100}%;--y:${(i * 29) % 90}%;--t:${2 + (i % 5)}s`} />)}
+  <svg class="garland" viewBox="0 0 1200 170" preserveAspectRatio="none">
+    <path d="M0 18 Q 600 70 1200 18" fill="none" stroke="#8a7440" stroke-width="1.5" />
+  </svg>
+  <ul class="moons">
+    {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+      <li style={`--k:${k};--len:${[38, 56, 66, 72, 66, 56, 38][k]}px`}>
+        <span class={`moon m${k}`} />
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .room-sky {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 300px;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #f3e9d2;
+    box-shadow: 0 0 6px rgba(243, 233, 210, 0.8);
+    animation: twinkle var(--t) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle {
+    from {
+      opacity: 0.15;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+  .garland {
+    position: absolute;
+    top: 0;
+    left: 36%;
+    width: 60%;
+    height: 120px;
+  }
+  .moons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: absolute;
+    top: 0;
+    left: 36%;
+    width: 60%;
+    display: flex;
+    justify-content: space-around;
+  }
+  .moons li {
+    position: relative;
+    width: 2px;
+    height: var(--len);
+    background: rgba(138, 116, 64, 0.7);
+    transform-origin: 50% 0;
+    animation: dangle 5s ease-in-out infinite alternate;
+    animation-delay: calc(var(--k) * -0.7s);
+  }
+  @keyframes dangle {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(3deg);
+    }
+  }
+  .moon {
+    position: absolute;
+    bottom: -22px;
+    left: -11px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e9c46a;
+    box-shadow: 0 0 14px rgba(233, 196, 106, 0.55);
+  }
+  /* moon phases: shadow disc slides across */
+  .moon::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #1d1132;
+  }
+  .m0::after { transform: translateX(16px); }
+  .m1::after { transform: translateX(10px); }
+  .m2::after { transform: translateX(5px); }
+  .m3::after { transform: scale(0); }
+  .m4::after { transform: translateX(-5px); }
+  .m5::after { transform: translateX(-10px); }
+  .m6::after { transform: translateX(-16px); }
+
+
+  @media (max-width: 1020px) {
+    .garland,
+    .moons {
+      left: 8%;
+      width: 88%;
+    }
+  }
+</style>

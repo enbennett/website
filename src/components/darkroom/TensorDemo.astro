@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../../utils/url';
 ---
 
-<div class="demo" data-demo="tensor" data-base={base}>
+<div class="demo" data-demo="tensor" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="View">
     <button type="button" data-v="gray">Grayscale gradient</button>
     <button type="button" class="on" data-v="trace">Color tensor trace</button>
@@ -23,10 +23,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   // Color structure tensor J_σ = G_σ ∗ ∑_c [[Ix_c², Ix_c·Iy_c], [Ix_c·Iy_c, Iy_c²]] (matching
   // CS 8690 feature_matching.ipynb): square 3×3 Sobel channel derivatives first, sum over R/G/B,
   // then Gaussian-smooth at integration scale σ. Grayscale comparison uses Sobel on luminance gray.
-  import { loadRGB, channel, toGray, convolve3, blur, drawHeat, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
-
-  const SX = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
-  const SY = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
+  import { loadRGB, channel, toGray, convolve3, blur, drawHeat, drawRGB, whenVisible, debounce, SOBEL_X, SOBEL_Y, type Gray } from '../../scripts/imgkit';
 
   document.querySelectorAll<HTMLElement>('[data-demo="tensor"]').forEach((root) => {
     whenVisible(root, async () => {
@@ -40,20 +37,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const rawTrace = new Float32Array(w * h);
       for (const c of [0, 1, 2] as const) {
         const g = channel(img, c);
-        const ix = convolve3(g, SX).d, iy = convolve3(g, SY).d;
+        const ix = convolve3(g, SOBEL_X).d, iy = convolve3(g, SOBEL_Y).d;
         for (let i = 0; i < rawTrace.length; i++) rawTrace[i] += ix[i] * ix[i] + iy[i] * iy[i];
       }
       const unsmoothedTrace: Gray = { w, h, d: rawTrace };
       const gray = toGray(img);
-      const gx = convolve3(gray, SX), gy = convolve3(gray, SY);
+      const gx = convolve3(gray, SOBEL_X), gy = convolve3(gray, SOBEL_Y);
 
-      const inC = q<HTMLCanvasElement>('[data-c="in"]');
-      inC.width = w;
-      inC.height = h;
-      const ictx = inC.getContext('2d')!;
-      const id = ictx.createImageData(w, h);
-      id.data.set(img.d);
-      ictx.putImageData(id, 0, 0);
+      drawRGB(q<HTMLCanvasElement>('[data-c="in"]'), img);
 
       const run = () => {
         const s = Number(sIn.value);

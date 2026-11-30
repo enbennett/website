@@ -1,8 +1,8 @@
 ---
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { BASE } from '../utils/url';
 ---
 
-<div class="cnt-inspector" data-base={base}>
+<div class="cnt-inspector" data-base={BASE}>
   <div class="cnt-controls">
     <div class="cnt-mode-row">
       <span class="cnt-label">Render View</span>
@@ -77,6 +77,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </div>
 
 <script>
+  import { whenVisible } from '../scripts/imgkit';
+
   const LAYER_COLORS = [
     [96, 165, 250],   // L0 blue
     [52, 211, 153],   // L1 emerald
@@ -96,9 +98,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     let mode: 'blend' | 'stylized' | 'decoded' = 'blend';
     const activeLayers = [true, true, true, true, true];
+    let inView = true;
 
     const imgStylized = new Image();
-    const layerImgs: HTMLImageElement[] = [];
     const layerMasks: (Uint8ClampedArray | null)[] = [null, null, null, null, null];
 
     const sCanvas = document.createElement('canvas');
@@ -111,36 +113,39 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     off.height = 512;
     const offCtx = off.getContext('2d', { willReadFrequently: true });
 
+    const isReady = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
+
     function draw() {
       if (!ctx) return;
       if (mode === 'decoded') {
-        canvas.hidden = true;
+        canvas!.hidden = true;
         if (decodedImg) decodedImg.hidden = false;
         if (layerRow) layerRow.style.opacity = '0.4';
         startTrace();
         return;
       }
-      canvas.hidden = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      canvas!.hidden = false;
       if (decodedImg) decodedImg.hidden = true;
       if (layerRow) layerRow.style.opacity = mode === 'blend' ? '1' : '0.45';
 
       ctx.fillStyle = '#120b1f';
       ctx.fillRect(0, 0, 512, 512);
 
-      if (mode === 'stylized' && imgStylized.complete && imgStylized.naturalWidth) {
+      if (mode === 'stylized' && isReady(imgStylized)) {
         ctx.drawImage(imgStylized, 0, 0, 512, 512);
         return;
       }
       // Color-coded depth stack over the style-transferred composite. The layer masks are drawn
       // from the projected simulator points of composite 1_L5, so each colored line sits on its
       // tube in the image. Background L0 first, foreground L4 on top; only checked layers drawn.
-      if (imgStylized.complete && imgStylized.naturalWidth) ctx.drawImage(imgStylized, 0, 0, 512, 512);
+      if (isReady(imgStylized)) ctx.drawImage(imgStylized, 0, 0, 512, 512);
       const sd = strands.data;
       sd.fill(0);
       for (let li = 0; li < 5; li++) {
         const mask = layerMasks[li];
-        if (!mask) continue;
-        if (!activeLayers[li]) continue;
+        if (!mask || !activeLayers[li]) continue;
         const [cr, cg, cb] = LAYER_COLORS[li];
         for (let p = 0; p < mask.length; p += 4) {
           // layer masks: dark pixels (< 245, matching points.py) are strands on a white background
@@ -167,21 +172,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       ctx.globalAlpha = 1;
     }
 
-
     // ---------- decoded-trace stage ----------
     const tCanvas = root.querySelector<HTMLCanvasElement>('.trace-canvas');
     const tCtx = tCanvas?.getContext('2d');
     const handle = root.querySelector<HTMLElement>('.trace-handle');
     const gtImg = new Image();
+    const traceBg = new Image();
     const okImg = new Image();
     const errImg = new Image();
-    gtImg.src = `${base}/projects/cnt/traces/gt.webp`;
-    const traceBg = new Image();
-    traceBg.src = `${base}/projects/cnt/traces/composite.png`;
-    okImg.src = `${base}/projects/cnt/traces/dec_ok.webp`;
-    errImg.src = `${base}/projects/cnt/traces/dec_err.png`;
     let errors: { x: number; y: number; kind: string }[] = [];
-    fetch(`${base}/projects/cnt/traces/errors.json`).then((r) => r.json()).then((j) => (errors = j.errors)).catch(() => {});
     let split = 0.5;
     let showRings = true;
     let t0 = 0;
@@ -189,8 +188,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const TRACE_MS = 2600;
 
+    const canAnimateTrace = () =>
+      Boolean(tCtx && tCanvas && decodedImg && !decodedImg.hidden && !root.closest('[hidden]') && inView);
+
     function frame(now: number) {
-      if (!tCtx || !tCanvas || !decodedImg || decodedImg.hidden) return;
+      raf = 0;
+      if (!canAnimateTrace() || !tCtx || !tCanvas) return;
       const W = tCanvas.width, H = tCanvas.height;
       const p = reduce ? 1 : Math.min(1, (now - t0) / TRACE_MS);
       const ease = 1 - Math.pow(1 - p, 3);
@@ -199,7 +202,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       tCtx.fillStyle = '#0c0816';
       tCtx.fillRect(0, 0, W, H);
       // the traced composite itself (validation sample 2117_L5, style-transferred) underneath
-      if (traceBg.complete && traceBg.naturalWidth) {
+      if (isReady(traceBg)) {
         tCtx.globalAlpha = 0.3;
         tCtx.drawImage(traceBg, 0, 0, W, H);
         tCtx.globalAlpha = 1;
@@ -213,21 +216,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       tCtx.beginPath();
       tCtx.rect(0, 0, sx, H);
       tCtx.clip();
-      if (gtImg.complete) tCtx.drawImage(gtImg, 0, 0, W, H);
+      if (isReady(gtImg)) tCtx.drawImage(gtImg, 0, 0, W, H);
       tCtx.restore();
       // right: decoder output + its errors
       tCtx.save();
       tCtx.beginPath();
       tCtx.rect(sx, 0, W - sx, H);
       tCtx.clip();
-      if (okImg.complete) tCtx.drawImage(okImg, 0, 0, W, H);
-      if (errImg.complete) tCtx.drawImage(errImg, 0, 0, W, H);
+      if (isReady(okImg)) tCtx.drawImage(okImg, 0, 0, W, H);
+      if (isReady(errImg)) tCtx.drawImage(errImg, 0, 0, W, H);
       const pulse = 0.5 + 0.5 * Math.sin(now / 320);
       if (showRings) {
         for (const e of errors) {
           const x = e.x * W, y = e.y * H;
           if (y > revealY || x < sx) continue;
-          tCtx.strokeStyle = e.kind === 'wrong' ? `rgba(255, 80, 80, ${0.35 + 0.5 * pulse})` : `rgba(255, 170, 60, ${0.35 + 0.5 * pulse})`;
+          tCtx.strokeStyle =
+            e.kind === 'wrong' ? `rgba(255, 80, 80, ${0.35 + 0.5 * pulse})` : `rgba(255, 170, 60, ${0.35 + 0.5 * pulse})`;
           tCtx.lineWidth = 2;
           tCtx.beginPath();
           tCtx.arc(x, y, 9 + 5 * pulse, 0, Math.PI * 2);
@@ -248,49 +252,107 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       tCtx.fillStyle = 'rgba(255, 240, 210, 0.9)';
       tCtx.fillRect(sx - 1, 0, 2, H);
       if (handle) handle.style.left = `${split * 100}%`;
-      raf = requestAnimationFrame(frame);
+      if (!reduce || p < 1 || showRings) raf = requestAnimationFrame(frame);
     }
+
+    function ensureTraceLoop() {
+      if (!raf && canAnimateTrace()) raf = requestAnimationFrame(frame);
+    }
+
     function startTrace() {
       cancelAnimationFrame(raf);
+      raf = 0;
       t0 = performance.now();
-      raf = requestAnimationFrame(frame);
+      ensureTraceLoop();
     }
+
     const setSplit = (clientX: number) => {
       if (!tCanvas) return;
       const r = tCanvas.getBoundingClientRect();
+      if (!r.width) return;
       split = Math.min(0.98, Math.max(0.02, (clientX - r.left) / r.width));
+      ensureTraceLoop();
     };
     let dragging = false;
+    const stopDrag = () => {
+      dragging = false;
+    };
     tCanvas?.addEventListener('pointerdown', (e) => {
       dragging = true;
       tCanvas.setPointerCapture(e.pointerId);
       setSplit(e.clientX);
     });
     tCanvas?.addEventListener('pointermove', (e) => dragging && setSplit(e.clientX));
-    tCanvas?.addEventListener('pointerup', () => (dragging = false));
+    tCanvas?.addEventListener('pointerup', stopDrag);
+    tCanvas?.addEventListener('pointercancel', stopDrag);
+    tCanvas?.addEventListener('lostpointercapture', stopDrag);
     root.querySelector('[data-role="replay-trace"]')?.addEventListener('click', startTrace);
     const ringBtn = root.querySelector<HTMLButtonElement>('[data-role="toggle-rings"]');
     ringBtn?.addEventListener('click', () => {
       showRings = !showRings;
       ringBtn.classList.toggle('active', showRings);
+      ensureTraceLoop();
     });
 
-    imgStylized.onload = draw;
-    imgStylized.src = `${base}/projects/cnt/stack_stylized.png`;
+    const io = new IntersectionObserver((entries) => {
+      inView = entries[0]?.isIntersecting ?? false;
+      if (!inView) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (mode === 'decoded') {
+        ensureTraceLoop();
+      }
+    });
+    io.observe(root);
 
-    for (let i = 0; i < 5; i++) {
-      const im = new Image();
-      im.onload = () => {
-        if (offCtx) {
-          offCtx.clearRect(0, 0, 512, 512);
-          offCtx.drawImage(im, 0, 0, 512, 512);
-          layerMasks[i] = offCtx.getImageData(0, 0, 512, 512).data;
-        }
-        draw();
+    window.addEventListener('demo-tab-change', () => {
+      if (root.closest('[hidden]')) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (mode === 'decoded') {
+        ensureTraceLoop();
+      }
+    });
+
+    whenVisible(root, () => {
+      imgStylized.onload = draw;
+      imgStylized.src = `${base}/projects/cnt/stack_stylized.png`;
+
+      for (let i = 0; i < 5; i++) {
+        const im = new Image();
+        im.onload = () => {
+          if (offCtx && im.naturalWidth > 0) {
+            offCtx.clearRect(0, 0, 512, 512);
+            offCtx.drawImage(im, 0, 0, 512, 512);
+            layerMasks[i] = offCtx.getImageData(0, 0, 512, 512).data;
+          }
+          draw();
+        };
+        im.src = `${base}/projects/cnt/layer_${i}.png`;
+      }
+
+      const wakeTrace = () => {
+        if (mode === 'decoded') ensureTraceLoop();
       };
-      im.src = `${base}/projects/cnt/layer_${i}.png`;
-      layerImgs.push(im);
-    }
+      gtImg.onload = wakeTrace;
+      traceBg.onload = wakeTrace;
+      okImg.onload = wakeTrace;
+      errImg.onload = wakeTrace;
+      gtImg.src = `${base}/projects/cnt/traces/gt.webp`;
+      traceBg.src = `${base}/projects/cnt/traces/composite.png`;
+      okImg.src = `${base}/projects/cnt/traces/dec_ok.webp`;
+      errImg.src = `${base}/projects/cnt/traces/dec_err.png`;
+      fetch(`${base}/projects/cnt/traces/errors.json`)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((j) => {
+          errors = Array.isArray(j.errors) ? j.errors : [];
+          wakeTrace();
+        })
+        .catch(() => {});
+    });
 
     root.querySelectorAll<HTMLButtonElement>('[data-role="view-mode"] .cnt-pill').forEach((btn) => {
       btn.addEventListener('click', () => {

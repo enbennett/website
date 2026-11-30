@@ -26,6 +26,22 @@ export const SITE_META = {
   },
 };
 
+export interface NavItem {
+  id: string;
+  label: string;
+  path: string;
+  numeral: string;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { id: 'home', label: 'Home', path: '', numeral: '0' },
+  { id: 'portfolio', label: 'Portfolio', path: 'portfolio', numeral: 'I' },
+  { id: 'darkroom', label: 'Darkroom', path: 'darkroom', numeral: 'II' },
+  { id: 'publications', label: 'Publications', path: 'publications', numeral: 'III' },
+  { id: 'friends', label: 'Friends', path: 'friends', numeral: 'IV' },
+  { id: 'art', label: 'Art', path: 'art', numeral: 'V' },
+];
+
 export interface PublicationItem {
   id: string;
   title: string;
@@ -35,7 +51,6 @@ export interface PublicationItem {
   year: number;
   type: 'Journal Article' | 'Conference Paper' | 'Preprint' | 'Article';
   firstAuthor: boolean;
-  summary: string;
   /** official abstract; filled from OpenAlex at build time, set here only when OpenAlex has none */
   abstract?: string;
   metricsTag: string;
@@ -43,7 +58,7 @@ export interface PublicationItem {
   doi?: string;
 }
 
-// Curated notes for each paper (summary, highlight tag, nicer title/venue). The list itself
+// Curated notes for each paper (highlight tag, nicer title/venue). The list itself
 // is refreshed at build time from ORCID + OpenAlex (scripts/fetch-publications.mjs); see
 // src/data/publications.ts for how the two are merged. Match is by DOI.
 export const PUBLICATIONS: PublicationItem[] = [
@@ -58,9 +73,7 @@ export const PUBLICATIONS: PublicationItem[] = [
     firstAuthor: true,
     metricsTag: '>2,000× Query Speedup · >150k-Node Graphs',
     doi: '10.1117/1.jrs.20.041604',
-    summary:
-      'Introduces compact 8-bit directional graph-attribute encodings and precomputed Sparse Graph Integral Histograms (SGIH) for O(1) regional histogram queries, accelerating GNSS-denied aerial visual localization by more than 2,000× across Massachusetts, WHU, INRIA, and SpaceNet 7.',
-    url: 'https://scholar.google.com/citations?user=BQ_TuuYAAAAJ&hl=en',
+    url: 'https://doi.org/10.1117/1.jrs.20.041604',
   },
   {
     id: 'ijcnn-2026',
@@ -72,8 +85,6 @@ export const PUBLICATIONS: PublicationItem[] = [
     type: 'Conference Paper',
     firstAuthor: true,
     metricsTag: '+10–20 pt Recall@1/5 Under Graph Noise',
-    summary:
-      'Designs a hybrid quantum-classical GNN pipeline executing custom 8-qubit circuits on IBM Brisbane (Qiskit Runtime) and 4-qubit PennyLane node embeddings, evaluated on an ~8,600-window perturbation testbed under severe node deletion, insertion, and spatial jitter.',
     doi: '10.1109/ijcnn69854.2026.11729238',
     url: 'https://doi.org/10.1109/ijcnn69854.2026.11729238',
   },
@@ -90,9 +101,7 @@ export const PUBLICATIONS: PublicationItem[] = [
     doi: '10.1117/12.3056192',
     abstract:
       "Aerial visual localization is the process of determining the position of aerial platforms, such as Unmanned Aerial Vehicles (UAVs), by analyzing visual data captured by onboard cameras. The captured images are compared with known geospatial references, such as satellite imagery or regional maps, to identify landmarks and other distinguishable features on the ground. This comparison helps to determine the precise location of the UAV. Visual localization is especially crucial in GPS-denied environments, where traditional positioning systems are not available. In this paper, we propose a novel graph-based building neighborhood pattern search pipeline for robust aerial visual localization in environments lacking unique landmarks. We use building detection results in a preloaded reference image and a set of query images acquired during flight. Using Delaunay triangulation, we generate building neighborhood graphs, where graph nodes denote the buildings, and graph edges link neighboring buildings. The spatial relationships between buildings are then encoded as graph node or edge attributes using relative position and orientation information between neighboring buildings. Compared to direct image matching, the proposed graph-based representation and search enhances robustness against variations in imaging conditions, degraded environmental conditions, weather, and season-based dynamic changes in the scene; decouples image analysis from pattern matching processes, allowing the proposed system to exploit advances in deep learning-based building detection and segmentation; and enables exploitation of multimodal data such as UAV images, satellite images, map, etc. We introduce two novel methods, Bag-of-Graph-Attributes (BoGA) and Sparse Graph Integral Histograms (S-GIH), to enable computationally efficient approximate subgraph search while maintaining robustness against errors in building detection or segmentation. The preliminary results demonstrate a significant speedup in graph search; over 2,000× speedup for graphs with approximately 150K nodes and significant robustness against up to 20% segmentation error in query subgraphs.",
-    summary:
-      'Formulates Bag-of-Graph-Attributes descriptors and Sparse Graph Integral Histograms over distance-pruned Delaunay building-neighborhood graphs for cross-view UAV-to-satellite visual localization.',
-    url: 'https://scholar.google.com/citations?user=BQ_TuuYAAAAJ&hl=en',
+    url: 'https://doi.org/10.1117/12.3056192',
   },
   {
     id: 'spie-2025-winterton',
@@ -107,9 +116,7 @@ export const PUBLICATIONS: PublicationItem[] = [
     doi: '10.1117/12.3056196',
     abstract:
       "Accurate localization is essential for the safe and autonomous operation of Unmanned Aerial Vehicles (UAVs). Visual localization provides a robust alternative to GPS signals by matching images captured by onboard cameras with a pre-existing database of geo-referenced imagery. This technique relies on identifying and aligning visual features across varying viewpoints and scales, which makes it particularly effective in GPS-denied environments. In this paper, we introduce a novel graph-based framework for UAV visual localization that uses Weisfeiler-Lehman (WL) graph embeddings. Our approach transforms image data into graph-level representations, improving robustness to image variations and ensuring compatibility across different data sources such as UAV imagery, satellite images, or maps. Using a preloaded reference image, we apply building segmentation and represent the detected buildings as graph nodes connected by edges via Delaunay triangulation. Spatial relationships between neighboring buildings are encoded and used as graph node attributes. WL graph embeddings convert complex graph structures into compact, fixed-size vectors, enabling fast and scalable comparisons without the high computational cost of graph isomorphism checks. This allows for efficient approximate matching, which is more practical than exact graph searches in real-world conditions where segmentation errors and environmental changes are common. Preliminary experiments show promising localization accuracy across diverse datasets and scenarios. To further enhance performance, we also introduce a novel subgraph extraction technique inspired by bucket sort that accelerates embedding generation within a sliding-window search space. By assigning graph nodes to search windows in a single pass, this method minimizes redundant computations and significantly improves efficiency, leading to highly scalable and well-suited pipeline for real-time UAV applications.",
-    summary:
-      'Evaluates Weisfeiler–Lehman subtree kernel embeddings for topological aerial scene matching; mentored the undergraduate first author through experimental benchmarking and presented the talk at SPIE DCS.',
-    url: 'https://scholar.google.com/citations?user=BQ_TuuYAAAAJ&hl=en',
+    url: 'https://doi.org/10.1117/12.3056196',
   },
   {
     id: 'arxiv-2026-polarimetric',
@@ -121,8 +128,6 @@ export const PUBLICATIONS: PublicationItem[] = [
     type: 'Preprint',
     firstAuthor: false,
     metricsTag: 'Quantum Kernel Similarity · Polarimetric Vision',
-    summary:
-      'Investigates quantum state-fidelity similarity kernels for classifying materials from multi-angle polarimetric imaging features.',
     doi: '10.48550/arxiv.2606.07766',
     url: 'https://arxiv.org/abs/2606.07766',
   },
@@ -134,7 +139,6 @@ export interface ProjectCard {
   arcanaTitle: string;
   title: string;
   subtitle: string;
-  category: '3d-cv' | 'graph-ml' | 'creative-tools' | 'systems';
   contributionBadge: string;
   contributionDetail: string;
   tech: string[];
@@ -149,7 +153,7 @@ export interface ProjectCard {
   demoTab?: 'soybean' | 'cnt' | 'palette' | 'sgih';
   highlights: string[];
   metrics: { label: string; value: string }[];
-  links: { label: string; url: string; note?: string }[];
+  links: { label: string; url: string }[];
 }
 
 export const PROJECTS: ProjectCard[] = [
@@ -161,7 +165,6 @@ export const PROJECTS: ProjectCard[] = [
     arcanaTitle: 'The Compass',
     title: 'Graph-Based Aerial Localization: BoGA, Sparse Graph Integral Histograms & Quantum GNNs',
     subtitle: 'Locating a UAV without GPS by matching the shape of building neighborhoods, from a >2,000× faster subgraph search to quantum-enhanced graph embeddings',
-    category: 'graph-ml',
     contributionBadge: 'First Author · JARS 2026, SPIE 2025, IJCNN 2026',
     contributionDetail:
       'First author and lead developer across three papers. I designed the building-neighborhood graph pipeline, the Bag-of-Graph-Attributes descriptors and the Sparse Graph Integral Histogram search; ran the four-dataset evaluation, GNN baseline and segmentation-error study for the journal extension; and built the hybrid quantum-classical GNN for IJCNN. Sponsor code (U.S. Army ERDC) is not public, so the published methods and figures are shown here.',
@@ -198,7 +201,6 @@ export const PROJECTS: ProjectCard[] = [
     arcanaTitle: 'The Loom',
     title: 'Graph Tracing & Multi-Layer Segmentation on Synthetic Renders',
     subtitle: 'PyTorch Geometric TransformerConv + exact bipartite path-cover decoding across 129,600 multi-layer physics-simulated composites (~100 GB)',
-    category: 'graph-ml',
     contributionBadge: 'Sole Author of Tracing & Segmentation Codebase',
     contributionDetail:
       'Sole developer of the end-to-end Python/PyTorch Geometric codebase: reverse-engineered simulator-to-crop coordinate projection, source-disjoint split verification, directed anisotropic graph construction, learned top-k edge pruning, TransformerConv tracer, exact minimum path-cover decoder, standalone U-Net + self-attention layer-segmentation diagnostic, and Nautilus GPU orchestration.',
@@ -229,7 +231,6 @@ export const PROJECTS: ProjectCard[] = [
     arcanaTitle: 'The Canopy',
     title: '3D Photogrammetric Point-Cloud Learning & Multi-Model Benchmarking',
     subtitle: 'Structure-from-Motion (SfM) 3D reconstruction preprocessing & leakage-safe PyTorch evaluation across 2.5D CNN and Vision Transformer architectures',
-    category: '3d-cv',
     contributionBadge: 'Lead ML Researcher & Pipeline Author',
     contributionDetail:
       'Sole author of the Python/laspy 3D SfM preprocessing pipeline, vertical-drift ground normalization, minimum-rotated-rectangle plot alignment, leakage-safe split engine, Kubernetes/Docker batch workflows, and 2.5D CNN/ViT models, with deterministic split manifests prepared for 3D point-cloud baselines.',
@@ -260,7 +261,6 @@ export const PROJECTS: ProjectCard[] = [
     arcanaTitle: 'The Beacon',
     title: 'Automated Burned-Area Delineation from Sentinel-2 Imagery',
     subtitle: 'Unsupervised spectral masking, Yen-thresholded burn ratio and flood-fill region growing across 32 European wildfires, presented at GeoResolution 2024',
-    category: '3d-cv',
     contributionBadge: 'Sole Developer · GeoResolution 2024 Poster',
     contributionDetail:
       'I built the whole pipeline in Python and OpenCV, ran it on 32 fires from the Satellite Burned Area dataset, and presented it as a poster at the GeoResolution 2024 conference.',
@@ -289,7 +289,6 @@ export const PROJECTS: ProjectCard[] = [
     arcanaTitle: 'The Prism',
     title: 'Perceptual CIE LAB Palette Quantizer & Stylization Engine',
     subtitle: 'Distinctness-weighted real-pixel color extraction, bit-packed vectorized segmentation, and K-Means / MeanShift comparison suite',
-    category: 'creative-tools',
     contributionBadge: 'Sole Creator (Personal Project)',
     contributionDetail:
       'Independently designed and implemented every quantization algorithm (hybrid CIE LAB distinctness + log-frequency greedy selection, bin-seeded LAB MeanShift at ΔE = 14, and K-Means), bit-packed uint64 pixel-pair counting, real-pixel snapping, mask/swatch exporters, and the live browser port.',
@@ -322,7 +321,6 @@ export const PROJECTS: ProjectCard[] = [
     arcanaTitle: 'The Lattice',
     title: 'Mizzou NSF NRT Recruitment, ORCID Sync & Impact Platform',
     subtitle: 'Statically exported Next.js 15 + Cloudflare Pages Functions/KV architecture with build-time Zod validation and automated ORCID/Crossref ingestion',
-    category: 'systems',
     contributionBadge: 'Sole Architect & Full-Stack Developer',
     contributionDetail:
       'Designed the "Tiger Lattice" accessible design system, Next.js 15 App Router static export, Cloudflare Pages Functions + KV passphrase-gated reporting endpoints, Zod MDX schema compiler, and automated ORCID/Crossref publication sync scripts.',
