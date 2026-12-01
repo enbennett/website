@@ -338,8 +338,8 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
       toy.nodes.forEach((n) => { ctx.strokeStyle = TCOL[n.a]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox + (n.x + 0.5) * cs, oy + (n.y + 0.5) * cs, cs * 0.42, 0, Math.PI * 2); ctx.stroke(); });
       const direct = new Array(TK).fill(0);
       toy.nodes.forEach((n) => { if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1) direct[n.a]++; });
-      const cell = (id: number, h: Int32Array, sign: string, b: number) => `<td>${sign}${h[b]}</td>`;
-      const rows = Array.from({ length: TK }, (_, b) => `<tr><th><span style="color:${TCOL[b]}">●</span></th>${cell(r.D, r.hD, '', b)}${cell(r.B, r.hB, '− ', b)}${cell(r.C, r.hC, '− ', b)}${cell(r.A, r.hA, '+ ', b)}<td class="eq">= ${r.out[b]}</td><td class="chk">${direct[b] === r.out[b] ? '✓' : '✗'} ${direct[b]}</td></tr>`).join('');
+      const cell = (h: Int32Array, sign: string, b: number) => `<td>${sign}${h[b]}</td>`;
+      const rows = Array.from({ length: TK }, (_, b) => `<tr><th><span style="color:${TCOL[b]}">●</span></th>${cell(r.hD, '', b)}${cell(r.hB, '− ', b)}${cell(r.hC, '− ', b)}${cell(r.hA, '+ ', b)}<td class="eq">= ${r.out[b]}</td><td class="chk">${direct[b] === r.out[b] ? '✓' : '✗'} ${direct[b]}</td></tr>`).join('');
       const idn = (id: number) => (id < 0 ? '–' : id);
       q('[data-o="ttable"]').innerHTML = `<tr><th></th><th>D (${idn(r.D)})</th><th>B (${idn(r.B)})</th><th>C (${idn(r.C)})</th><th>A (${idn(r.A)})</th><th>window</th><th>direct count</th></tr>${rows}`;
       const area = (x1 - x0 + 1) * (y1 - y0 + 1);

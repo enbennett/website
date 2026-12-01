@@ -459,18 +459,28 @@ const activeIndex = Math.max(
       --size: 200px;
       padding: 9px;
     }
+    .chapter-ring {
+      inset: 12px;
+    }
+    .tick {
+      height: 3.5px;
+      transform-origin: 50% calc(var(--size) / 2 - 15px);
+    }
+    .tick.major {
+      height: 6.5px;
+    }
     .clock-links li {
-      transform: rotate(var(--a)) translateY(-58px) rotate(calc(var(--a) * -1));
+      transform: rotate(var(--a)) translateY(-50px) rotate(calc(var(--a) * -1));
     }
     .clock-links a {
-      font-size: 0.64rem;
+      font-size: 0.6rem;
       padding: 1px 3px;
     }
     .hand-hour {
-      height: 30px;
+      height: 28px;
     }
     .hand-minute {
-      height: 42px;
+      height: 38px;
     }
   }
 </style>
