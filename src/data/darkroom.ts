@@ -110,7 +110,7 @@ export const CHAPTERS: readonly DarkroomChapter[] = [
   {
     no: 'VII',
     id: 'hybrid',
-    title: 'Hybrid images & sharpening',
+    title: 'Sharpening & hybrid images',
     course: 'cv',
     thumb: 'cat',
     folder: 'computer-vision/01-hybrid-images',
@@ -151,7 +151,7 @@ export const CHAPTERS: readonly DarkroomChapter[] = [
     id: 'cnn',
     title: 'Convolution kernels & feature maps',
     course: 'cv',
-    thumb: 'dog',
+    thumb: 'canoes',
     folder: 'computer-vision/04-cnn-image-classification',
     did: 'A CNN layer slides a small kernel over the image via 2D cross-correlation (commonly called convolution in deep learning) and sums each weighted neighborhood; the blurs, derivatives and sharpening filters elsewhere in this room are all 3×3 kernels like these. A ReLU keeps only positive responses, and 2×2 max-pooling halves the map while keeping the strongest response in each block.',
     found: 'Edit the kernel to see what a single filter responds to. A convolutional network stacks exactly these operations but learns the kernel weights; in a CIFAR-10 comparison in PyTorch, a redesigned network reached 68% mean per-class accuracy against 59% for the PyTorch tutorial baseline, with cat the hardest class.',

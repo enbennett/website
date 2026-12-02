@@ -4,8 +4,8 @@ import { BASE } from '../../utils/url';
 
 <div class="demo" data-demo="hybrid" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="View">
-    <button type="button" class="on" data-v="hybrid">Hybrid image</button>
-    <button type="button" data-v="sharpen">Sharpening</button>
+    <button type="button" class="on" data-v="sharpen">Sharpening</button>
+    <button type="button" data-v="hybrid">Hybrid image</button>
   </div>
   <div class="demo-figs three">
     <figure><canvas data-c="a"></canvas><figcaption data-o="ca"></figcaption></figure>
@@ -36,7 +36,7 @@ import { BASE } from '../../utils/url';
       const base = root.dataset.base;
       const [cat, dog] = await Promise.all([loadRGB(`${base}/darkroom/cat.jpg`, 300), loadRGB(`${base}/darkroom/dog.jpg`, 300)]);
       let swapped = false;
-      let view = 'hybrid';
+      let view = 'sharpen';
 
       // per-channel low-pass and high-pass (high-pass kept signed)
       const split = (img: RGB, sigma: number) => {
