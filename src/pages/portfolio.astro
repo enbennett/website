@@ -27,8 +27,9 @@ import { withBase } from '../utils/url';
       <div class="room-intro">
         <h1>Project Portfolio</h1>
         <p class="lead">
-          Six projects where I was the <strong>sole developer</strong> or <strong>first-author lead</strong>: 3D
-          point-cloud learning, synthetic rendering pipelines, graph neural networks, and the tools around them. Pick a
+          Seven projects where I was the <strong>sole developer</strong> or <strong>first-author lead</strong>: 3D
+          point-cloud learning, synthetic rendering pipelines, graph neural networks, data storytelling, and the tools
+          around them. Pick a
           card for the full reading, or try a live demo right in your browser.
         </p>
         <div class="quick-links">
@@ -47,7 +48,7 @@ import { withBase } from '../utils/url';
 
       <ClothDecor />
 
-      <ol class="spread">
+      <ol class="spread" style={`--n:${PROJECTS.length}`}>
         {
           PROJECTS.map((proj, i) => (
             <li style={`--i:${i}; --delay:${0.15 + i * 0.12}s`}>
@@ -420,7 +421,8 @@ import { withBase } from '../utils/url';
 
   /* ---- the card spread ---- */
   .spread {
-    --cw: clamp(128px, 12.6vw, 172px);
+    /* card width shrinks as the spread grows so the row stays inside 1200px */
+    --cw: clamp(116px, calc(84vw / var(--n, 6)), calc(1080px / var(--n, 6)));
     list-style: none;
     margin: 0 auto;
     padding: 0;
@@ -433,9 +435,9 @@ import { withBase } from '../utils/url';
   }
   .spread li {
     /* a gentle arc: outer cards drop and lean outward */
-    --off: calc(var(--i) - 2.5);
+    --off: calc(var(--i) - (var(--n, 6) - 1) / 2);
     flex: 0 0 auto;
-    transform: translateY(calc(var(--off) * var(--off) * 7px)) rotate(calc(var(--off) * 4.2deg));
+    transform: translateY(calc(var(--off) * var(--off) * 5px)) rotate(calc(var(--off) * 3.6deg));
     transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .spread li:hover,
@@ -796,6 +798,10 @@ import { withBase } from '../utils/url';
     .spread li {
       transform: rotate(calc(var(--off) * 1.5deg));
     }
+    /* a lone card on the last row sits in the middle */
+    .spread li:last-child:nth-child(3n + 1) {
+      grid-column: 2;
+    }
     .table-bottom {
       padding: 0;
     }
@@ -813,6 +819,13 @@ import { withBase } from '../utils/url';
     .spread {
       --cw: min(42vw, 170px);
       grid-template-columns: repeat(2, var(--cw));
+    }
+    .spread li:last-child:nth-child(3n + 1) {
+      grid-column: auto;
+    }
+    .spread li:last-child:nth-child(2n + 1) {
+      grid-column: 1 / -1;
+      justify-self: center;
     }
   }
 </style>

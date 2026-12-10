@@ -6,16 +6,18 @@
 import { PROJECTS } from '../data/siteConfig';
 import { withBase } from '../utils/url';
 
-const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f8f3e'];
+const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f8f3e', '#3a6f9f'];
+const countWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const countWord = countWords[PROJECTS.length] ?? String(PROJECTS.length);
 ---
 
 <section class="shelf-wrap" aria-labelledby="shelf-title">
   <div class="shelf-head">
     <h2 id="shelf-title">From the Record Shelf</h2>
-    <p>Six projects I built or led. Pull one out for the liner notes.</p>
+    <p>{countWord} projects I built or led. Pull one out for the liner notes.</p>
   </div>
 
-  <ul class="records">
+  <ul class="records" style={`--n:${PROJECTS.length}`}>
     {
       PROJECTS.map((p, i) => (
         <li style={`--label:${labelColors[i % labelColors.length]}`}>
@@ -67,8 +69,9 @@ const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f
     margin: 0;
     padding: 0 clamp(0.5rem, 2vw, 1.5rem);
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: clamp(0.9rem, 2.2vw, 1.8rem);
+    --gap: clamp(0.9rem, 2.2vw, 1.8rem);
+    grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr));
+    gap: var(--gap);
     align-items: start;
   }
   .records li {
@@ -211,10 +214,22 @@ const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f
       grid-template-columns: repeat(3, minmax(0, 1fr));
       row-gap: 2rem;
     }
+    /* a lone record on the last row sits in the middle */
+    .records li:last-child:nth-child(3n + 1) {
+      grid-column: 2;
+    }
   }
   @media (max-width: 520px) {
     .records {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .records li:last-child:nth-child(3n + 1) {
+      grid-column: auto;
+    }
+    .records li:last-child:nth-child(2n + 1) {
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: calc((100% - var(--gap)) / 2);
     }
     .lp:hover .vinyl {
       transform: translateX(22%) rotate(160deg);

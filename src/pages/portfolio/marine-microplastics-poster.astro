@@ -1,0 +1,16 @@
+---
+import PosterPage from '../../components/portfolio/PosterPage.astro';
+import { SITE_META } from '../../data/siteConfig';
+---
+
+<PosterPage
+  pageTitle="Marine Microplastics Sampling Poster — Emma N. Bennett"
+  description="DS 7040 data storytelling poster: are sampling methods causing us to underestimate marine microplastics?"
+  heading="Are Sampling Methods Causing Us to Underestimate Microplastics?"
+  byline="Data storytelling poster for my DS 7040 final, University of Missouri, 2024 · data from the NOAA NCEI Global Marine Microplastics collection"
+  projectId="marine-microplastics-sampling"
+  image="projects/marine/poster_full.jpg"
+  imageAlt="Poster showing measured microplastic concentration by sampling method, a global map of samples by mesh size, a Tampa Bay comparison, and sample counts by mesh size"
+  pdf={`${SITE_META.repos.marineMicroplastics}/blob/main/assets/marine-microplastics-poster.pdf`}
+  codeUrl={SITE_META.repos.marineMicroplastics}
+/>
