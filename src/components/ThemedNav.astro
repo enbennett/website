@@ -7,6 +7,7 @@
  * On phones both stay themed and simply shrink (tap targets stay ≥ 40px).
  */
 import { NAV_ITEMS } from '../data/siteConfig';
+import { PixelCanvas, spriteLayers } from '../utils/pixelArt';
 import { withBase } from '../utils/url';
 
 interface Props {
@@ -19,6 +20,94 @@ const activeIndex = Math.max(
   0,
   NAV_ITEMS.findIndex((i) => i.id === active),
 );
+
+// 9×9 pixel-art celestial star sprite for Tarot deck menu cards
+const starGold = spriteLayers(
+  [
+    '....y....',
+    '....y....',
+    '..g.y.g..',
+    '...gyg...',
+    'yygywygyy',
+    '...gyg...',
+    '..g.y.g..',
+    '....y....',
+    '....y....',
+  ],
+  { y: '#f2c35a', g: '#b88926', w: '#fff4c9' },
+);
+const starActive = spriteLayers(
+  [
+    '....r....',
+    '....r....',
+    '..d.r.d..',
+    '...drd...',
+    'rrdrwrdrR'.replace('R', 'r'),
+    '...drd...',
+    '..d.r.d..',
+    '....r....',
+    '....r....',
+  ],
+  { r: '#9e2b3a', d: '#661822', w: '#f2a03d' },
+);
+
+// 80×80 16-bit pixel-art carved walnut & brass wall clock face (Art room nav — strictly round silhouette)
+const clkCv = new PixelCanvas(80, 80);
+// Carved walnut wood body + clipped directional highlights/shadows
+clkCv.circle(40, 40, 37.8, '#6e3f21');
+clkCv.poly([[40, 40], [0, 8], [28, 0]], '#996039');
+clkCv.poly([[40, 40], [80, 68], [52, 80]], '#472410');
+clkCv.clipCircle(40, 40, 37.8);
+// Outer dark walnut rim & subtle turned wood molding rings
+clkCv.ring(40, 40, 39.2, 37.6, '#211108');
+clkCv.ring(40, 40, 35.8, 35.0, '#4c2912');
+clkCv.ring(40, 40, 35.0, 34.3, '#8c5732');
+// Inner gilded brass bezel ring (strictly clipped inside brass bezel!)
+clkCv.circle(40, 40, 34.0, '#c99838');
+clkCv.poly([[40, 40], [6, 14], [30, 4]], '#fff0a8');
+clkCv.poly([[40, 40], [74, 66], [50, 76]], '#8f661c');
+clkCv.clipCircle(40, 40, 34.0);
+// Paint rich carved walnut outer frame cleanly around the brass bezel
+clkCv.ring(40, 40, 37.8, 33.8, '#6e3f21');
+clkCv.ring(40, 40, 35.8, 35.0, '#4c2912');
+clkCv.ring(40, 40, 35.0, 34.3, '#8c5732');
+clkCv.ring(40, 40, 39.2, 37.6, '#211108');
+clkCv.clipCircle(40, 40, 39.2);
+// Brass groove & wide warm antique parchment face
+clkCv.ring(40, 40, 32.0, 31.1, '#5e4012');
+clkCv.circle(40, 40, 31.1, '#fbf3e2');
+clkCv.ring(40, 40, 31.1, 29.4, '#ede0c2');
+clkCv.ring(40, 40, 27.6, 27.0, '#cbb894');
+// Subtle center brass rosette ring around the hub
+clkCv.ring(40, 40, 5.8, 5.0, '#d4b882');
+// 12 crisp hour markers near the rim (wide interior kept open for room links)
+for (let h = 0; h < 12; h++) {
+  const ang = (h * 30 * Math.PI) / 180;
+  const rOut = 30.2;
+  const rIn = h % 3 === 0 ? 27.6 : 28.4;
+  const x0 = Math.round(40 + Math.sin(ang) * rOut);
+  const y0 = Math.round(40 - Math.cos(ang) * rOut);
+  const x1 = Math.round(40 + Math.sin(ang) * rIn);
+  const y1 = Math.round(40 - Math.cos(ang) * rIn);
+  clkCv.line(x0, y0, x1, y1, h % 3 === 0 ? '#36281c' : '#786550', 1);
+}
+// Delicate minute dots between hour markers
+for (let m = 0; m < 24; m++) {
+  if (m % 2 === 0) continue;
+  const ang = (m * 15 * Math.PI) / 180;
+  const mx = Math.round(40 + Math.sin(ang) * 29.4);
+  const my = Math.round(40 - Math.cos(ang) * 29.4);
+  clkCv.px(mx, my, '#a89474');
+}
+const clockFaceLayers = clkCv.compile();
+
+// 10×10 pixel-art brass center hub for the wall clock
+const hubCv = new PixelCanvas(10, 10);
+hubCv.circle(5, 5, 4.4, '#47300d');
+hubCv.circle(5, 5, 3.4, '#c7973c');
+hubCv.rect(3, 3, 2, 2, '#fff0ad');
+hubCv.px(6, 6, '#7a5718');
+const clockHubLayers = hubCv.compile();
 ---
 
 <nav class:list={['themed-nav', `nav-${variant}`]} aria-label="Main">
@@ -37,7 +126,11 @@ const activeIndex = Math.max(
               </span>
               <span class="deck-label">{item.label}</span>
               <span class="deck-star" aria-hidden="true">
-                ✦
+                <svg viewBox={`0 0 ${starGold.w} ${starGold.h}`} shape-rendering="crispEdges">
+                  {(item.id === active ? starActive.layers : starGold.layers).map((l) => (
+                    <path d={l.d} fill={l.color} />
+                  ))}
+                </svg>
               </span>
             </a>
           </li>
@@ -72,11 +165,10 @@ const activeIndex = Math.max(
   {
     variant === 'clock' && (
       <div class="clock" style={`--active:${activeIndex}`}>
+        <svg class="clock-bg" viewBox="0 0 80 80" shape-rendering="crispEdges" aria-hidden="true">
+          {clockFaceLayers.map((l) => <path d={l.d} fill={l.color} />)}
+        </svg>
         <div class="clock-face">
-          {Array.from({ length: 60 }, (_, t) => (
-            <span class:list={['tick', { major: t % 5 === 0 }]} style={`--t:${t}`} aria-hidden="true" />
-          ))}
-          <span class="chapter-ring" aria-hidden="true" />
           <ul class="clock-links">
             {NAV_ITEMS.map((item, i) => (
               <li style={`--n:${i}`}>
@@ -92,7 +184,9 @@ const activeIndex = Math.max(
           </ul>
           <span class="hand hand-hour" aria-hidden="true" />
           <span class="hand hand-minute" aria-hidden="true" />
-          <span class="hub" aria-hidden="true" />
+          <svg class="hub" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+            {clockHubLayers.map((l) => <path d={l.d} fill={l.color} />)}
+          </svg>
         </div>
       </div>
     )
@@ -107,24 +201,24 @@ const activeIndex = Math.max(
     padding: 0;
   }
 
-  /* ================= deck of tarot cards ================= */
+  /* ================= pixel-art deck of tarot cards ================= */
   .deck {
     display: flex;
     align-items: flex-end;
-    padding: 1.2rem 0 0.4rem 1.1rem;
+    padding: 1.2rem 0 0.45rem 0.6rem;
   }
   .deck li {
-    margin-left: -20px;
-    transform: rotate(calc(var(--i) * 7deg)) translateY(calc(var(--i) * var(--i) * 3px));
+    margin-left: -8px;
+    transform: rotate(calc(var(--i) * 4.5deg)) translateY(calc(var(--i) * var(--i) * 2.2px));
     transform-origin: 50% 120%;
-    transition: transform 0.22s ease;
+    transition: transform 0.16s steps(4);
   }
   .deck li:first-child {
     margin-left: 0;
   }
   .deck li:hover,
   .deck li:focus-within {
-    transform: rotate(calc(var(--i) * 7deg)) translateY(-16px);
+    transform: rotate(calc(var(--i) * 4.5deg)) translateY(-16px);
     z-index: 2;
   }
   .deck-card {
@@ -133,174 +227,168 @@ const activeIndex = Math.max(
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    width: 78px;
-    height: 116px;
-    padding: 9px 4px 8px;
-    border-radius: 7px;
+    width: 98px;
+    height: 126px;
+    padding: 10px 4px 9px;
+    border-radius: 2px;
+    border: 2px solid #130921;
     text-decoration: none;
-    color: #f3e9d2;
-    background:
-      radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.25) 0 14px, transparent 15px),
-      repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.1) 0 2px, transparent 2px 9px),
-      repeating-linear-gradient(-45deg, rgba(212, 175, 55, 0.1) 0 2px, transparent 2px 9px),
-      linear-gradient(160deg, #5b2a6e, #2b1640);
+    color: #f6eed9;
+    background-color: #361952;
+    background-image:
+      repeating-conic-gradient(rgba(212, 175, 55, 0.11) 0% 25%, transparent 0% 50%),
+      linear-gradient(180deg, #522675 0%, #371954 55%, #26103d 100%);
+    background-size: 8px 8px, cover;
     box-shadow:
-      inset 0 0 0 2px #190f2b,
-      inset 0 0 0 3px rgba(212, 175, 55, 0.75),
-      0 8px 16px rgba(0, 0, 0, 0.5);
+      inset 2px 2px 0 #d4af37,
+      inset -2px -2px 0 #7a5b18,
+      4px 6px 0 rgba(8, 3, 16, 0.56);
   }
   .deck-card.active {
     color: #2b1640;
-    background:
-      radial-gradient(circle at 50% 46%, rgba(242, 160, 61, 0.35), transparent 60%),
-      linear-gradient(170deg, #f7ecce, #e6d2a1);
+    border-color: #5c3e0a;
+    background-color: #f2e2b6;
+    background-image:
+      repeating-conic-gradient(rgba(184, 144, 47, 0.1) 0% 25%, transparent 0% 50%),
+      linear-gradient(180deg, #fcf3d8 0%, #ebd6a0 100%);
+    background-size: 8px 8px, cover;
     box-shadow:
-      inset 0 0 0 2px #f7ecce,
-      inset 0 0 0 3px #b8902f,
-      0 0 22px rgba(242, 160, 61, 0.55),
-      0 8px 16px rgba(0, 0, 0, 0.5);
+      inset 2px 2px 0 #fffaf0,
+      inset -2px -2px 0 #a37820,
+      0 0 18px rgba(242, 160, 61, 0.48),
+      4px 6px 0 rgba(8, 3, 16, 0.56);
   }
   .deck-num {
-    font-family: var(--font-display);
-    font-size: 0.85rem;
-    color: #d4af37;
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    line-height: 1;
+    color: #f2c35a;
   }
   .deck-card.active .deck-num {
     color: #9e2b3a;
   }
   .deck-label {
-    font-family: var(--font-display);
-    font-size: 0.66rem;
-    letter-spacing: 0.02em;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0;
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.08;
+    padding: 0 3px;
   }
   .deck-star {
-    font-size: 0.7rem;
-    color: #d4af37;
+    display: block;
+    width: 15px;
+    height: 15px;
+  }
+  .deck-star svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
   }
   .deck-card::before {
     content: '';
     position: absolute;
     inset: 5px;
-    border-radius: 4px;
-    border: 1px solid rgba(212, 175, 55, 0.38);
+    border-radius: 0;
+    border: 1px dashed rgba(212, 175, 55, 0.5);
     pointer-events: none;
   }
   .deck-card.active::before {
-    border-color: rgba(158, 43, 58, 0.35);
+    border-color: rgba(158, 43, 58, 0.45);
   }
   .deck-card:focus-visible {
-    outline: 2px solid #f2a03d;
+    outline: 2px dotted #f2a03d;
     outline-offset: 3px;
   }
 
-  /* ================= wall clock ================= */
+  /* ================= 16-bit pixel-art wall clock ================= */
   .clock {
-    --size: 256px;
+    --size: 296px;
+    position: relative;
     width: var(--size);
     height: var(--size);
-    border-radius: 50%;
-    padding: 13px;
-    background:
-      radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.28), transparent 45%),
-      conic-gradient(from 20deg, #6b3f22, #94623b, #4e2a14, #84532f, #6b3f22);
-    box-shadow:
-      0 16px 28px rgba(46, 38, 32, 0.42),
-      0 3px 6px rgba(46, 38, 32, 0.32),
-      inset 0 0 0 2px rgba(255, 236, 195, 0.2),
-      inset 0 0 0 4px rgba(40, 20, 8, 0.45);
+    filter: drop-shadow(6px 10px 0 rgba(46, 38, 32, 0.34));
+  }
+  .clock-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    pointer-events: none;
   }
   .clock-face {
     position: relative;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
-    background:
-      linear-gradient(145deg, rgba(255, 255, 255, 0.35), transparent 44%),
-      radial-gradient(circle at 50% 40%, #fcf7ec, #ecdfc4 74%, #d6c39d);
-    box-shadow:
-      inset 0 3px 9px rgba(0, 0, 0, 0.3),
-      inset 0 0 0 3.5px #b8893e,
-      inset 0 0 0 5px rgba(90, 62, 22, 0.45);
-  }
-  .chapter-ring {
-    position: absolute;
-    inset: 15px;
-    border-radius: 50%;
-    border: 1px solid rgba(107, 93, 78, 0.32);
-    pointer-events: none;
-  }
-  .tick {
-    position: absolute;
-    left: 50%;
-    top: 6px;
-    width: 1px;
-    height: 4.5px;
-    margin-left: -0.5px;
-    background: rgba(107, 93, 78, 0.55);
-    transform-origin: 50% calc(var(--size) / 2 - 19px);
-    transform: rotate(calc(var(--t) * 6deg));
-  }
-  .tick.major {
-    width: 2px;
-    height: 9px;
-    margin-left: -1px;
-    background: #4e4033;
   }
   .clock-links li {
-    /* 6 rooms, 60° apart, starting at 12 o'clock */
+    /* 6 rooms, 60° apart, comfortably inside the chapter ring */
     --a: calc(var(--n) * 60deg);
     position: absolute;
     left: 50%;
     top: 50%;
-    transform: rotate(var(--a)) translateY(-76px) rotate(calc(var(--a) * -1));
+    transform: rotate(var(--a)) translateY(-71px) rotate(calc(var(--a) * -1));
   }
   .clock-links a {
     display: block;
     transform: translate(-50%, -50%);
-    font-family: var(--font-display);
-    font-size: 0.74rem;
-    color: #2e2620;
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #2b221c;
     text-decoration: none;
     white-space: nowrap;
     padding: 1px 5px;
-    border-radius: 4px;
-    transition: color 0.15s ease, background 0.15s ease;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    transition: color 0.12s ease, background 0.12s ease;
   }
   .clock-links a:hover,
   .clock-links a:focus-visible {
-    color: #c24a3a;
-    background: rgba(184, 137, 62, 0.15);
+    color: #b83728;
+    background: #fff9ec;
+    border-color: #b8893e;
+    box-shadow: 1px 1px 0 rgba(46, 38, 32, 0.25);
+    outline: none;
   }
   .clock-links a.active {
-    color: #c24a3a;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    color: #fff8ed;
+    background: #b83728;
+    border-color: #5e1810;
+    box-shadow:
+      inset 1px 1px 0 #f28a7a,
+      inset -1px -1px 0 #6e1c12,
+      2px 2px 0 rgba(46, 38, 32, 0.3);
   }
   .hand {
     position: absolute;
     left: 50%;
     bottom: 50%;
-    border-radius: 3px;
-    transform-origin: 50% calc(100% - 8px);
+    border-radius: 0;
+    transform-origin: 50% calc(100% - 7px);
     background: #241d17;
-    box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.25);
+    box-shadow: 2px 2px 0 rgba(46, 38, 32, 0.25);
+    pointer-events: none;
   }
   .hand-hour {
     width: 6px;
-    height: 48px;
+    height: 38px;
     margin-left: -3px;
-    margin-bottom: -8px;
-    clip-path: polygon(50% 0%, 100% 26%, 72% 100%, 28% 100%, 0% 26%);
+    margin-bottom: -7px;
+    border: 1px solid #140f0b;
     transform: rotate(calc(var(--active) * 60deg));
   }
   .hand-minute {
-    width: 3.5px;
-    height: 66px;
-    margin-left: -1.75px;
-    margin-bottom: -8px;
+    width: 4px;
+    height: 52px;
+    margin-left: -2px;
+    margin-bottom: -7px;
     background: #b83728;
+    border: 1px solid #59160e;
     transform: rotate(calc(var(--active) * 60deg + 8deg));
     animation: tick-tock 60s steps(60) infinite;
   }
@@ -313,112 +401,136 @@ const activeIndex = Math.max(
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 13px;
-    height: 13px;
-    margin: -6.5px 0 0 -6.5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 38% 32%, #f6df96, #b8893e 60%, #5e4214);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    display: block;
+    image-rendering: pixelated;
+    pointer-events: none;
+    filter: drop-shadow(1px 2px 0 rgba(46, 38, 32, 0.35));
   }
 
-
-  /* ================= 35mm film strip ================= */
+  /* ================= 16-bit pixel-art 35mm film strip ================= */
   .film-strip {
     position: relative;
     max-width: 100%;
-    padding: 18px 10px 18px;
-    background:
-      repeating-linear-gradient(90deg, #e9dccb 0 7px, transparent 7px 15px) 0 8px / 100% 6px no-repeat,
-      repeating-linear-gradient(90deg, #e9dccb 0 7px, transparent 7px 15px) 0 calc(100% - 5px) / 100% 6px no-repeat,
-      linear-gradient(180deg, #241710, #120a07);
-    border-radius: 3px;
+    padding: 20px 10px 20px;
+    background-color: #160c08;
+    background-image:
+      repeating-linear-gradient(90deg, #e9dccb 0 6px, #090402 6px 8px, transparent 8px 16px),
+      repeating-linear-gradient(90deg, #e9dccb 0 6px, #090402 6px 8px, transparent 8px 16px),
+      repeating-linear-gradient(0deg, rgba(255, 200, 160, 0.04) 0 2px, transparent 2px 4px),
+      linear-gradient(180deg, #261610, #120906);
+    background-size: 100% 6px, 100% 6px, 100% 100%, 100% 100%;
+    background-position: 6px 8px, 6px calc(100% - 6px), 0 0, 0 0;
+    background-repeat: no-repeat;
+    border: 2px solid #090302;
+    border-radius: 2px;
     box-shadow:
-      0 12px 24px rgba(0, 0, 0, 0.6),
-      inset 0 0 0 1px rgba(255, 190, 150, 0.14);
+      inset 1.5px 1.5px 0 rgba(255, 196, 156, 0.2),
+      inset -1.5px -1.5px 0 rgba(0, 0, 0, 0.8),
+      5px 6px 0 rgba(0, 0, 0, 0.62);
     transform: rotate(-1deg);
   }
   .film-edge {
     position: absolute;
     top: 1px;
-    left: 12px;
+    left: 10px;
     right: 8px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-body);
-    font-size: 0.42rem;
-    letter-spacing: 0.16em;
-    color: rgba(242, 172, 95, 0.62);
+    font-family: var(--font-pixel);
+    font-size: 6.5px;
+    letter-spacing: 0.08em;
+    color: rgba(242, 172, 95, 0.78);
     pointer-events: none;
   }
   .film {
     display: flex;
-    gap: 6px;
+    gap: 4px;
   }
   .film li {
     position: relative;
   }
   .frame-idx {
     position: absolute;
-    bottom: -13px;
-    right: 4px;
-    font-family: var(--font-body);
-    font-size: 0.42rem;
-    color: rgba(242, 172, 95, 0.58);
+    bottom: -14px;
+    right: 3px;
+    font-family: var(--font-pixel);
+    font-size: 6.5px;
+    color: rgba(242, 172, 95, 0.72);
     pointer-events: none;
   }
   .frame {
     display: grid;
     place-items: center;
     align-content: center;
+    gap: 2px;
     width: 82px;
-    height: 54px;
+    height: 55px;
     border-radius: 2px;
+    border: 1px solid #0b0403;
     text-decoration: none;
-    background: linear-gradient(160deg, #4a2a1e, #2a1812);
-    box-shadow: inset 0 0 0 1px rgba(255, 200, 170, 0.12);
-    transition: background 0.2s ease, transform 0.2s ease;
+    background-color: #361d15;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 4px),
+      linear-gradient(180deg, #4f2c1f, #2d1811);
+    box-shadow:
+      inset 1.5px 1.5px 0 rgba(255, 200, 170, 0.2),
+      inset -1.5px -1.5px 0 rgba(0, 0, 0, 0.55);
+    transition: background 0.14s ease, transform 0.14s steps(3);
   }
   .frame-no {
-    font-family: var(--font-body);
-    font-size: 0.56rem;
-    letter-spacing: 0.1em;
-    color: rgba(255, 190, 160, 0.55);
+    font-family: var(--font-pixel);
+    font-size: 8px;
+    letter-spacing: 0.06em;
+    color: rgba(255, 196, 166, 0.78);
   }
   .frame-label {
-    font-family: var(--font-display);
-    font-size: 0.74rem;
-    color: #e9cbb8;
+    font-family: var(--font-ui);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #f6dfd0;
   }
   .frame:hover,
   .frame:focus-visible {
-    background: linear-gradient(160deg, #6a3324, #3a1a12);
+    background-color: #5c2a1d;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 4px),
+      linear-gradient(180deg, #753726, #421c12);
     transform: translateY(-2px);
-    outline: none;
-  }
-  .frame:focus-visible {
-    box-shadow: 0 0 0 2px #ff6a4d;
+    outline: 1px dotted #ffb09c;
+    outline-offset: -4px;
   }
   .frame.active {
-    background: radial-gradient(circle at 50% 40%, #ff8a6a, #c2271a 70%);
-    box-shadow: 0 0 18px rgba(255, 70, 40, 0.6);
+    border-color: #ff9c82;
+    background-color: #c92b1d;
+    background-image:
+      repeating-conic-gradient(rgba(255, 168, 138, 0.16) 0% 25%, transparent 0% 50%),
+      linear-gradient(180deg, #e84b35 0%, #b52116 100%);
+    background-size: 6px 6px, cover;
+    box-shadow:
+      inset 1.5px 1.5px 0 #ffb39c,
+      inset -1.5px -1.5px 0 #6e120a,
+      0 0 16px rgba(255, 70, 40, 0.55);
   }
   .frame.active .frame-label {
-    color: #fff4ee;
+    color: #fff6f0;
   }
   .frame.active .frame-no {
-    color: rgba(255, 240, 230, 0.8);
+    color: rgba(255, 240, 230, 0.88);
   }
 
   /* ================= phones: same themed menu, just smaller ================= */
   @media (max-width: 760px) {
     .nav-film {
       display: block;
-      width: min(100%, 380px);
+      width: min(100%, 400px);
     }
     .film-strip {
       width: 100%;
-      padding: 15px 5px;
+      padding: 16px 5px;
     }
     .film {
       display: grid;
@@ -431,56 +543,50 @@ const activeIndex = Math.max(
     .frame {
       width: 100%;
       min-width: 0;
-      height: 44px;
+      height: 46px;
       padding: 0 2px;
       overflow: hidden;
     }
     .frame-label {
-      font-size: clamp(0.45rem, 2.2vw, 0.56rem);
+      font-size: clamp(0.56rem, 2.3vw, 0.68rem);
       max-width: 100%;
       text-align: center;
       line-height: 1.05;
     }
     .deck {
-      padding: 1rem 0 0.2rem 0.6rem;
+      padding: 1rem 0 0.25rem 0.6rem;
     }
     .deck li {
-      margin-left: -16px;
+      margin-left: -14px;
     }
     .deck-card {
-      width: 62px;
-      height: 94px;
+      width: 68px;
+      height: 98px;
       padding: 7px 3px 6px;
     }
     .deck-label {
-      font-size: 0.58rem;
+      font-size: 0.68rem;
     }
     .clock {
-      --size: 200px;
-      padding: 9px;
-    }
-    .chapter-ring {
-      inset: 12px;
-    }
-    .tick {
-      height: 3.5px;
-      transform-origin: 50% calc(var(--size) / 2 - 15px);
-    }
-    .tick.major {
-      height: 6.5px;
+      --size: 214px;
     }
     .clock-links li {
-      transform: rotate(var(--a)) translateY(-50px) rotate(calc(var(--a) * -1));
+      transform: rotate(var(--a)) translateY(-58px) rotate(calc(var(--a) * -1));
     }
     .clock-links a {
-      font-size: 0.6rem;
-      padding: 1px 3px;
+      font-size: 0.72rem;
+      padding: 1px 4px;
     }
     .hand-hour {
-      height: 28px;
+      height: 30px;
     }
     .hand-minute {
-      height: 38px;
+      height: 42px;
+    }
+    .hub {
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
     }
   }
 </style>

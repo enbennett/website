@@ -1,262 +1,299 @@
 ---
-// Direct-drive hi-fi platter, microgrooved vinyl LP, strobe prism, and S-curved chrome tonearm.
-// Sits on the walnut deck rendered in index.astro.
-const grooveRadii = [
-  181, 177, 173, 169, 165, 161, // Track 1
-  153, 149, 145, 141, 137, // Track 2
-  129, 125, 121, 117, 113, 109, // Track 3
-  101, 97, 93, 89, 85, // Track 4
-];
-const silentBands = [157, 133, 105];
+/**
+ * 16-bit Pixel-Art Direct-Drive Hi-Fi Turntable (125×115 integer pixel grid).
+ * Compiled at build time via PixelCanvas into crisp RLE SVG paths with
+ * shape-rendering="crispEdges". Fully interactive: clickable 33/45 RPM keys,
+ * clickable tonearm lift/drop, and pitch control hook.
+ */
+import { PixelCanvas } from '../utils/pixelArt';
+
+// --- Layer 1: Static plinth base, 45-RPM adapter, strobe platter rim & gimbal base ---
+const base = new PixelCanvas(125, 115);
+
+// Top-left recessed 45-RPM aluminum adapter puck
+base.circle(11, 12, 6, '#1b1109');
+base.circle(11, 12, 5, '#b6bbc2');
+base.ring(11, 12, 5, 4.2, '#62666d');
+base.circle(10, 11, 2.5, '#eceff2');
+base.circle(11, 12, 1.5, '#1b1109');
+
+// Platter well shadow & machined aluminum stroboscope rim
+base.circle(52, 57, 53, '#120a05');
+base.circle(52, 57, 51, '#9ca0a8');
+base.ring(52, 57, 51, 49.5, '#e2e5ea');
+base.ring(52, 57, 49.5, 48.2, '#5e626a');
+base.ring(52, 57, 48.2, 47.4, '#efe6d2', 36); // precision strobe dots (outer)
+base.ring(52, 57, 46.8, 46, '#d8a93a', 28); // amber strobe dots (inner)
+base.circle(52, 57, 46, '#23160d', '#190f08'); // dithered dark felt platter mat
+
+// Neon strobe prism housing (bottom-left)
+base.circle(12, 92, 9, '#ff6a1a', '#24140b'); // warm dithered strobe halo
+base.circle(12, 92, 5, '#ff9d3b', '#ff6a1a');
+base.poly([[4, 89], [10, 86], [13, 91], [7, 94]], '#d6dade');
+base.poly([[8, 88], [11, 87], [13, 91], [10, 92]], '#ff9d3b');
+base.px(10, 89, '#fff2c2');
+
+// Gimbal base plate, anti-skate dial, cueing lift & armrest (right side)
+base.circle(112, 24, 9, '#1b1109');
+base.circle(112, 24, 7.5, '#2b1d12');
+base.ring(112, 24, 9, 8.2, '#8c6240');
+
+// Anti-skate rotary dial
+base.circle(120, 35, 3.8, '#1c120a');
+base.circle(120, 35, 2.4, '#c8ccd2');
+base.px(120, 33, '#3c3f44');
+
+// Hydraulic cueing lift bar & lever
+base.line(104, 41, 110, 46, '#232529', 2);
+base.line(104, 41, 109, 45, '#d6dade', 1);
+base.line(104, 36, 102, 31, '#d6dade', 1);
+base.circle(102, 30, 1.5, '#1a120b');
+
+// Armrest post & U-clasp
+base.circle(109, 54, 2, '#1b1109');
+base.rect(108, 53, 3, 2, '#d6dade');
+
+// --- Layer 2: Spinning Pixel Vinyl LP (centered at 52, 57) ---
+const vinyl = new PixelCanvas(125, 115);
+vinyl.circle(52, 57, 45, '#14101a');
+vinyl.ring(52, 57, 45, 44.2, '#2d2638');
+// Concentric pixel microgrooves
+for (const r of [43, 41, 39, 37, 34, 32, 30, 27, 25, 23, 21]) {
+  vinyl.ring(52, 57, r, r - 0.8, r % 2 === 0 ? '#272033' : '#1d1726');
+}
+// Glossy silent bands between tracks
+for (const r of [35.5, 28.5, 22]) {
+  vinyl.ring(52, 57, r, r - 0.9, '#09070c');
+}
+// Anisotropic pixel bowtie specular sheen
+vinyl.poly([[52, 57], [9, 25], [22, 13]], '#4b4560', '#2b2538');
+vinyl.poly([[52, 57], [95, 89], [82, 101]], '#4b4560', '#2b2538');
+vinyl.poly([[52, 57], [14, 21], [19, 17]], '#8b8ca6', '#4b4560');
+vinyl.poly([[52, 57], [90, 93], [85, 97]], '#8b8ca6', '#4b4560');
+
+// Mustard-gold center record label with pixel rim
+vinyl.circle(52, 57, 16.5, '#efc659');
+vinyl.circle(52, 57, 15, '#d8a93a');
+vinyl.circle(50, 55, 10, '#e8bd4c', '#d8a93a');
+vinyl.ring(52, 57, 12, 11.2, '#9c7415');
+vinyl.ring(52, 57, 15, 14.2, '#b0821c');
+// Decorative tiny pixel label grooves
+vinyl.rect(45, 50, 14, 1, '#9c7415');
+vinyl.rect(47, 63, 10, 1, '#9c7415');
+
+// --- Layer 3: Stationary chrome center spindle ---
+const spindle = new PixelCanvas(125, 115);
+spindle.circle(52, 57, 2.2, '#231a12');
+spindle.circle(52, 57, 1.6, '#c6cad0');
+spindle.px(51, 56, '#ffffff');
+
+// --- Layer 4: S-curved pixel chrome tonearm (pivots around 112, 24) ---
+const arm = new PixelCanvas(125, 115);
+// Rear counterweight stub & knurled tracking counterweight
+arm.line(112, 24, 118, 13, '#bfc4cc', 2);
+arm.poly([[114, 12], [120, 15], [117, 21], [111, 18]], '#d6dade');
+arm.poly([[114, 12], [116, 13], [113, 19], [111, 18]], '#232529');
+arm.px(115, 14, '#efc659');
+
+// Drop shadow under S-curved wand
+arm.line(113, 25, 109, 44, '#130b06', 2);
+arm.line(109, 44, 103, 59, '#130b06', 2);
+arm.line(103, 59, 89, 75, '#130b06', 2);
+
+// Main S-curved tubular chrome wand
+arm.line(112, 24, 108, 43, '#8b9096', 3);
+arm.line(108, 43, 102, 58, '#8b9096', 3);
+arm.line(102, 58, 88, 74, '#8b9096', 3);
+arm.line(112, 24, 108, 43, '#eef1f5', 1);
+arm.line(108, 43, 102, 58, '#eef1f5', 1);
+arm.line(102, 58, 88, 74, '#eef1f5', 1);
+
+// Precision gimbal bearing bridge
+arm.rect(108, 21, 8, 6, '#23252a');
+arm.ring(112, 24, 3.2, 2.2, '#d6dade');
+arm.circle(112, 24, 2, '#eef1f5');
+arm.px(112, 24, '#52565c');
+
+// Angled die-cast headshell, finger-lift & gold cartridge tip
+arm.poly([[88, 73], [91, 76], [85, 84], [81, 81]], '#202226');
+arm.line(88, 73, 81, 81, '#d6dade', 1);
+arm.line(91, 76, 94, 79, '#eef1f5', 1); // curved finger lift
+arm.px(84, 80, '#efc659'); // brass screw
+arm.px(86, 81, '#efc659');
+arm.rect(80, 81, 3, 3, '#d8a93a'); // stylus cartridge
+
+const baseLayers = base.compile();
+const vinylLayers = vinyl.compile();
+const spindleLayers = spindle.compile();
+const armLayers = arm.compile();
 ---
 
 <svg
   class="record-player"
-  viewBox="0 0 500 460"
+  viewBox="0 0 125 115"
+  shape-rendering="crispEdges"
   role="img"
   aria-labelledby="rp-title rp-desc"
   xmlns="http://www.w3.org/2000/svg"
 >
-  <title id="rp-title">A spinning direct-drive turntable</title>
-  <desc id="rp-desc">A microgrooved vinyl record turning on a stroboscope platter with a glowing strobe prism and an S-curved chrome tonearm.</desc>
+  <title id="rp-title">A spinning pixel-art direct-drive turntable</title>
+  <desc id="rp-desc">A 16-bit pixel-art vinyl record turning on a stroboscope platter with glowing strobe prism, 33/45 RPM buttons, and an S-curved chrome tonearm.</desc>
 
-  <defs>
-    <linearGradient id="rp-chrome" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fbfcfd" />
-      <stop offset="0.32" stop-color="#d8dce0" />
-      <stop offset="0.5" stop-color="#8b9096" />
-      <stop offset="0.68" stop-color="#e3e6ea" />
-      <stop offset="1" stop-color="#696d73" />
-    </linearGradient>
-    <linearGradient id="rp-arm-tube" x1="0" y1="0" x2="1" y2="0.3">
-      <stop offset="0" stop-color="#7c8086" />
-      <stop offset="0.35" stop-color="#fafbfc" />
-      <stop offset="0.6" stop-color="#c8ccd2" />
-      <stop offset="1" stop-color="#5e6268" />
-    </linearGradient>
-    <radialGradient id="rp-chrome-hub" cx="0.38" cy="0.32" r="0.68">
-      <stop offset="0" stop-color="#ffffff" />
-      <stop offset="0.5" stop-color="#c6cad0" />
-      <stop offset="1" stop-color="#666a70" />
-    </radialGradient>
-    <radialGradient id="rp-platter-rim" cx="0.46" cy="0.42" r="0.56">
-      <stop offset="0.86" stop-color="#2a2826" />
-      <stop offset="0.92" stop-color="#d8dadf" />
-      <stop offset="0.96" stop-color="#7e8288" />
-      <stop offset="1" stop-color="#c9ccd2" />
-    </radialGradient>
-    <radialGradient id="rp-felt" cx="0.5" cy="0.44" r="0.6">
-      <stop offset="0" stop-color="#2c1d11" />
-      <stop offset="1" stop-color="#170f08" />
-    </radialGradient>
-    <radialGradient id="rp-label-grad" cx="0.42" cy="0.36" r="0.72">
-      <stop offset="0" stop-color="#f5d169" />
-      <stop offset="0.58" stop-color="#d8a93a" />
-      <stop offset="1" stop-color="#ad7f1c" />
-    </radialGradient>
-    <radialGradient id="rp-strobe-glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#ffb84d" stop-opacity="0.85" />
-      <stop offset="0.55" stop-color="#ff6a1a" stop-opacity="0.35" />
-      <stop offset="1" stop-color="#ff6a1a" stop-opacity="0" />
-    </radialGradient>
-    <!-- Dual specular sheen across the microgrooves -->
-    <linearGradient id="rp-sheen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
-      <stop offset="0.42" stop-color="#cfeeff" stop-opacity="0.16" />
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.34" />
-      <stop offset="0.58" stop-color="#ffe9c4" stop-opacity="0.16" />
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
-    </linearGradient>
-    <clipPath id="rp-clip">
-      <circle cx="210" cy="230" r="188" />
-    </clipPath>
-  </defs>
-
-  <!-- Recessed 45-RPM machined aluminum adapter puck (top-left corner) -->
-  <g class="adapter-45">
-    <circle cx="44" cy="46" r="22" fill="#1b1109" stroke="#7d5638" stroke-width="0.8" />
-    <circle cx="44" cy="46" r="18.5" fill="url(#rp-chrome-hub)" stroke="#4e5157" stroke-width="0.8" />
-    <circle cx="44" cy="46" r="11" fill="none" stroke="#7c8086" stroke-width="0.9" stroke-dasharray="12 11" />
-    <circle cx="44" cy="46" r="4" fill="#1b1109" />
+  <!-- Static pixel plinth, 45 adapter & platter rim -->
+  <g class="plinth-base">
+    {baseLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </g>
 
-  <!-- Platter well shadow + machined beveled aluminum stroboscope rim -->
-  <circle cx="210" cy="230" r="212" fill="#120a05" />
-  <circle cx="210" cy="230" r="206" fill="url(#rp-platter-rim)" stroke="#1a120c" stroke-width="1" />
-  <!-- Dual-row precision stroboscope markings -->
-  <circle cx="210" cy="230" r="201.5" fill="none" stroke="#efe6d2" stroke-width="2.6" stroke-dasharray="1.6 5.4" opacity="0.78" />
-  <circle cx="210" cy="230" r="197.5" fill="none" stroke="#d8a93a" stroke-width="2.4" stroke-dasharray="2.1 6.2" opacity="0.82" />
-  <!-- Stationary rubber/felt platter mat -->
-  <circle cx="210" cy="230" r="193" fill="url(#rp-felt)" stroke="#3b2718" stroke-width="1.2" />
-
-  <!-- Neon strobe illuminator prism + 33 / 45 RPM speed selector switches (bottom-left) -->
-  <g class="plinth-left">
-    <circle cx="52" cy="372" r="34" fill="url(#rp-strobe-glow)" />
-    <g transform="translate(22 356) rotate(-32)">
-      <rect x="0" y="0" width="22" height="15" rx="3" fill="url(#rp-chrome)" stroke="#2c2018" stroke-width="1" />
-      <rect x="14" y="2.5" width="6" height="10" rx="1.5" fill="#ff9436" />
+  <!-- Interactive pixel 33 & 45 RPM tactile micro-buttons (bottom-left) -->
+  <g class="plinth-left" transform="translate(3 100)">
+    <rect x="0" y="0" width="22" height="10" fill="#180f08" />
+    <rect x="0" y="0" width="22" height="1" fill="#6c492e" />
+    <g class="rpm-key active" data-rp-rpm="33" role="button" tabindex="0" aria-label="Set 33⅓ RPM" data-sfx="switch">
+      <rect x="1" y="1" width="9" height="8" class="rpm-key-bg" />
+      <rect x="1" y="1" width="9" height="1" fill="#ffffff" opacity="0.55" />
+      <rect x="2" y="2" width="2" height="2" class="rpm-led" />
+      <text x="5.6" y="7.7" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="3.4" fill="#1c140e">33</text>
     </g>
-    <!-- 33 & 45 RPM tactile micro-buttons -->
-    <g transform="translate(14 404)">
-      <rect x="0" y="0" width="58" height="24" rx="4" fill="#180f08" stroke="#6c492e" stroke-width="0.8" />
-      <rect x="3" y="3" width="24" height="18" rx="2" fill="url(#rp-chrome)" />
-      <circle cx="8" cy="7.5" r="2" fill="#ff9d3b" />
-      <text x="17" y="15.5" text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="7.5" font-weight="700" fill="#231a12">33</text>
-      <rect x="31" y="3" width="24" height="18" rx="2" fill="#9ea2a8" />
-      <text x="43" y="15.5" text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="7.5" font-weight="700" fill="#2b241d">45</text>
+    <g class="rpm-key" data-rp-rpm="45" role="button" tabindex="0" aria-label="Set 45 RPM" data-sfx="switch">
+      <rect x="12" y="1" width="9" height="8" class="rpm-key-bg" />
+      <rect x="12" y="1" width="9" height="1" fill="#ffffff" opacity="0.55" />
+      <rect x="13" y="2" width="2" height="2" class="rpm-led" />
+      <text x="16.6" y="7.7" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="3.4" fill="#1c140e">45</text>
     </g>
   </g>
 
-  <!-- ==================== SPINNING VINYL LP ==================== -->
+  <!-- Spinning pixel vinyl LP -->
   <g class="vinyl">
-    <!-- Outer vinyl disc with subtle lead-in rim highlight -->
-    <circle cx="210" cy="230" r="188" fill="#120f17" stroke="#2d2636" stroke-width="1.2" />
-    <circle cx="210" cy="230" r="185" fill="none" stroke="#26202e" stroke-width="1.4" />
-
-    <!-- Fine microgrooves -->
-    <g fill="none">
-      {grooveRadii.map((r, i) => (
-        <circle
-          cx="210"
-          cy="230"
-          r={r}
-          stroke={i % 3 === 0 ? '#2a2333' : '#1f1927'}
-          stroke-width={i % 2 === 0 ? '0.95' : '0.7'}
-        />
-      ))}
-      {/* Darker glossy silent bands between tracks */}
-      {silentBands.map((r) => (
-        <circle cx="210" cy="230" r={r} stroke="#0a080d" stroke-width="3.2" />
-      ))}
-      {/* Inner run-out groove area */}
-      <circle cx="210" cy="230" r="76" stroke="#2c2436" stroke-width="0.9" stroke-dasharray="40 12" />
-      <circle cx="210" cy="230" r="69" stroke="#d8a93a" stroke-width="0.8" opacity="0.28" />
-    </g>
-
-    <!-- Anisotropic bowtie sheen cones rotating with the vinyl -->
-    <g clip-path="url(#rp-clip)">
-      <polygon points="210,230 14,96 92,36" fill="url(#rp-sheen)" opacity="0.9" />
-      <polygon points="210,230 406,364 328,424" fill="url(#rp-sheen)" opacity="0.85" />
-      <rect x="22" y="196" width="376" height="68" fill="url(#rp-sheen)" opacity="0.35" transform="rotate(-32 210 230)" />
-    </g>
-
-    <!-- Clean center record label (no stars or text) -->
-    <circle cx="210" cy="230" r="66" fill="none" stroke="#efc659" stroke-width="2.2" opacity="0.85" />
-    <circle cx="210" cy="230" r="60" fill="url(#rp-label-grad)" />
-    <circle cx="210" cy="230" r="48" fill="none" stroke="#9c7415" stroke-width="1.4" opacity="0.75" />
+    {vinylLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </g>
 
-  <!-- Stationary machined chrome center spindle (stays fixed to room lighting) -->
-  <circle cx="210" cy="230" r="6.8" fill="#231a12" opacity="0.5" />
-  <circle cx="210" cy="230" r="5.4" fill="url(#rp-chrome-hub)" stroke="#4c4f55" stroke-width="0.7" />
-  <circle cx="208.5" cy="228.5" r="1.6" fill="#ffffff" opacity="0.9" />
-
-  <!-- Stationary tonearm rest clasp, cueing lift bar & anti-skate dial -->
-  <g class="controls-extra">
-    <!-- Gimbal base plate -->
-    <circle cx="450" cy="98" r="34" fill="#1b1109" stroke="#8c6240" stroke-width="1" />
-    <circle cx="450" cy="98" r="28" fill="#271a10" stroke="#59402b" stroke-width="0.9" />
-
-    <!-- Anti-skate rotary dial with calibration ticks -->
-    <circle cx="485" cy="142" r="13.5" fill="#1c120a" stroke="#a9714b" stroke-width="0.8" />
-    <circle cx="485" cy="142" r="11" fill="none" stroke="#d9d2c4" stroke-width="1" stroke-dasharray="1.2 3.4" opacity="0.65" />
-    <circle cx="485" cy="142" r="8" fill="url(#rp-chrome-hub)" />
-    <line x1="485" y1="142" x2="485" y2="135.5" stroke="#3c3f44" stroke-width="1.8" stroke-linecap="round" />
-
-    <!-- Hydraulic cueing lift platform & lever -->
-    <path d="M418 164 Q432 172 440 186" fill="none" stroke="#2c2e33" stroke-width="5" stroke-linecap="round" />
-    <path d="M418 164 Q432 172 440 186" fill="none" stroke="url(#rp-chrome)" stroke-width="2.4" stroke-linecap="round" />
-    <line x1="418" y1="146" x2="410" y2="124" stroke="url(#rp-chrome)" stroke-width="3.2" stroke-linecap="round" />
-    <circle cx="409" cy="122" r="4.2" fill="#1a120b" stroke="#c8ccd2" stroke-width="1" />
-
-    <!-- Armrest post & U-clasp -->
-    <circle cx="436" cy="216" r="7" fill="#1b1109" stroke="#7a5538" stroke-width="0.8" />
-    <path d="M431 212 V220 H441 V212" fill="none" stroke="url(#rp-chrome)" stroke-width="2.4" stroke-linecap="round" />
+  <!-- Stationary pixel center spindle -->
+  <g>
+    {spindleLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </g>
 
-  <!-- ==================== S-CURVED TUBULAR TONEARM & HEADSHELL ==================== -->
-  <g class="tonearm">
-    <!-- Rear counterweight stub & knurled tracking-force counterweight -->
-    <line x1="450" y1="98" x2="474" y2="54" stroke="url(#rp-arm-tube)" stroke-width="7" stroke-linecap="round" />
-    <g transform="translate(468 64) rotate(-61)">
-      <rect x="-11" y="-15" width="22" height="30" rx="4" fill="url(#rp-chrome)" stroke="#3e4146" stroke-width="0.9" />
-      <rect x="-11" y="-15" width="6" height="30" rx="2" fill="#232529" />
-      <line x1="-5" y1="-10" x2="-8" y2="-10" stroke="#efc659" stroke-width="1.1" />
-      <line x1="-5" y1="-3" x2="-9" y2="-3" stroke="#d9d2c4" stroke-width="0.9" />
-      <line x1="-5" y1="4" x2="-9" y2="4" stroke="#d9d2c4" stroke-width="0.9" />
-      <line x1="-5" y1="11" x2="-8" y2="11" stroke="#d9d2c4" stroke-width="0.9" />
-    </g>
-
-    <!-- S-curved tubular chrome arm wand sweeping down toward the record grooves -->
-    <path
-      d="M450 98 C432 138, 434 188, 412 228 C394 260, 372 280, 354 298"
-      fill="none"
-      stroke="rgba(0,0,0,0.42)"
-      stroke-width="9.5"
-      stroke-linecap="round"
-      transform="translate(2 4)"
-    />
-    <path
-      d="M450 98 C432 138, 434 188, 412 228 C394 260, 372 280, 354 298"
-      fill="none"
-      stroke="url(#rp-arm-tube)"
-      stroke-width="7.8"
-      stroke-linecap="round"
-    />
-    <path
-      d="M449 98 C431 138, 433 188, 411 228 C393 260, 371 280, 353 298"
-      fill="none"
-      stroke="#ffffff"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      opacity="0.65"
-    />
-
-    <!-- Precision gimbal bearing bridge & pivot screw -->
-    <rect x="433" y="86" width="34" height="24" rx="5" fill="#23252a" stroke="url(#rp-chrome)" stroke-width="2" transform="rotate(-28 450 98)" />
-    <circle cx="450" cy="98" r="11" fill="url(#rp-chrome-hub)" stroke="#44474d" stroke-width="1" />
-    <line x1="446" y1="98" x2="454" y2="98" stroke="#52565c" stroke-width="1.6" />
-
-    <!-- Locking collar + angled die-cast headshell, cartridge & curved finger-lift -->
-    <g transform="translate(354 298) rotate(38)">
-      <!-- Locking collar -->
-      <rect x="-5" y="-6" width="10" height="8" rx="1.5" fill="url(#rp-chrome)" stroke="#44474d" stroke-width="0.7" />
-      <!-- Curved chrome finger-lift -->
-      <path d="M5 6 C16 6, 22 12, 20 20" fill="none" stroke="url(#rp-chrome)" stroke-width="2.4" stroke-linecap="round" />
-      <!-- Headshell body with weight-relief perforations -->
-      <path d="M-7 2 H7 L9 32 L5 38 H-5 L-9 32 Z" fill="#202226" stroke="url(#rp-chrome)" stroke-width="1.3" />
-      <circle cx="0" cy="11" r="2" fill="#0f1013" />
-      <circle cx="0" cy="18" r="2" fill="#0f1013" />
-      <!-- Brass cartridge mounting screws & stylus guard -->
-      <circle cx="-3.2" cy="27" r="1.3" fill="#efc659" />
-      <circle cx="3.2" cy="27" r="1.3" fill="#efc659" />
-      <rect x="-4" y="34" width="8" height="5" rx="1" fill="#d8a93a" />
-    </g>
+  <!-- Interactive pixel S-curved tonearm -->
+  <g class="tonearm" role="button" tabindex="0" aria-label="Lift or drop tonearm" data-sfx="tonearm">
+    <title>Click to lift or drop the needle</title>
+    {armLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </g>
 </svg>
+
+<script>
+  const player = document.querySelector<SVGSVGElement>('.record-player');
+  if (player) {
+    let playing = true;
+    let rpm: 33 | 45 = 33;
+    let pitch = 0;
+
+    const rpmKeys = Array.from(player.querySelectorAll<SVGGElement>('[data-rp-rpm]'));
+    const tonearm = player.querySelector<SVGGElement>('.tonearm');
+
+    function syncPlayer() {
+      const baseDur = rpm === 33 ? 4.2 : 2.95;
+      const dur = baseDur / (1 + pitch / 100);
+      player?.style.setProperty('--rp-dur', `${dur.toFixed(2)}s`);
+      player?.classList.toggle('is-paused', !playing);
+      rpmKeys.forEach((k) => {
+        k.classList.toggle('active', Number(k.dataset.rpRpm) === rpm);
+      });
+    }
+
+    function togglePlay() {
+      playing = !playing;
+      syncPlayer();
+    }
+
+    tonearm?.addEventListener('click', togglePlay);
+    tonearm?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    rpmKeys.forEach((key) => {
+      const pick = () => {
+        rpm = Number(key.dataset.rpRpm) === 45 ? 45 : 33;
+        syncPlayer();
+      };
+      key.addEventListener('click', pick);
+      key.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          pick();
+        }
+      });
+    });
+
+    window.addEventListener('turntable-pitch', (ev) => {
+      const detail = (ev as CustomEvent<number>).detail;
+      if (typeof detail === 'number') {
+        pitch = detail;
+        syncPlayer();
+      }
+    });
+
+    syncPlayer();
+  }
+</script>
 
 <style>
   .record-player {
     width: 100%;
     height: auto;
     display: block;
+    image-rendering: pixelated;
   }
 
-  /* Gently cue the S-arm inward across the grooves on hover */
+  .rpm-key {
+    cursor: pointer;
+    outline: none;
+  }
+  .rpm-key-bg {
+    fill: #9ea2a8;
+    transition: fill 0.14s ease;
+  }
+  .rpm-key.active .rpm-key-bg {
+    fill: #dfe3e8;
+  }
+  .rpm-key:hover .rpm-key-bg {
+    filter: brightness(1.08);
+  }
+  .rpm-led {
+    fill: #3d2c1e;
+    transition: fill 0.14s ease;
+  }
+  .rpm-key.active .rpm-led {
+    fill: #ff9d3b;
+  }
+
+  /* Pivot S-arm cleanly around gimbal center (112, 24) */
   .tonearm {
+    cursor: pointer;
+    outline: none;
     transform-box: view-box;
-    transform-origin: 450px 98px;
+    transform-origin: 112px 24px;
     transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.25, 1);
   }
-  .record-player:hover .tonearm {
+  .record-player:not(.is-paused):hover .tonearm {
     transform: rotate(4.5deg);
   }
+  .record-player.is-paused .tonearm {
+    transform: rotate(-16deg);
+  }
+  .record-player.is-paused .plinth-left {
+    opacity: 0.72;
+  }
 
-  /* Rotate around the true platter center (210, 230) in viewBox units */
+  /* Rotate pixel vinyl in crisp stepped frames around platter center (52, 57) */
   .vinyl {
     transform-box: view-box;
-    transform-origin: 210px 230px;
-    animation: rp-spin 4.2s linear infinite;
+    transform-origin: 52px 57px;
+    animation: rp-spin var(--rp-dur, 4.2s) steps(24) infinite;
+  }
+  .record-player.is-paused .vinyl {
+    animation-play-state: paused;
   }
 
   @keyframes rp-spin {

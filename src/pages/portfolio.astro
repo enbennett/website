@@ -9,7 +9,60 @@ import RoomSky from '../components/portfolio/RoomSky.astro';
 import ClothDecor from '../components/portfolio/ClothDecor.astro';
 import ProjectReadings from '../components/portfolio/ProjectReadings.astro';
 import { PROJECTS, SITE_META } from '../data/siteConfig';
+import { PixelCanvas } from '../utils/pixelArt';
 import { withBase } from '../utils/url';
+
+// 24×36 crisp pixel-art tarot card back medallion
+const backCv = new PixelCanvas(24, 36);
+backCv.rect(2, 2, 20, 32, '#2d1547');
+backCv.rect(2, 2, 20, 1, '#e7c766');
+backCv.rect(2, 33, 20, 1, '#e7c766');
+backCv.rect(2, 2, 1, 32, '#e7c766');
+backCv.rect(21, 2, 1, 32, '#e7c766');
+backCv.ring(12, 18, 6.5, 5.5, '#f2c35a');
+backCv.line(12, 9, 12, 27, '#f2c35a');
+backCv.line(5, 18, 19, 18, '#f2c35a');
+backCv.line(8, 14, 16, 22, '#d4af37');
+backCv.line(16, 14, 8, 22, '#d4af37');
+backCv.circle(12, 18, 2, '#fff0b8');
+backCv.circle(12, 7, 1.5, '#e7c766');
+backCv.circle(12, 29, 1.5, '#e7c766');
+const backMedallionLayers = backCv.compile();
+
+// 44×44 16-bit pixel-art Magic 8-Ball (glossy obsidian orb + sapphire fluid window + pixel indigo die)
+const ballCv = new PixelCanvas(44, 44);
+// Outer obsidian sphere + stepped shading
+ballCv.circle(22, 22, 21.4, '#040308');
+ballCv.circle(22, 22, 20.2, '#13111f');
+// Upper-left dithered sheen + crisp pixel specular glint
+ballCv.circle(16, 15, 11, '#1d1a30', '#13111f');
+ballCv.ellipse(14, 11, 5.5, 3.2, '#3a3559');
+ballCv.ellipse(13, 10, 3.4, 1.8, '#7a75a6');
+ballCv.rect(11, 9, 3, 2, '#eef0ff');
+ballCv.px(15, 8, '#c5c7eb');
+// Subtle warm velvet bounce-light along lower-right rim
+ballCv.ring(22, 22, 19.6, 18.4, '#241838');
+ballCv.circle(24, 24, 17.5, '#13111f');
+// Restore upper-left highlights over inner base fill
+ballCv.ellipse(14, 11, 5.5, 3.2, '#3a3559');
+ballCv.ellipse(13, 10, 3.4, 1.8, '#7a75a6');
+ballCv.rect(11, 9, 3, 2, '#eef0ff');
+ballCv.px(15, 8, '#c5c7eb');
+// Recessed bezel & sapphire liquid porthole window
+ballCv.circle(22, 22, 13.4, '#2e2a42');
+ballCv.ring(22, 22, 13.4, 12.2, '#08070f');
+ballCv.circle(22, 22, 11.8, '#070e33');
+ballCv.circle(22, 22, 10.6, '#0d1b57', '#070e33');
+// Crisp pixel indigo fortune die triangle floating in liquid
+ballCv.poly([[22, 32], [12, 16], [32, 16]], '#263fa8');
+ballCv.line(12, 16, 32, 16, '#5778f5', 1);
+ballCv.line(12, 16, 22, 32, '#3b59d4', 1);
+ballCv.line(32, 16, 22, 32, '#172770', 1);
+// Glass specular curve on upper-left of porthole
+ballCv.px(15, 13, '#809bff');
+ballCv.px(16, 12, '#c8d6ff');
+ballCv.px(17, 12, '#809bff');
+const eightBallLayers = ballCv.compile();
 ---
 
 <Layout
@@ -37,6 +90,7 @@ import { withBase } from '../utils/url';
           <a href={SITE_META.github} target="_blank" rel="noopener noreferrer" class="ghost-btn">GitHub ↗</a>
           <a href={SITE_META.scholar} target="_blank" rel="noopener noreferrer" class="ghost-btn">Google Scholar ↗</a>
           <a href="#demo-bench" class="ghost-btn">Live demos ↓</a>
+          <button type="button" class="ghost-btn draw-btn" id="draw-random-card" data-sfx="card">✦ Draw a random card</button>
         </div>
       </div>
     </header>
@@ -55,13 +109,8 @@ import { withBase } from '../utils/url';
               <a class="tcard" href={`#reading-${proj.id}`} aria-label={`${proj.arcanaTitle}: ${proj.title}`}>
                 <span class="tcard-inner">
                   <span class="tcard-back" aria-hidden="true">
-                    <svg class="back-medallion" viewBox="-40 -60 80 120">
-                      <rect x="-32" y="-52" width="64" height="104" rx="5" fill="none" stroke="#e7c766" stroke-width="1" opacity="0.7" />
-                      <circle r="18" fill="none" stroke="#f2c35a" stroke-width="1.2" />
-                      <circle r="11" fill="none" stroke="#f2c35a" stroke-width="0.8" stroke-dasharray="2 2" />
-                      <polygon points="0,-24 3,-6 21,0 3,6 0,24 -3,6 -21,0 -3,-6" fill="#f2c35a" opacity="0.88" />
-                      <circle cy="-36" r="4" fill="none" stroke="#e7c766" stroke-width="0.9" />
-                      <circle cy="36" r="4" fill="none" stroke="#e7c766" stroke-width="0.9" />
+                    <svg class="back-medallion" viewBox="0 0 24 36" shape-rendering="crispEdges">
+                      {backMedallionLayers.map((l) => <path d={l.d} fill={l.color} />)}
                     </svg>
                   </span>
                   <span class="tcard-face">
@@ -91,12 +140,11 @@ import { withBase } from '../utils/url';
         </p>
 
         <div class="eight-ball-wrap">
-          <button type="button" class="eight-ball" id="eight-ball" aria-describedby="eight-ball-hint">
-            <span class="ball-window">
-              <span class="ball-triangle">
-                <span class="ball-answer" id="eight-ball-answer" aria-live="polite">Ask the 8-ball</span>
-              </span>
-            </span>
+          <button type="button" class="eight-ball" id="eight-ball" aria-describedby="eight-ball-hint" data-sfx="card">
+            <svg class="eight-ball-svg" viewBox="0 0 44 44" shape-rendering="crispEdges" aria-hidden="true">
+              {eightBallLayers.map((l) => <path d={l.d} fill={l.color} />)}
+            </svg>
+            <span class="ball-answer" id="eight-ball-answer" aria-live="polite">Ask the 8-ball</span>
           </button>
           <p class="ball-hint" id="eight-ball-hint">Ask a yes-or-no question, then shake it.</p>
         </div>
@@ -106,6 +154,11 @@ import { withBase } from '../utils/url';
     <!-- ============ Interactive demo workbench ============ -->
     <section id="demo-bench" class="bench-wrap wrap" aria-labelledby="bench-heading">
       <div class="bench-card">
+        <div class="retro-winbar bench-winbar" aria-hidden="true">
+          <span class="retro-winbar-title"><span class="retro-led is-lit"></span>DEMO_WORKBENCH.EXE — 4 LIVE BROWSER MODULES</span>
+          <span class="retro-winbar-pips"><i>_</i><i>□</i><i>×</i></span>
+        </div>
+        <div class="bench-inner">
         <div class="bench-header">
           <div>
             <h2 id="bench-heading">Try the Demos Live</h2>
@@ -137,6 +190,7 @@ import { withBase } from '../utils/url';
         </div>
         <div class="bench-panel" role="tabpanel" id="panel-palette" aria-labelledby="tab-palette" data-demo-panel="palette" hidden>
           <PaletteQuantizerLab />
+        </div>
         </div>
       </div>
     </section>
@@ -216,6 +270,22 @@ import { withBase } from '../utils/url';
       if ((e.target as HTMLElement).closest('li:last-child')) spread.classList.remove('dealing');
     });
   }
+
+  // ---- draw a random project card ----
+  const drawBtn = document.getElementById('draw-random-card');
+  const spreadItems = Array.from(document.querySelectorAll<HTMLLIElement>('.spread > li'));
+  let lastDraw = -1;
+  drawBtn?.addEventListener('click', () => {
+    if (!spreadItems.length) return;
+    let pickIdx = Math.floor(Math.random() * spreadItems.length);
+    if (pickIdx === lastDraw && spreadItems.length > 1) pickIdx = (pickIdx + 1) % spreadItems.length;
+    lastDraw = pickIdx;
+    spreadItems.forEach((li, idx) => li.classList.toggle('is-drawn', idx === pickIdx));
+    const chosen = spreadItems[pickIdx];
+    const link = chosen.querySelector<HTMLAnchorElement>('a.tcard');
+    chosen.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    link?.focus({ preventScroll: true });
+  });
 
   // ---- magic 8-ball ----
   const answers = [
@@ -314,37 +384,59 @@ import { withBase } from '../utils/url';
   .ghost-btn {
     display: inline-flex;
     align-items: center;
-    padding: 0.48rem 1rem;
-    border-radius: 6px;
-    font-size: 0.88rem;
-    font-weight: 600;
+    padding: 0.5rem 1.05rem;
+    border-radius: 2px;
+    border: 1px solid #0c0518;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
     text-decoration: none;
-    transition: transform 0.15s ease, border-color 0.15s ease;
+    transition: filter 0.1s ease;
   }
   .gold-btn {
-    background: var(--accent);
+    background: linear-gradient(180deg, #e7c65a 0%, #d4af37 55%, #b58d22 100%);
     color: #190f2b;
-    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
+    box-shadow:
+      inset 1.5px 1.5px 0 #fff1b8,
+      inset -1.5px -1.5px 0 #75560f,
+      2px 2px 0 rgba(10, 4, 20, 0.58);
   }
   .ghost-btn {
-    border: 1px solid rgba(212, 175, 55, 0.42);
     color: var(--ink);
-    background: rgba(58, 33, 82, 0.45);
+    background: linear-gradient(180deg, #4b2a70 0%, #351d52 55%, #26133d 100%);
+    box-shadow:
+      inset 1.5px 1.5px 0 #8c60ba,
+      inset -1.5px -1.5px 0 #140824,
+      2px 2px 0 rgba(10, 4, 20, 0.58);
   }
   .gold-btn:hover,
   .ghost-btn:hover {
-    transform: translateY(-1px);
-    border-color: var(--accent);
+    filter: brightness(1.09);
+    outline: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
+    outline-offset: -4px;
+  }
+  .gold-btn:active {
+    box-shadow:
+      inset 2px 2px 0 #75560f,
+      inset -1px -1px 0 #fff1b8;
+    transform: translate(1px, 1px);
+  }
+  .ghost-btn:active {
+    box-shadow:
+      inset 2px 2px 0 #140824,
+      inset -1px -1px 0 #8c60ba;
+    transform: translate(1px, 1px);
   }
 
-  /* ================= velvet cloth ================= */
+  /* ================= pixel-dithered velvet cloth ================= */
   .cloth {
-    --velvet-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.55 0 0 0 0 0.9 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --velvet-noise: repeating-conic-gradient(rgba(115, 68, 160, 0.14) 0% 25%, transparent 0% 50%) 0 0 / 8px 8px;
     position: relative;
     overflow: hidden;
     margin: var(--space-3) 0 var(--space-5);
     padding: clamp(3.4rem, 6vw, 4.8rem) var(--space-4) clamp(3rem, 5vw, 4rem);
-    --damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='none' stroke='%23e7c766' stroke-opacity='.10' stroke-width='1.2'%3E%3Cpath d='M45 8 C 58 24 58 36 45 45 C 32 36 32 24 45 8 Z'/%3E%3Cpath d='M45 82 C 58 66 58 54 45 45 C 32 54 32 66 45 82 Z'/%3E%3Cpath d='M8 45 C 24 32 36 32 45 45 C 36 58 24 58 8 45 Z'/%3E%3Cpath d='M82 45 C 66 32 54 32 45 45 C 54 58 66 58 82 45 Z'/%3E%3Ccircle cx='45' cy='45' r='4'/%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='90' cy='0' r='3'/%3E%3Ccircle cx='0' cy='90' r='3'/%3E%3Ccircle cx='90' cy='90' r='3'/%3E%3C/g%3E%3C/svg%3E");
+    --damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cg fill='%23e7c766' fill-opacity='.13'%3E%3Crect x='7' y='1' width='2' height='2'/%3E%3Crect x='6' y='3' width='4' height='2'/%3E%3Crect x='7' y='5' width='2' height='6'/%3E%3Crect x='5' y='7' width='6' height='2'/%3E%3Crect x='6' y='11' width='4' height='2'/%3E%3Crect x='7' y='13' width='2' height='2'/%3E%3Crect x='1' y='7' width='2' height='2'/%3E%3Crect x='13' y='7' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E");
     background:
       var(--velvet-noise),
       var(--damask),
@@ -534,7 +626,8 @@ import { withBase } from '../utils/url';
       0 18px 30px rgba(0, 0, 0, 0.55),
       0 3px 6px rgba(0, 0, 0, 0.4);
   }
-  .spread li:hover .tcard-face {
+  .spread li:hover .tcard-face,
+  .spread li.is-drawn .tcard-face {
     box-shadow:
       inset 0 0 0 4px #f7ecd0,
       inset 0 0 0 5.5px #b8902f,
@@ -542,6 +635,10 @@ import { withBase } from '../utils/url';
       inset 0 0 0 9px rgba(184, 144, 47, 0.6),
       0 0 34px rgba(242, 160, 61, 0.55),
       0 22px 34px rgba(0, 0, 0, 0.6);
+  }
+  .spread li.is-drawn {
+    z-index: 9;
+    transform: translateY(-20px) scale(1.06) rotate(0deg) !important;
   }
   .tcard-num {
     margin-top: 3px;
@@ -609,11 +706,15 @@ import { withBase } from '../utils/url';
     margin: 0;
     font-size: 1rem;
     color: var(--ink);
-    padding: 1rem 1.2rem;
-    background: rgba(20, 11, 36, 0.55);
-    border: 1px solid rgba(212, 175, 55, 0.35);
-    border-radius: 10px;
-    backdrop-filter: blur(2px);
+    padding: 1rem 1.25rem;
+    background-color: rgba(24, 12, 42, 0.86);
+    background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px);
+    border: 2px solid #b8902f;
+    border-radius: 2px;
+    box-shadow:
+      inset 1.5px 1.5px 0 rgba(252, 224, 134, 0.35),
+      inset -1.5px -1.5px 0 rgba(10, 4, 20, 0.8),
+      5px 5px 0 rgba(8, 3, 16, 0.55);
   }
   .fortune strong {
     color: #f2c35a;
@@ -623,41 +724,39 @@ import { withBase } from '../utils/url';
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.55rem;
   }
   .eight-ball {
     position: relative;
-    width: 142px;
-    height: 142px;
+    width: 158px;
+    height: 158px;
     border: 0;
     padding: 0;
-    border-radius: 50%;
+    background: transparent;
     cursor: pointer;
     display: grid;
     place-items: center;
-    background:
-      radial-gradient(ellipse 26px 14px at 31% 20%, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0) 75%),
-      radial-gradient(circle at 34% 28%, #5e5c70 0%, #22202c 24%, #09080e 62%, #020204 100%);
-    box-shadow:
-      0 20px 30px rgba(0, 0, 0, 0.65),
-      0 0 24px rgba(212, 175, 55, 0.12),
-      inset -8px -12px 20px rgba(0, 0, 0, 0.7),
-      inset 3px 4px 10px rgba(255, 240, 210, 0.14);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    filter: drop-shadow(0 10px 0 rgba(6, 2, 14, 0.55)) drop-shadow(0 0 18px rgba(212, 175, 55, 0.14));
+    transition: transform 0.16s steps(3), filter 0.18s ease;
+  }
+  .eight-ball-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
   }
   .eight-ball:hover {
-    transform: translateY(-3px);
-    box-shadow:
-      0 24px 34px rgba(0, 0, 0, 0.7),
-      0 0 28px rgba(242, 160, 61, 0.26),
-      inset -8px -12px 20px rgba(0, 0, 0, 0.7);
+    transform: translateY(-4px);
+    filter: drop-shadow(0 14px 0 rgba(6, 2, 14, 0.58)) drop-shadow(0 0 22px rgba(242, 160, 61, 0.34));
   }
   .eight-ball:focus-visible {
-    outline: 3px solid #f2a03d;
-    outline-offset: 4px;
+    outline: 2px dotted #f2a03d;
+    outline-offset: 6px;
   }
   .eight-ball.shaking {
-    animation: shake 0.65s ease-in-out;
+    animation: shake 0.65s steps(6);
   }
   @keyframes shake {
     0%,
@@ -665,67 +764,41 @@ import { withBase } from '../utils/url';
       transform: translate(0, 0) rotate(0);
     }
     15% {
-      transform: translate(-9px, -3px) rotate(-8deg);
+      transform: translate(-10px, -4px) rotate(-8deg);
     }
     35% {
-      transform: translate(8px, 2px) rotate(7deg);
+      transform: translate(9px, 2px) rotate(7deg);
     }
     55% {
-      transform: translate(-6px, 1px) rotate(-5deg);
+      transform: translate(-6px, 2px) rotate(-5deg);
     }
     75% {
-      transform: translate(4px, -1px) rotate(3deg);
+      transform: translate(4px, -2px) rotate(3deg);
     }
   }
-  .ball-window {
-    position: relative;
-    width: 76px;
-    height: 76px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    background: radial-gradient(circle at 50% 45%, #1d2f7a, #0b1238 68%, #04071a 100%);
-    box-shadow:
-      0 0 0 3px #2b2938,
-      0 0 0 5px #121118,
-      inset 0 4px 10px rgba(0, 0, 0, 0.82);
-  }
-  .ball-window::after {
-    content: '';
-    position: absolute;
-    inset: 2px;
-    border-radius: 50%;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, transparent 42%);
-    pointer-events: none;
-  }
-  .ball-triangle {
-    width: 66px;
-    height: 58px;
-    display: grid;
-    place-items: start center;
-    padding-top: 9px;
-    clip-path: polygon(50% 100%, 0 0, 100% 0);
-    background: linear-gradient(180deg, #3550c8, #2a3fa8);
-  }
   .ball-answer {
-    max-width: 44px;
-    font-family: var(--font-body);
-    font-size: 0.5rem;
-    font-weight: 700;
-    line-height: 1.1;
+    position: relative;
+    z-index: 2;
+    max-width: 58px;
+    margin-top: -4px;
+    font-family: var(--font-ui);
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.05;
     text-align: center;
     text-transform: uppercase;
-    color: #e6ecff;
-    transition: opacity 0.3s ease;
+    letter-spacing: 0.02em;
+    color: #eef3ff;
+    text-shadow: 1px 1px 0 #070e33;
+    transition: opacity 0.25s steps(3);
   }
   .ball-answer.fading {
     opacity: 0;
   }
   .ball-hint {
     margin: 0;
-    font-size: 0.8rem;
-    font-style: italic;
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
     color: var(--ink-dim);
   }
 
@@ -736,14 +809,17 @@ import { withBase } from '../utils/url';
     scroll-margin-top: 1rem;
   }
   .bench-card {
-    background: linear-gradient(180deg, rgba(58, 33, 82, 0.82), rgba(31, 18, 52, 0.92));
-    border: 1.5px solid rgba(212, 175, 55, 0.55);
-    border-radius: var(--radius-lg);
-    padding: clamp(1rem, 2.5vw, 1.75rem);
+    background: linear-gradient(180deg, rgba(58, 33, 82, 0.9), rgba(29, 16, 48, 0.96));
+    border: 2px solid #0c0518;
+    border-radius: 3px;
+    overflow: hidden;
     box-shadow:
-      0 24px 56px rgba(0, 0, 0, 0.55),
-      inset 0 0 0 4px rgba(25, 15, 43, 0.65),
-      inset 0 0 0 5px rgba(212, 175, 55, 0.22);
+      inset 1.5px 1.5px 0 rgba(164, 114, 214, 0.55),
+      inset -1.5px -1.5px 0 rgba(10, 4, 20, 0.85),
+      6px 6px 0 rgba(8, 3, 16, 0.55);
+  }
+  .bench-inner {
+    padding: clamp(1rem, 2.5vw, 1.75rem);
   }
   .bench-header {
     display: flex;
@@ -753,7 +829,7 @@ import { withBase } from '../utils/url';
     gap: 1rem;
     padding-bottom: 1rem;
     margin-bottom: 1.15rem;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+    border-bottom: 1px dashed rgba(212, 175, 55, 0.38);
   }
   .bench-header h2 {
     margin: 0.15rem 0 0;
@@ -766,25 +842,53 @@ import { withBase } from '../utils/url';
     gap: 0.45rem;
   }
   .bench-tab {
-    font-family: var(--font-body);
-    font-size: 0.86rem;
-    font-weight: 600;
-    padding: 0.45rem 0.95rem;
-    border-radius: 6px;
-    border: 1px solid rgba(212, 175, 55, 0.42);
-    background: rgba(25, 15, 43, 0.7);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-ui);
+    font-size: 0.96rem;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    padding: 0.48rem 0.96rem;
+    border-radius: 2px;
+    border: 1px solid #0c0518;
+    background: linear-gradient(180deg, #49296d 0%, #341c50 55%, #25133b 100%);
     color: var(--ink);
+    box-shadow:
+      inset 1.5px 1.5px 0 #8a5eb8,
+      inset -1.5px -1.5px 0 #130822,
+      2px 2px 0 rgba(10, 4, 20, 0.55);
     cursor: pointer;
-    transition: all 0.18s ease;
+    transition: filter 0.1s ease;
+  }
+  .bench-tab::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 1px;
+    background: rgba(242, 195, 90, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.28);
   }
   .bench-tab:hover {
-    border-color: var(--accent);
+    filter: brightness(1.1);
+    outline: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
+    outline-offset: -4px;
   }
+  .bench-tab:active,
   .bench-tab.active {
-    background: var(--accent);
+    background: linear-gradient(180deg, #e7c65a 0%, #d4af37 55%, #b58d22 100%);
     color: #190f2b;
-    border-color: var(--accent);
-    box-shadow: 0 0 16px rgba(212, 175, 55, 0.4);
+    box-shadow:
+      inset 2px 2px 0 #75560f,
+      inset -1px -1px 0 #fff1b8;
+    transform: translate(1px, 1px);
+  }
+  .bench-tab.active::before {
+    background: #190f2b;
+    box-shadow: 0 0 4px rgba(25, 15, 43, 0.6);
+  }
+  .draw-btn {
+    cursor: pointer;
   }
 
   /* ================= responsive ================= */

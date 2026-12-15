@@ -1,12 +1,10 @@
 ---
 /**
- * Publications hero: Francis Quadrangle. Jesse Hall (Renaissance Revival red brick,
- * Missouri limestone trim, classical pediment with seal, two-tier colonnaded drum,
- * and dark-slate white-ribbed dome) rises centered behind the six weathered Ionic
- * Columns. Site navigation lives top-left on a campus lamppost: wayfinding blades
- * in Mizzou black and gold, the current room in gold.
+ * 16-bit Pixel-Art Publications Hero: Francis Quadrangle, Jesse Hall,
+ * six weathered Ionic Columns, live Columbia sky, and campus lamppost nav.
  */
 import { NAV_ITEMS } from '../data/siteConfig';
+import { PixelCanvas } from '../utils/pixelArt';
 import { withBase } from '../utils/url';
 
 interface Props {
@@ -20,686 +18,293 @@ const cols = NAV_ITEMS.map((item) => ({
   href: withBase(item.path),
 }));
 
-// Bay x-centers for Jesse Hall's symmetric facade (center = 600)
-const endPavLeft = [180, 214, 248];
-const endPavRight = [952, 986, 1020];
-const innerWingLeft = [302, 342, 382, 422, 462];
-const innerWingRight = [738, 778, 818, 858, 898];
-const allWingBays = [...endPavLeft, ...innerWingLeft, ...innerWingRight, ...endPavRight];
+// --- 1) 300×115 Pixel-Art Jesse Hall (centered at x = 150) ---
+const jh = new PixelCanvas(300, 115);
 
-// Quoins along pavilion vertical edges
-const quoinRows = Array.from({ length: 11 }, (_, i) => 312 + i * 10);
+// Golden spire, cupola finial & two-tier slate dome
+jh.rect(149, 2, 2, 7, '#e6c052');
+jh.rect(148, 8, 4, 2, '#f7df92');
+jh.rect(146, 10, 8, 6, '#e6dcc6'); // cupola lantern
+jh.rect(148, 11, 1, 4, '#475b75');
+jh.rect(151, 11, 1, 4, '#475b75');
+jh.rect(145, 16, 10, 2, '#cfc2a8');
 
-// Archimedean spiral helper for carved Ionic volutes
-function voluteSpiral(cx: number, cy: number, rMax: number, dir: 1 | -1): string {
-  const pts: string[] = [];
-  const steps = 44;
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * Math.PI * 5.2;
-    const r = rMax * (1 - (i / steps) * 0.84);
-    const x = cx + dir * Math.cos(t) * r;
-    const y = cy + Math.sin(t) * r;
-    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  return pts.join(' ');
+// Slate dome shell with crisp pixel highlight & white ribs
+jh.ellipse(150, 35, 17, 17, '#3b4e68', '#2f4057');
+jh.ellipse(147, 34, 11, 15, '#556c8a', '#3b4e68');
+jh.ellipse(144, 32, 6, 11, '#7189a6');
+// Erase bottom half of ellipse below dome drum line (y=36)
+jh.rect(130, 36, 40, 18, null);
+// White dome ribs
+for (const rx of [139, 144, 150, 156, 161]) {
+  jh.line(rx, 35, Math.round(150 + (rx - 150) * 0.4), 19, '#eae3d2');
+}
+// Limestone colonnaded two-tier dome drum
+jh.rect(132, 36, 36, 3, '#f4ecd8');
+jh.rect(133, 39, 34, 11, '#e6dcc6');
+for (let cx = 135; cx <= 163; cx += 4) {
+  jh.rect(cx, 40, 2, 9, '#fffaf0');
+  jh.rect(cx + 2, 40, 2, 9, '#5e6b7a');
+}
+jh.rect(130, 50, 40, 3, '#cfc2a8');
+jh.dither(128, 53, 44, 8, '#b4533b', '#9b412b', 50);
+jh.rect(127, 60, 46, 2, '#efe6d3');
+
+// Main red-brick wings & end pavilions (x = 40..260, y = 62..114)
+jh.rect(40, 66, 220, 48, '#9e432d');
+jh.dither(40, 66, 220, 48, '#a84932', '#923c27', 25);
+// End pavilions (left x=40..68, right x=232..260)
+jh.rect(40, 62, 28, 52, '#ad4d36');
+jh.rect(232, 62, 28, 52, '#ad4d36');
+// Slate hipped roofs on wings & pavilions
+jh.poly([[38, 62], [44, 54], [64, 54], [70, 62]], '#3a4a60');
+jh.poly([[230, 62], [236, 54], [256, 54], [262, 62]], '#3a4a60');
+jh.poly([[68, 66], [74, 60], [226, 60], [232, 66]], '#2f3e52');
+// Limestone cornices, belt courses & foundation plinth
+jh.rect(39, 62, 222, 2, '#f3ebd8');
+jh.rect(40, 79, 220, 2, '#e6dcc6');
+jh.rect(40, 96, 220, 2, '#dfd3bc');
+jh.rect(38, 108, 224, 6, '#cfc2a8');
+jh.rect(38, 108, 224, 1, '#faf5e8');
+// Limestone quoins on pavilion corners
+for (let qy = 66; qy < 107; qy += 4) {
+  jh.rect(40, qy, 3, 2, '#efe6d3');
+  jh.rect(65, qy, 3, 2, '#efe6d3');
+  jh.rect(232, qy, 3, 2, '#efe6d3');
+  jh.rect(257, qy, 3, 2, '#efe6d3');
 }
 
-const leftVolute = voluteSpiral(22, 31, 16.5, -1);
-const rightVolute = voluteSpiral(108, 31, 16.5, 1);
+// Grand central portico & classical pediment (x = 122..178)
+jh.rect(122, 66, 56, 48, '#8a3724');
+jh.poly([[118, 66], [150, 52], [182, 66]], '#f4ecd8');
+jh.poly([[124, 65], [150, 55], [176, 65]], '#dfd3bc');
+jh.circle(150, 61, 2.5, '#b8893e'); // pediment university seal
+jh.rect(120, 66, 60, 3, '#efe6d3');
+// 6 Portico limestone columns & steps
+for (const px of [125, 134, 143, 155, 164, 173]) {
+  jh.rect(px, 69, 3, 35, '#faf5e8');
+  jh.rect(px + 2, 69, 1, 35, '#cfc2a8');
+}
+jh.rect(120, 104, 60, 3, '#e6dcc6');
+jh.rect(116, 107, 68, 3, '#dfd3bc');
+jh.rect(112, 110, 76, 4, '#cfc2a8');
+// Grand arched doorway
+jh.rect(147, 94, 6, 10, '#2a1a12');
+jh.rect(148, 92, 4, 2, '#2a1a12');
 
-// Subtle per-column drum seam & weathering variations for the 6 historic Columns
-const columnVariants = Array.from({ length: 6 }, (_, c) => {
-  const drums = Array.from({ length: 9 }, (__, d) => {
-    const y = 92 + d * 36 + (((c * 7 + d * 5) % 5) - 2) * 1.6;
-    const tone = ['#e7decb', '#dfd3bc', '#efe7d6', '#d8cbb2', '#eae1ce'][(c * 3 + d) % 5];
-    return { y: Number(y.toFixed(1)), tone };
-  });
-  const chips = [
-    { x: 38 + ((c * 13) % 44), y: 120 + ((c * 53) % 240), w: 8 + (c % 4) * 2 },
-    { x: 44 + ((c * 29) % 38), y: 185 + ((c * 41) % 200), w: 6 + ((c + 2) % 4) * 2 },
-    { x: 36 + ((c * 19) % 46), y: 290 + ((c * 31) % 110), w: 9 + ((c + 1) % 3) * 2 },
-  ];
-  return { drums, chips };
+// Window bay positions (rendered as separate fill="url(#qc-glass)" rects for live dusk glow!)
+const windowBays = [46, 54, 60, 75, 85, 95, 105, 115, 182, 192, 202, 212, 222, 237, 245, 251];
+const windowRows = [70, 84, 99];
+// Draw crisp limestone lintels & sills behind each window
+for (const wx of windowBays) {
+  for (const wy of windowRows) {
+    jh.rect(wx - 1, wy - 1, 5, 1, '#efe6d3');
+    jh.rect(wx - 1, wy + 7, 5, 1, '#dfd3bc');
+  }
+}
+const jesseLayers = jh.compile();
+
+// --- 2) Pixel Quad Trees (left & right flanking oak clusters, 70×70) ---
+function buildQuadTrees(mirror: boolean) {
+  const cv = new PixelCanvas(70, 70);
+  const fx = (x: number) => (mirror ? 69 - x : x);
+  // Trunks
+  cv.rect(fx(18), 44, 5, 25, '#4b3322');
+  cv.rect(fx(44), 48, 4, 21, '#573c28');
+  // Layered scalloped pixel leaf canopies
+  cv.circle(fx(20), 28, 19, '#396124', '#44702b');
+  cv.circle(fx(14), 22, 12, '#5a8f38', '#48762d');
+  cv.circle(fx(24), 19, 10, '#7eb452', '#5a8f38');
+  cv.circle(fx(46), 34, 15, '#3e6927', '#4a7a30');
+  cv.circle(fx(42), 29, 10, '#6aa042', '#528433');
+  cv.circle(fx(50), 26, 7, '#8ec25f', '#6aa042');
+  return cv.compile();
+}
+const leftTrees = buildQuadTrees(false);
+const rightTrees = buildQuadTrees(true);
+
+// --- 3) 360×38 Pixel Francis Quad Lawn ---
+const lawnCv = new PixelCanvas(360, 38);
+lawnCv.poly([[0, 6], [180, 0], [360, 6], [360, 38], [0, 38]], '#5e8f3c');
+lawnCv.dither(0, 14, 360, 24, '#5e8f3c', '#4e7c30', 50);
+// Diagonal mowing stripes
+for (let sx = -30; sx < 360; sx += 44) {
+  lawnCv.poly([[sx, 4], [sx + 20, 4], [sx + 56, 38], [sx + 36, 38]], '#72a34c', '#5e8f3c');
+}
+// Perimeter limestone cross-walk
+lawnCv.poly([[30, 6], [180, 2], [330, 6], [340, 8], [180, 4], [20, 8]], '#dfd4be');
+// Central brick & limestone-curbed quad walkway
+lawnCv.poly([[170, 5], [190, 5], [228, 38], [132, 38]], '#e6dcc6');
+lawnCv.poly([[172, 5], [188, 5], [222, 38], [138, 38]], '#b05c44', '#9c4e38');
+// Diagonal paths
+lawnCv.poly([[78, 6], [84, 6], [30, 38], [16, 38]], '#dfd4be');
+lawnCv.poly([[276, 6], [282, 6], [344, 38], [330, 38]], '#dfd4be');
+// Historic stone Columns plaque on central lawn
+lawnCv.rect(177, 25, 6, 4, '#cbbda2');
+lawnCv.rect(176, 24, 8, 1, '#efe6d3');
+lawnCv.rect(178, 26, 4, 2, '#5e4b38');
+const lawnLayers = lawnCv.compile();
+
+// --- 4) The Six Iconic Pixel Ionic Columns (34×126 pixel grid each!) ---
+const columnSvgs = Array.from({ length: 6 }, (_, c) => {
+  const cv = new PixelCanvas(34, 126);
+  // Diagonal cast shadow on lawn
+  cv.poly([[4, 122], [30, 122], [34, 126], [14, 126]], '#2e501d');
+  // Abacus cap
+  cv.rect(3, 1, 28, 2, '#faf5e8');
+  cv.rect(4, 3, 26, 2, '#cfc2a8');
+  // Ionic volute cushion & carved egg-and-dart necking
+  cv.rect(5, 5, 24, 5, '#e8dec9');
+  cv.rect(9, 10, 16, 3, '#dfd3bc');
+  for (const ex of [11, 14, 17, 20, 23]) cv.px(ex, 11, '#faf5e8');
+  cv.rect(9, 13, 16, 2, '#cfc2a8');
+  // Left & right sculpted pixel Ionic volutes with spiral eyes
+  for (const vx of [6, 28]) {
+    cv.circle(vx, 8, 4.5, '#ede3ce');
+    cv.ring(vx, 8, 4.5, 3.6, '#8f826a');
+    cv.ring(vx, 8, 2.5, 1.6, '#9d9078');
+    cv.px(vx, 8, '#7a6d57');
+    cv.px(vx - 1, 6, '#fffaf0');
+  }
+  // Tapered weathered Boone County limestone shaft (y = 15..105)
+  cv.poly([[9, 15], [25, 15], [26, 105], [8, 105]], '#e8dec9');
+  cv.poly([[9, 15], [14, 15], [13, 105], [8, 105]], '#faf5e8'); // sunlit left
+  cv.poly([[21, 15], [25, 15], [26, 105], [22, 105]], '#c4b69b'); // shaded right
+  cv.poly([[24, 15], [25, 15], [26, 105], [25, 105]], '#9d9078'); // dark right edge
+  // Concave classical vertical flutes
+  for (const fx of [11, 14, 17, 20, 23]) {
+    cv.line(fx, 17, fx, 103, '#b8aa8f');
+    cv.line(fx + 1, 17, fx + 1, 103, '#fffdf6');
+  }
+  // Stacked stone drum course seams + historic 1892 fire weathering chips
+  for (let d = 0; d < 8; d++) {
+    const dy = 24 + d * 10 + ((c + d) % 2);
+    cv.rect(9, dy, 16, 1, '#9b8e76');
+    cv.rect(9, dy + 1, 16, 1, '#fffaf0');
+  }
+  cv.rect(11 + (c * 3) % 10, 38 + (c * 9) % 40, 3, 1, '#8c7e65');
+  cv.rect(12 + (c * 5) % 9, 64 + (c * 7) % 30, 2, 1, '#8c7e65');
+  // Attic base: torus, scotia, plinth
+  cv.rect(7, 105, 20, 2, '#f4ecd8');
+  cv.rect(8, 107, 18, 2, '#9b8e76');
+  cv.rect(6, 109, 22, 2, '#e8dec9');
+  cv.rect(5, 111, 24, 2, '#cfc2a8');
+  // Heavy square limestone pedestal block
+  cv.rect(3, 113, 28, 11, '#d8cbb2');
+  cv.rect(3, 113, 28, 1, '#faf5e8');
+  cv.rect(27, 113, 4, 11, '#9d9078');
+  cv.rect(3, 118, 28, 1, '#9b8e76');
+  cv.rect(17, 113, 1, 5, '#9b8e76');
+  cv.rect(11, 119, 1, 5, '#9b8e76');
+  cv.rect(23, 119, 1, 5, '#9b8e76');
+  // Grass tufts at pedestal base
+  for (const gx of [3, 5, 14, 24, 28]) {
+    cv.rect(gx, 122, 1, 3, '#568737');
+    cv.px(gx + 1, 123, '#72a34c');
+  }
+  return cv.compile();
 });
 
-// Concave flutes across the front hemisphere of a column (center x = 65)
-const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
-  xTop: 65 + dx * 0.88,
-  xBot: 65 + dx * 1.04,
-  w: Math.max(2.3, 4.8 - Math.abs(dx) * 0.075),
-}));
+// --- 5) Pixel Campus Lamppost Lantern (16×24 grid) ---
+const lampCv = new PixelCanvas(16, 24);
+lampCv.rect(7, 1, 2, 2, '#f1b82d');
+lampCv.rect(7, 3, 2, 2, '#1d1b19');
+lampCv.poly([[2, 7], [8, 4], [14, 7]], '#1d1b19');
+lampCv.rect(2, 7, 12, 1, '#332f2b');
+lampCv.poly([[4, 8], [12, 8], [11, 18], [5, 18]], '#f6d77d', '#fff4c8');
+// Lantern iron muntins
+lampCv.line(4, 8, 5, 18, '#1d1b19');
+lampCv.line(12, 8, 11, 18, '#1d1b19');
+lampCv.rect(8, 8, 1, 10, '#1d1b19');
+lampCv.rect(4, 18, 8, 2, '#2c2925');
+lampCv.rect(6, 20, 4, 2, '#1d1b19');
+lampCv.rect(7, 22, 2, 2, '#1d1b19');
+const lanternLayers = lampCv.compile();
+
+// --- 6) Pixel Birds (36×12) ---
+const birdsCv = new PixelCanvas(36, 12);
+birdsCv.sprite(
+  [
+    '.........x.x........................',
+    '........x.x.x...............x.x.....',
+    '.x.x.......................x.x.x....',
+    'x.x.x..............x.x..............',
+    '..................x.x.x.............',
+  ],
+  { x: '#34465a' },
+  0,
+  2,
+);
+const birdLayers = birdsCv.compile();
+
+// --- 7) Crisp Pixel Cloud Sprite (32×12) ---
+const cloudCv = new PixelCanvas(32, 12);
+cloudCv.rect(4, 6, 24, 5, '#ffffff');
+cloudCv.rect(2, 8, 28, 3, '#e8f0f8');
+cloudCv.rect(7, 3, 10, 4, '#ffffff');
+cloudCv.rect(10, 1, 6, 3, '#ffffff');
+cloudCv.rect(16, 4, 9, 4, '#ffffff');
+cloudCv.rect(18, 2, 5, 2, '#ffffff');
+cloudCv.dither(3, 9, 26, 2, '#e0eaf5', '#ffffff', 50);
+const cloudLayers = cloudCv.compile();
 ---
 
 <section class="quad" aria-label="Francis Quadrangle">
-  <!-- live sky over Columbia, MO: stars, moon, sun, sunrise/sunset glow (columbia-sky.ts) -->
+  <!-- live sky over Columbia, MO: stars, pixel moon, pixel sun, pixel clouds -->
   <div class="sky-stars" aria-hidden="true"></div>
   <div class="sky-warm" aria-hidden="true"></div>
   <div class="sky-moon" aria-hidden="true"><span></span></div>
   <div class="sky-sun" aria-hidden="true"></div>
-  <!-- sunlit haze & drifting clouds -->
   <div class="sky-glow" aria-hidden="true"></div>
-  <div class="cloud c1" aria-hidden="true"></div>
-  <div class="cloud c2" aria-hidden="true"></div>
-  <div class="cloud c3" aria-hidden="true"></div>
-  <div class="cloud c4" aria-hidden="true"></div>
 
-  <svg class="birds" viewBox="0 0 150 48" aria-hidden="true">
-    <path d="M4 22 q7 -9 14 0 q7 -9 14 0" />
-    <path d="M46 10 q6 -7 12 0 q6 -7 12 0" />
-    <path d="M86 26 q5 -6 10 0 q5 -6 10 0" />
-    <path d="M118 15 q4 -5 9 0 q4 -5 9 0" />
+  {
+    ['c1', 'c2', 'c3', 'c4'].map((cls) => (
+      <svg class:list={['cloud', cls]} viewBox="0 0 32 12" shape-rendering="crispEdges" aria-hidden="true">
+        {cloudLayers.map((l) => <path d={l.d} fill={l.color} />)}
+      </svg>
+    ))
+  }
+
+  <svg class="birds" viewBox="0 0 36 12" shape-rendering="crispEdges" aria-hidden="true">
+    {birdLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </svg>
 
-  <!-- ==================== Francis Quad & Jesse Hall ==================== -->
-  <svg class="jesse" viewBox="0 0 1200 460" aria-hidden="true">
+  <!-- ==================== 16-Bit Pixel Francis Quad & Jesse Hall ==================== -->
+  <svg class="jesse" viewBox="0 0 300 115" shape-rendering="crispEdges" aria-hidden="true">
     <defs>
-      <!-- Slate dome shell: sunlit left, deep navy-slate right -->
-      <linearGradient id="qc-dome" x1="0" x2="1" y1="0.15" y2="0.85">
-        <stop offset="0" stop-color="#69809c" />
-        <stop offset="0.28" stop-color="#465972" />
-        <stop offset="0.68" stop-color="#2b384b" />
-        <stop offset="1" stop-color="#1b2432" />
-      </linearGradient>
-      <!-- Warm cream limestone for drum, pediments & trim -->
-      <linearGradient id="qc-limestone" x1="0" x2="1">
-        <stop offset="0" stop-color="#fbf7ed" />
-        <stop offset="0.45" stop-color="#efe6d3" />
-        <stop offset="0.82" stop-color="#dcd0b8" />
-        <stop offset="1" stop-color="#c6b89c" />
-      </linearGradient>
-      <linearGradient id="qc-limestone-v" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#fbf7ed" />
-        <stop offset="1" stop-color="#d9ccb3" />
-      </linearGradient>
-      <!-- Missouri red brick + subtle course pattern -->
-      <linearGradient id="qc-brick-grad" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#b4533b" />
-        <stop offset="0.55" stop-color="#9b412b" />
-        <stop offset="1" stop-color="#7c311f" />
-      </linearGradient>
-      <pattern id="qc-brick" width="18" height="8" patternUnits="userSpaceOnUse">
-        <rect width="18" height="8" fill="#9f452e" />
-        <rect x="0.6" y="0.6" width="8" height="3" fill="#b4553d" opacity="0.65" />
-        <rect x="9.6" y="0.6" width="7.8" height="3" fill="#8d3924" opacity="0.55" />
-        <rect x="4.8" y="4.5" width="8.2" height="3" fill="#ad4e37" opacity="0.6" />
-        <rect x="0" y="4.5" width="4" height="3" fill="#893621" opacity="0.5" />
-        <rect x="13.8" y="4.5" width="4.2" height="3" fill="#bc5d44" opacity="0.5" />
-        <path d="M0 4 H18 M0 8 H18" stroke="#d9ccb6" stroke-width="0.55" stroke-opacity="0.32" />
-      </pattern>
-      <!-- Slate roof with shingle striations -->
-      <linearGradient id="qc-slate" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#586373" />
-        <stop offset="0.55" stop-color="#3f4856" />
-        <stop offset="1" stop-color="#2b323d" />
-      </linearGradient>
-      <pattern id="qc-slate-pat" width="14" height="5" patternUnits="userSpaceOnUse">
-        <rect width="14" height="5" fill="url(#qc-slate)" />
-        <line x1="0" y1="4.5" x2="14" y2="4.5" stroke="#1e242d" stroke-width="0.6" opacity="0.5" />
-        <line x1="7" y1="0" x2="7" y2="4.5" stroke="#6c798c" stroke-width="0.5" opacity="0.25" />
-      </pattern>
-      <!-- Window glass with sky reflection -->
-      <linearGradient id="qc-glass" x1="0" x2="0.8" y1="0" y2="1">
-        <stop offset="0" stop-color="#4e667e" />
-        <stop offset="0.45" stop-color="#283646" />
-        <stop offset="1" stop-color="#18222d" />
-      </linearGradient>
-      <!-- Gold finial sheen -->
-      <linearGradient id="qc-gold" x1="0" x2="1">
-        <stop offset="0" stop-color="#fff0b3" />
-        <stop offset="0.5" stop-color="#e5b13a" />
-        <stop offset="1" stop-color="#9e7118" />
+      <linearGradient id="qc-glass" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#222d3c" />
+        <stop offset="1" stop-color="#3a4c64" />
       </linearGradient>
     </defs>
-
-    <!-- Distant flanking Francis Quad red-brick halls (atmospherically softened) -->
-    <g opacity="0.72">
-      <!-- West quad hall -->
-      <polygon points="8,318 128,318 114,292 22,292" fill="#5e6978" />
-      <rect x="12" y="318" width="112" height="112" fill="#b46954" />
-      <rect x="10" y="316" width="116" height="4" fill="#e8dfd0" />
-      <rect x="10" y="356" width="116" height="2.5" fill="#e8dfd0" />
-      {[28, 52, 76, 100].map((x) => (
-        <g>
-          <rect x={x - 5} y="328" width="10" height="20" rx="5" fill="#374656" stroke="#efe6d5" stroke-width="1.2" />
-          <rect x={x - 5} y="366" width="10" height="22" fill="#374656" stroke="#efe6d5" stroke-width="1.2" />
-        </g>
-      ))}
-      <!-- East quad hall -->
-      <polygon points="1072,318 1192,318 1178,292 1086,292" fill="#5e6978" />
-      <rect x="1076" y="318" width="112" height="112" fill="#a85f4b" />
-      <rect x="1074" y="316" width="116" height="4" fill="#e8dfd0" />
-      <rect x="1074" y="356" width="116" height="2.5" fill="#e8dfd0" />
-      {[1096, 1120, 1144, 1168].map((x) => (
-        <g>
-          <rect x={x - 5} y="328" width="10" height="20" rx="5" fill="#374656" stroke="#efe6d5" stroke-width="1.2" />
-          <rect x={x - 5} y="366" width="10" height="22" fill="#374656" stroke="#efe6d5" stroke-width="1.2" />
-        </g>
-      ))}
-    </g>
-
-    <!-- Background campus canopy behind Jesse Hall's wings -->
-    <g fill="#4c7934" opacity="0.9">
-      <circle cx="132" cy="340" r="46" fill="#3f6929" />
-      <circle cx="165" cy="350" r="38" fill="#56873b" />
-      <circle cx="1068" cy="340" r="46" fill="#3d6628" />
-      <circle cx="1035" cy="350" r="38" fill="#538339" />
-    </g>
-
-    <!-- ==================== JESSE HALL DOME & TOWER ==================== -->
-    <g class="jesse-tower">
-      <!-- Three campus flagpoles along the roof ridge -->
-      <g stroke="#f4f6f8" stroke-width="1.5">
-        <line x1="464" y1="274" x2="464" y2="226" />
-        <line x1="482" y1="274" x2="482" y2="230" />
-        <line x1="500" y1="274" x2="500" y2="233" />
-      </g>
-      <!-- Tiny fluttering flags: US, Missouri, Mizzou gold & black -->
-      <path d="M464 227 c4 -1.5 8 1.5 12 0 v7 c-4 1.5 -8 -1.5 -12 0 z" fill="#b23b3b" />
-      <rect x="464" y="227" width="5" height="4" fill="#28426e" />
-      <path d="M482 231 c4 -1 7 1.5 11 0 v6.5 c-4 1.5 -7 -1 -11 0 z" fill="#c94a38" />
-      <path d="M482 233.2 h11 v2.2 h-11 z" fill="#f4f5f7" />
-      <path d="M500 234 c4 -1.2 7 1.2 11 0 v6.5 c-4 1.2 -7 -1.2 -11 0 z" fill="#1e1c19" />
-      <path d="M500 236.5 h11 v2.2 h-11 z" fill="#f1b82d" />
-
-      <!-- Spire, golden orb, cupola & lantern -->
-      <line x1="600" y1="8" x2="600" y2="34" stroke="#465568" stroke-width="2.2" stroke-linecap="round" />
-      <polygon points="598,34 602,34 600.7,12 599.3,12" fill="#d9dee4" />
-      <circle cx="600" cy="36" r="4.2" fill="url(#qc-gold)" />
-      <!-- Cupola domelet -->
-      <path d="M585 55 C585 40, 615 40, 615 55 Z" fill="url(#qc-limestone)" stroke="#b8ab93" stroke-width="0.9" />
-      <rect x="583" y="54" width="34" height="3.5" rx="1" fill="#f5efe2" stroke="#b5a78e" stroke-width="0.7" />
-      <!-- Lantern gallery -->
-      <rect x="586" y="57.5" width="28" height="22" fill="url(#qc-limestone)" stroke="#b8ab93" stroke-width="0.8" />
-      {[590, 597.5, 605].map((x) => (
-        <rect x={x} y="61" width="5" height="15" rx="2.5" fill="url(#qc-glass)" />
-      ))}
-      <rect x="581" y="78.5" width="38" height="4.5" rx="1" fill="#f6f1e5" stroke="#b5a78e" stroke-width="0.8" />
-
-      <!-- Main dark-slate dome shell with crisp white architectural ribs -->
-      <path d="M524 160 C524 102, 558 82, 600 82 C642 82, 676 102, 676 160 Z" fill="url(#qc-dome)" />
-      <!-- Subtle specular sheen on sunlit left side of dome -->
-      <path d="M534 158 C536 112, 565 89, 596 84 C573 94, 552 118, 548 158 Z" fill="#94aec9" opacity="0.26" />
-      <!-- Outer & inner white dome ribs converging to lantern ring -->
-      <g fill="none" stroke="#f5f1e6" stroke-linecap="round">
-        <path d="M525 159 C526 103, 559 83, 594 82.5" stroke-width="3" />
-        <path d="M542 159 C545 110, 570 86, 596 82.5" stroke-width="2.6" />
-        <path d="M568 159 C571 114, 584 88, 598 82.5" stroke-width="2.5" />
-        <path d="M600 159 L600 82.5" stroke-width="2.6" />
-        <path d="M632 159 C629 114, 616 88, 602 82.5" stroke="#e4dccb" stroke-width="2.5" />
-        <path d="M658 159 C655 110, 630 86, 604 82.5" stroke="#d8ceb9" stroke-width="2.6" />
-        <path d="M675 159 C674 103, 641 83, 606 82.5" stroke="#cbc0a9" stroke-width="3" />
-      </g>
-      <!-- Petite dormers / lucarnes at base of dome panels -->
-      {[555, 584, 616, 645].map((cx) => (
-        <g>
-          <path d={`M${cx - 5.5} 157 L${cx} 148 L${cx + 5.5} 157 Z`} fill="#f5efe2" stroke="#9e927c" stroke-width="0.7" />
-          <circle cx={cx} cy="154.5" r="2.3" fill="#233041" stroke="#fbf7ee" stroke-width="0.8" />
-        </g>
-      ))}
-      <!-- Moulded dome base cornice & balustrade -->
-      <rect x="518" y="158" width="164" height="5" rx="1" fill="url(#qc-limestone)" stroke="#afa188" stroke-width="0.8" />
-      <rect x="522" y="163" width="156" height="4" fill="#d7cab0" />
-
-      <!-- Two-tier colonnaded limestone drum -->
-      <rect x="526" y="167" width="148" height="72" fill="url(#qc-limestone)" stroke="#b5a78e" stroke-width="0.8" />
-      <!-- Upper clerestory band -->
-      <rect x="524" y="183" width="152" height="3.2" fill="#dfd3bc" />
-      {[534, 550, 566, 582, 598, 614, 630, 646, 662].map((x) => (
-        <rect x={x - 3} y="170.5" width="6" height="9.5" rx="1" fill="url(#qc-glass)" stroke="#fbf7ed" stroke-width="0.7" />
-      ))}
-      <!-- Tall arched gallery windows & engaged Corinthian columns -->
-      {[538, 558, 579, 600, 621, 642, 662].map((cx) => (
-        <g>
-          <path
-            d={`M${cx - 5.5} 234 V196 A5.5 5.5 0 0 1 ${cx + 5.5} 196 V234 Z`}
-            fill="url(#qc-glass)"
-            stroke="#fbf7ed"
-            stroke-width="1"
-          />
-          <line x1={cx} y1="191" x2={cx} y2="234" stroke="#efe7d6" stroke-width="0.8" />
-          <line x1={cx - 5.5} y1="206" x2={cx + 5.5} y2="206" stroke="#efe7d6" stroke-width="0.8" />
-          <line x1={cx - 5.5} y1="220" x2={cx + 5.5} y2="220" stroke="#efe7d6" stroke-width="0.8" />
-        </g>
-      ))}
-      {[529, 548, 568.5, 589.5, 610.5, 631.5, 652, 671].map((cx) => (
-        <g>
-          <rect x={cx - 2.3} y="187" width="4.6" height="48" fill="#fbf7ee" stroke="#bfb299" stroke-width="0.6" />
-          <rect x={cx - 3.4} y="185.5" width="6.8" height="3" fill="#e7dcc6" />
-          <rect x={cx - 3.2} y="234" width="6.4" height="2.8" fill="#dfd3bc" />
-        </g>
-      ))}
-      <!-- Drum base cornice -->
-      <rect x="516" y="237" width="168" height="5.5" rx="1" fill="url(#qc-limestone)" stroke="#afa188" stroke-width="0.8" />
-
-      <!-- Square limestone attic / clock-stage base -->
-      <rect x="510" y="242.5" width="180" height="30" fill="url(#qc-limestone)" stroke="#b5a78e" stroke-width="0.8" />
-      <!--Dentil frieze under drum-->
-      <line x1="512" y1="245.5" x2="688" y2="245.5" stroke="#9e9078" stroke-width="2" stroke-dasharray="2.5 2.5" />
-      {[524, 543, 562, 581, 600, 619, 638, 657, 676].map((cx) => (
-        <rect x={cx - 4} y="251" width="8" height="12" rx="1" fill="url(#qc-glass)" stroke="#fbf7ed" stroke-width="0.9" />
-      ))}
-      <!-- Attic balustrade & cornice -->
-      <rect x="504" y="270" width="192" height="5" fill="#f5efe2" stroke="#afa188" stroke-width="0.8" />
-    </g>
-
-    <!-- ==================== JESSE HALL ROOF, CHIMNEYS & DORMERS ==================== -->
-    <g class="jesse-roof">
-      <!-- Brick chimneys with stone caps -->
-      <g>
-        <rect x="292" y="244" width="18" height="34" fill="url(#qc-brick)" stroke="#6e2b1b" stroke-width="0.7" />
-        <rect x="289" y="241" width="24" height="4" fill="url(#qc-limestone)" />
-        <rect x="890" y="244" width="18" height="34" fill="url(#qc-brick)" stroke="#6e2b1b" stroke-width="0.7" />
-        <rect x="887" y="241" width="24" height="4" fill="url(#qc-limestone)" />
-      </g>
-
-      <!-- Hipped slate roof spanning full facade -->
-      <polygon points="142,304 1058,304 1020,268 180,268" fill="url(#qc-slate-pat)" stroke="#262c36" stroke-width="0.9" />
-      <!-- Copper/stone roof ridge cresting -->
-      <line x1="180" y1="268" x2="1020" y2="268" stroke="#9fb5a5" stroke-width="2.2" />
-      <line x1="182" y1="266" x2="1018" y2="266" stroke="#dce6df" stroke-width="1" stroke-dasharray="2 4" />
-
-      <!-- Four pedimented slate-and-limestone roof dormers -->
-      {[332, 412, 788, 868].map((cx) => (
-        <g>
-          <rect x={cx - 9} y="280" width="18" height="20" fill="url(#qc-limestone)" stroke="#a89a82" stroke-width="0.7" />
-          <polygon points={`${cx - 12},281 ${cx},271 ${cx + 12},281`} fill="#f7f2e6" stroke="#9e9078" stroke-width="0.8" />
-          <rect x={cx - 4.5} y="284" width="9" height="13" rx="4.5" fill="url(#qc-glass)" stroke="#fbf7ed" stroke-width="0.8" />
-        </g>
-      ))}
-    </g>
-
-    <!-- ==================== JESSE HALL WINGS & PAVILIONS ==================== -->
-    <g class="jesse-facade">
-      <!-- Main red-brick body -->
-      <rect x="150" y="304" width="900" height="128" fill="url(#qc-brick-grad)" />
-      <rect x="150" y="304" width="900" height="128" fill="url(#qc-brick)" opacity="0.88" />
-
-      <!-- Projecting end pavilions (slightly brighter brick + shadow seam) -->
-      <rect x="154" y="302" width="120" height="130" fill="url(#qc-brick)" stroke="#6e2a1b" stroke-width="0.8" />
-      <rect x="926" y="302" width="120" height="130" fill="url(#qc-brick)" stroke="#6e2a1b" stroke-width="0.8" />
-      <line x1="275" y1="304" x2="275" y2="430" stroke="#4a1a0f" stroke-width="2.2" opacity="0.45" />
-      <line x1="925" y1="304" x2="925" y2="430" stroke="#4a1a0f" stroke-width="2.2" opacity="0.45" />
-
-      <!-- Limestone corner quoins on end pavilions -->
-      {quoinRows.map((y, idx) => {
-        const w = idx % 2 === 0 ? 10 : 6.5;
-        return (
-          <g fill="url(#qc-limestone-v)" stroke="#b5a68c" stroke-width="0.4">
-            <rect x="154" y={y} width={w} height="6.5" />
-            <rect x={274 - w} y={y} width={w} height="6.5" />
-            <rect x="926" y={y} width={w} height="6.5" />
-            <rect x={1046 - w} y={y} width={w} height="6.5" />
-          </g>
-        );
-      })}
-
-      <!-- Horizontal limestone stringcourses, dentil cornice & rusticated base -->
-      <rect x="144" y="300" width="912" height="6.5" fill="url(#qc-limestone)" stroke="#a99b82" stroke-width="0.8" />
-      <line x1="148" y1="308" x2="1052" y2="308" stroke="#efe6d4" stroke-width="2.2" stroke-dasharray="3 3" />
-      <rect x="148" y="347" width="904" height="3.8" fill="url(#qc-limestone)" />
-      <rect x="148" y="389" width="904" height="4" fill="url(#qc-limestone)" />
-      <rect x="144" y="420" width="912" height="12" fill="#d9ccb3" stroke="#ab9d84" stroke-width="0.8" />
-
-      <!-- White classical pediments crowning both end pavilions (visible in real Jesse Hall) -->
-      {[214, 986].map((cx) => (
-        <g>
-          <polygon points={`${cx - 66},302 ${cx},276 ${cx + 66},302`} fill="url(#qc-limestone)" stroke="#a5977e" stroke-width="1" />
-          <polygon points={`${cx - 52},299 ${cx},281 ${cx + 52},299`} fill="#dfd2b9" stroke="#bfb298" stroke-width="0.7" />
-          <circle cx={cx} cy="292" r="5" fill="url(#qc-glass)" stroke="#fbf7ed" stroke-width="1.2" />
-        </g>
-      ))}
-
-      <!-- Three stories of wing & end-pavilion windows -->
-      {allWingBays.map((cx) => (
-        <g>
-          {/* 3rd floor: round-arched window with limestone keystone & springers */}
-          <path
-            d={`M${cx - 8.5} 326 A8.5 8.5 0 0 1 ${cx + 8.5} 326 L${cx + 6.8} 326 A6.8 6.8 0 0 0 ${cx - 6.8} 326 Z`}
-            fill="#f4ede0"
-          />
-          <polygon points={`${cx - 2},314.5 ${cx + 2},314.5 ${cx + 1.3},319.5 ${cx - 1.3},319.5`} fill="#fbf7ee" stroke="#b6a88f" stroke-width="0.4" />
-          <path d={`M${cx - 6.8} 344 V326 A6.8 6.8 0 0 1 ${cx + 6.8} 326 V344 Z`} fill="url(#qc-glass)" stroke="#f6f0e2" stroke-width="1.1" />
-          <line x1={cx} y1="319.5" x2={cx} y2="344" stroke="#f2ead9" stroke-width="0.85" />
-          <line x1={cx - 6.8} y1="332" x2={cx + 6.8} y2="332" stroke="#f2ead9" stroke-width="0.85" />
-          <rect x={cx - 8.2} y="343.5" width="16.4" height="2.2" fill="#f2ead9" />
-
-          {/* 2nd floor: tall sash window with splayed stone lintel & keystone */}
-          <polygon points={`${cx - 8.8},354 ${cx + 8.8},354 ${cx + 7.4},358.5 ${cx - 7.4},358.5`} fill="#efe7d5" />
-          <polygon points={`${cx - 2},352.8 ${cx + 2},352.8 ${cx + 1.4},358.8 ${cx - 1.4},358.8`} fill="#fbf7ee" />
-          <rect x={cx - 6.8} y="358.5" width="13.6" height="26" fill="url(#qc-glass)" stroke="#f6f0e2" stroke-width="1.1" />
-          <line x1={cx} y1="358.5" x2={cx} y2="384.5" stroke="#f2ead9" stroke-width="0.85" />
-          <line x1={cx - 6.8} y1="370.5" x2={cx + 6.8} y2="370.5" stroke="#f2ead9" stroke-width="0.9" />
-          <rect x={cx - 8.4} y="384.5" width="16.8" height="2.4" fill="#f2ead9" />
-
-          {/* 1st floor: ground-story mullioned window */}
-          <rect x={cx - 8} y="394.5" width="16" height="3.2" fill="#efe7d5" />
-          <rect x={cx - 6.6} y="397.7" width="13.2" height="20" fill="url(#qc-glass)" stroke="#f6f0e2" stroke-width="1" />
-          <line x1={cx} y1="397.7" x2={cx} y2="417.7" stroke="#f2ead9" stroke-width="0.85" />
-          <line x1={cx - 6.6} y1="407.5" x2={cx + 6.6} y2="407.5" stroke="#f2ead9" stroke-width="0.85" />
-        </g>
-      ))}
-
-      <!-- ==================== GRAND CENTER PAVILION & PORTICO ==================== -->
-      <g class="jesse-center">
-        <!-- Projecting center pavilion mass with cast drop shadows onto wings -->
-        <rect x="478" y="294" width="6" height="136" fill="#3a140b" opacity="0.32" />
-        <rect x="716" y="294" width="7" height="136" fill="#2c0f08" opacity="0.38" />
-        <rect x="482" y="288" width="236" height="144" fill="url(#qc-brick)" stroke="#6d2b1c" stroke-width="0.9" />
-
-        <!-- Center pavilion limestone quoins -->
-        {quoinRows.map((y, idx) => {
-          const w = idx % 2 === 0 ? 11 : 7;
-          return (
-            <g fill="url(#qc-limestone-v)">
-              <rect x="482" y={y - 14} width={w} height="6.8" />
-              <rect x={718 - w} y={y - 14} width={w} height="6.8" />
-            </g>
-          );
-        })}
-
-        <!-- Classical portico entablature & frieze -->
-        <rect x="474" y="290" width="252" height="14" fill="url(#qc-limestone)" stroke="#a89a82" stroke-width="0.9" />
-        <line x1="478" y1="293" x2="722" y2="293" stroke="#b3a48b" stroke-width="1.8" stroke-dasharray="2.5 2.5" />
-        <!-- Subtle architectural inscription band ("JESSE HALL") -->
-        <line x1="556" y1="298.5" x2="644" y2="298.5" stroke="#9b8d75" stroke-width="1.8" stroke-dasharray="3 2 5 2 4 2" />
-
-        <!-- Triangular limestone pediment with raking dentils & carved circular seal -->
-        <polygon points="468,291 600,244 732,291" fill="url(#qc-limestone)" stroke="#9e9078" stroke-width="1.1" />
-        <polygon points="488,287.5 600,249.5 712,287.5" fill="#ded1b7" stroke="#b8a98f" stroke-width="0.8" />
-        <!-- Carved circular seal / oculus inside tympanum -->
-        <circle cx="600" cy="272" r="11.5" fill="#f7f1e3" stroke="#9c8d74" stroke-width="1.3" />
-        <circle cx="600" cy="272" r="8.2" fill="#cfc1a6" stroke="#8a7b63" stroke-width="0.9" />
-        <path d="M595 274 L600 266 L605 274 M596 276 H604" stroke="#f8f3e6" stroke-width="1.2" fill="none" />
-
-        <!-- Three grand arched auditorium bays in center portico -->
-        {[536, 600, 664].map((cx) => (
-          <g>
-            {/* Upper round-arched auditorium window */}
-            <path
-              d={`M${cx - 16} 347 V325 A16 16 0 0 1 ${cx + 16} 325 V347 Z`}
-              fill="url(#qc-glass)"
-              stroke="#faf5e8"
-              stroke-width="1.6"
-            />
-            <path d={`M${cx - 18.5} 325 A18.5 18.5 0 0 1 ${cx + 18.5} 325`} fill="none" stroke="#efe6d3" stroke-width="3" />
-            <line x1={cx - 6} y1="311" x2={cx - 6} y2="347" stroke="#f2ead9" stroke-width="0.9" />
-            <line x1={cx + 6} y1="311" x2={cx + 6} y2="347" stroke="#f2ead9" stroke-width="0.9" />
-            <line x1={cx - 16} y1="328" x2={cx + 16} y2="328" stroke="#f2ead9" stroke-width="1" />
-
-            {/* Piano-nobile tall double window */}
-            <rect x={cx - 14} y="355" width="28" height="31" fill="url(#qc-glass)" stroke="#faf5e8" stroke-width="1.4" />
-            <line x1={cx} y1="355" x2={cx} y2="386" stroke="#f2ead9" stroke-width="1.2" />
-            <line x1={cx - 14} y1="368" x2={cx + 14} y2="368" stroke="#f2ead9" stroke-width="0.9" />
-          </g>
-        ))}
-
-        <!-- Four giant fluted portico columns framing the 3 center bays -->
-        {[502, 568, 632, 698].map((cx) => (
-          <g>
-            <rect x={cx - 5.5} y="308" width="11" height="79" fill="url(#qc-limestone)" stroke="#b3a48b" stroke-width="0.7" />
-            <line x1={cx - 2.2} y1="311" x2={cx - 2.2} y2="385" stroke="#c7b99f" stroke-width="0.7" />
-            <line x1={cx + 2.2} y1="311" x2={cx + 2.2} y2="385" stroke="#c7b99f" stroke-width="0.7" />
-            <rect x={cx - 7.5} y="304" width="15" height="4.5" rx="1" fill="#fbf7ed" stroke="#a89a82" stroke-width="0.7" />
-            <rect x={cx - 7} y="386" width="14" height="4" fill="#dfd2b9" stroke="#a89a82" stroke-width="0.7" />
-          </g>
-        ))}
-
-        <!-- Limestone balcony balustrade above entrance -->
-        <rect x="492" y="389" width="216" height="5" fill="url(#qc-limestone)" stroke="#a89a82" stroke-width="0.7" />
-        <line x1="496" y1="391.5" x2="704" y2="391.5" stroke="#8e8068" stroke-width="2.6" stroke-dasharray="2 3" />
-
-        <!-- Triple-arched main entrance doors & broad sweeping limestone steps -->
-        <rect x="526" y="394" width="148" height="36" fill="#dfd2b9" stroke="#a89a82" stroke-width="0.8" />
-        {[556, 600, 644].map((cx) => (
-          <g>
-            <path d={`M${cx - 11} 422 V406 A11 11 0 0 1 ${cx + 11} 406 V422 Z`} fill="#2b211b" stroke="#faf5e8" stroke-width="1.3" />
-            <path d={`M${cx - 9.5} 406 A9.5 9.5 0 0 1 ${cx + 9.5} 406 Z`} fill="#4c647c" />
-            <line x1={cx} y1="397" x2={cx} y2="422" stroke="#efe6d3" stroke-width="1" />
-          </g>
-        ))}
-        <!-- Cascading limestone steps -->
-        {[0, 1, 2, 3, 4].map((s) => (
-          <rect
-            x={522 - s * 4}
-            y={420 + s * 2.6}
-            width={156 + s * 8}
-            height="2.8"
-            fill={s % 2 === 0 ? '#efe7d6' : '#d6c8ae'}
-            stroke="#ab9d84"
-            stroke-width="0.4"
-          />
-        ))}
-        <!-- Cheek blocks & historic campus globe lampposts -->
-        {[516, 684].map((cx) => (
-          <g>
-            <rect x={cx - 5} y="418" width="10" height="14" fill="#d9ccb3" stroke="#9e9078" stroke-width="0.6" />
-            <line x1={cx} y1="405" x2={cx} y2="418" stroke="#2c3136" stroke-width="2" />
-            <circle cx={cx} cy="402" r="3.8" fill="#fff9e2" stroke="#464c54" stroke-width="0.9" />
-          </g>
-        ))}
-      </g>
-    </g>
+    {jesseLayers.map((l) => <path d={l.d} fill={l.color} />)}
+    {/* Window panes with fill="url(#qc-glass)" so live dusk/night window lighting works automatically */}
+    {
+      windowBays.map((wx) =>
+        windowRows.map((wy) => <rect x={wx} y={wy} width="3" height="6" fill="url(#qc-glass)" />),
+      )
+    }
   </svg>
 
-  <!-- ==================== MATURE QUAD TREES (LEFT & RIGHT GROVES) ==================== -->
-  <svg class="trees left" viewBox="0 0 340 280" aria-hidden="true">
-    <!-- Far quad oak -->
-    <path d="M222 266 V182 M222 212 L194 184 M222 200 L248 176" stroke="#46301f" stroke-width="8.5" stroke-linecap="round" fill="none" />
-    <g class="sway-slow">
-      <path d="M160 176 C152 152, 170 128, 192 126 C202 104, 234 104, 246 124 C268 128, 280 152, 270 174 C258 190, 174 192, 160 176 Z" fill="#375f24" />
-      <path d="M172 164 C168 144, 184 126, 204 126 C214 110, 238 112, 246 128 C262 134, 266 154, 254 166 Z" fill="#4d7c33" />
-      <path d="M188 136 C194 118, 222 114, 234 130 C244 134, 244 148, 230 150 C212 152, 184 148, 188 136 Z" fill="#77a94f" />
-      <g fill="#92c265" opacity="0.78">
-        <ellipse cx="206" cy="122" rx="14" ry="8" /><ellipse cx="226" cy="128" rx="11" ry="6.5" /><ellipse cx="186" cy="142" rx="10" ry="6" />
-      </g>
-    </g>
-    <!-- Foreground spreading Francis Quad oak with organic scalloped canopy & interior twigs -->
-    <path d="M114 274 C116 232, 118 198, 115 150 M115 198 C90 178, 70 164, 54 146 M116 186 C140 168, 158 154, 174 136 M115 168 L94 140" stroke="#4b3321" stroke-width="13" stroke-linecap="round" fill="none" />
-    <g class="sway">
-      <!-- Deep canopy shadow mass -->
-      <path d="M18 172 C6 144, 24 112, 54 108 C64 76, 96 58, 124 64 C152 58, 182 78, 188 108 C214 116, 224 148, 206 172 C188 192, 38 194, 18 172 Z" fill="#325720" />
-      <!-- Mid sunlit foliage lobes -->
-      <path d="M28 158 C20 134, 38 110, 64 108 C72 80, 102 66, 126 72 C150 68, 176 86, 180 112 C200 120, 204 146, 188 160 C162 174, 52 174, 28 158 Z" fill="#4c7b32" />
-      <path d="M46 138 C42 116, 62 98, 84 98 C94 76, 126 72, 144 88 C166 92, 178 114, 166 134 C146 148, 66 150, 46 138 Z" fill="#639542" />
-      <!-- Sun-drenched top leaf clusters -->
-      <path d="M74 102 C78 82, 108 72, 130 82 C148 84, 158 102, 144 114 C124 122, 72 118, 74 102 Z" fill="#7fb156" />
-      <g fill="#98c76b" opacity="0.82">
-        <ellipse cx="104" cy="82" rx="18" ry="9" /><ellipse cx="130" cy="90" rx="14" ry="7.5" />
-        <ellipse cx="64" cy="116" rx="15" ry="8" /><ellipse cx="158" cy="116" rx="13" ry="7" />
-        <ellipse cx="86" cy="102" rx="12" ry="6.5" />
-      </g>
-      <!-- Peek-through dark inner twigs -->
-      <path d="M88 156 L74 142 M138 158 L152 144" stroke="#3b2819" stroke-width="3.2" stroke-linecap="round" opacity="0.65" />
-    </g>
+  <!-- Flanking Pixel Quad Oak Trees -->
+  <svg class="trees left" viewBox="0 0 70 70" shape-rendering="crispEdges" aria-hidden="true">
+    <g class="sway">{leftTrees.map((l) => <path d={l.d} fill={l.color} />)}</g>
+  </svg>
+  <svg class="trees right" viewBox="0 0 70 70" shape-rendering="crispEdges" aria-hidden="true">
+    <g class="sway">{rightTrees.map((l) => <path d={l.d} fill={l.color} />)}</g>
   </svg>
 
-  <svg class="trees right" viewBox="0 0 340 280" aria-hidden="true">
-    <!-- Far maple -->
-    <path d="M118 266 V182 M118 212 L92 184 M118 200 L146 176" stroke="#46301f" stroke-width="8.5" stroke-linecap="round" fill="none" />
-    <g class="sway-slow">
-      <path d="M70 174 C60 152, 72 128, 94 124 C106 104, 138 104, 148 126 C170 128, 188 152, 180 176 C166 192, 82 190, 70 174 Z" fill="#355c22" />
-      <path d="M86 164 C74 150, 82 130, 98 126 C108 110, 132 110, 142 126 C158 128, 168 148, 160 164 Z" fill="#4a7830" />
-      <path d="M98 134 C104 116, 130 116, 140 132 C146 142, 132 150, 114 148 Z" fill="#72a44b" />
-      <g fill="#8ec062" opacity="0.76">
-        <ellipse cx="114" cy="122" rx="13" ry="7.5" /><ellipse cx="132" cy="130" rx="10" ry="6" />
-      </g>
-    </g>
-    <!-- Foreground spreading oak -->
-    <path d="M226 274 C224 232, 222 198, 225 150 M225 198 C200 178, 182 164, 166 146 M226 186 C250 168, 268 154, 286 136 M225 168 L244 140" stroke="#4b3321" stroke-width="13" stroke-linecap="round" fill="none" />
-    <g class="sway">
-      <path d="M134 172 C116 148, 126 116, 152 108 C158 78, 188 58, 216 64 C244 58, 276 76, 286 108 C316 112, 334 144, 322 172 C302 194, 152 192, 134 172 Z" fill="#30541f" />
-      <path d="M152 160 C136 146, 140 120, 160 112 C164 86, 190 68, 214 72 C238 66, 268 80, 276 108 C302 110, 320 134, 312 158 C288 174, 178 174, 152 160 Z" fill="#497730" />
-      <path d="M170 134 C158 114, 172 92, 194 88 C212 72, 244 76, 254 98 C276 98, 294 116, 290 138 C270 150, 190 148, 170 134 Z" fill="#609140" />
-      <path d="M188 104 C192 82, 222 72, 244 84 C260 88, 266 106, 250 116 C228 122, 186 118, 188 104 Z" fill="#7bad53" />
-      <g fill="#95c568" opacity="0.8">
-        <ellipse cx="212" cy="82" rx="17" ry="8.5" /><ellipse cx="238" cy="92" rx="13" ry="7" />
-        <ellipse cx="176" cy="114" rx="14" ry="7.5" /><ellipse cx="268" cy="118" rx="13" ry="7" />
-      </g>
-      <path d="M202 158 L188 144 M252 156 L266 142" stroke="#3b2819" stroke-width="3.2" stroke-linecap="round" opacity="0.65" />
-    </g>
+  <!-- Pixel Francis Quadrangle Lawn -->
+  <svg class="lawn" viewBox="0 0 360 38" shape-rendering="crispEdges" preserveAspectRatio="none" aria-hidden="true">
+    {lawnLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </svg>
 
-  <!-- ==================== ROLLING FRANCIS QUAD LAWN & WALKWAYS ==================== -->
-  <svg class="lawn" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="qc-turf" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#84b556" />
-        <stop offset="0.38" stop-color="#6b9c42" />
-        <stop offset="1" stop-color="#4e7a2e" />
-      </linearGradient>
-      <linearGradient id="qc-walk" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stop-color="#cbbba0" />
-        <stop offset="0.35" stop-color="#b96d54" />
-        <stop offset="1" stop-color="#9c4e38" />
-      </linearGradient>
-    </defs>
-    <!-- Crowned quad lawn -->
-    <path d="M0 24 Q720 -6 1440 24 L1440 150 L0 150 Z" fill="url(#qc-turf)" />
-    <!-- Subtle diagonal mowing stripes -->
-    <g fill="#95c565" opacity="0.16">
-      {[-120, 80, 280, 480, 680, 880, 1080, 1280].map((x) => (
-        <polygon points={`${x},16 ${x + 95},16 ${x + 240},150 ${x + 145},150`} />
-      ))}
-    </g>
-    <!-- Perimeter cross-walk in front of Jesse Hall -->
-    <path d="M120 26 Q720 4 1320 26 L1360 33 Q720 11 80 33 Z" fill="#dfd4be" opacity="0.85" />
-    <!-- Central brick & limestone-curbed quadrangle walkway -->
-    <polygon points="682,18 758,18 910,150 530,150" fill="#e6dcc6" opacity="0.92" />
-    <polygon points="690,18 750,18 886,150 554,150" fill="url(#qc-walk)" opacity="0.88" />
-    <!-- Diagonal quad paths -->
-    <polygon points="310,24 334,24 120,150 64,150" fill="#dfd4be" opacity="0.55" />
-    <polygon points="1106,24 1130,24 1376,150 1320,150" fill="#dfd4be" opacity="0.55" />
-
-    <!-- Soft tree-canopy shade on far left & right edges -->
-    <ellipse cx="90" cy="58" rx="190" ry="34" fill="#2d4d1c" opacity="0.28" />
-    <ellipse cx="1350" cy="58" rx="190" ry="34" fill="#2d4d1c" opacity="0.28" />
-
-    <!-- Historic small stone Columns marker / podium plaque on the central lawn -->
-    <g transform="translate(720 98)">
-      <ellipse cx="0" cy="16" rx="18" ry="4" fill="#2b481b" opacity="0.35" />
-      <rect x="-12" y="2" width="24" height="14" rx="1.5" fill="#cbbda2" stroke="#8c7e65" stroke-width="0.9" />
-      <polygon points="-13,2 13,2 10,-3 -10,-3" fill="#e8dec9" stroke="#8c7e65" stroke-width="0.8" />
-      <rect x="-7" y="5" width="14" height="7" fill="#5e4b38" opacity="0.85" />
-    </g>
-  </svg>
-
-  <!-- ==================== SHARED COLUMN DEFS ==================== -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <!-- Cylindrical sunlit-left to shaded-right Boone County limestone -->
-      <linearGradient id="qc-col-shaft" x1="0" x2="1">
-        <stop offset="0" stop-color="#d6cab2" />
-        <stop offset="0.18" stop-color="#fbf6ea" />
-        <stop offset="0.48" stop-color="#eee4d0" />
-        <stop offset="0.78" stop-color="#cfc2a8" />
-        <stop offset="1" stop-color="#a6987e" />
-      </linearGradient>
-      <!-- Concave flute shading (dark left inner wall -> bright right catchlight) -->
-      <linearGradient id="qc-flute" x1="0" x2="1">
-        <stop offset="0" stop-color="#8f826a" stop-opacity="0.55" />
-        <stop offset="0.45" stop-color="#b9ac93" stop-opacity="0.2" />
-        <stop offset="1" stop-color="#fffdf6" stop-opacity="0.65" />
-      </linearGradient>
-      <!-- Aged pedestal stone -->
-      <linearGradient id="qc-pedestal" x1="0" x2="1">
-        <stop offset="0" stop-color="#c8bba1" />
-        <stop offset="0.3" stop-color="#dfd3bc" />
-        <stop offset="0.75" stop-color="#b5a78d" />
-        <stop offset="1" stop-color="#8f826a" />
-      </linearGradient>
-      <!-- Subtle limestone pitting/grain -->
-      <filter id="qc-stone-grain" x="0%" y="0%" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.65 0.18" numOctaves="3" seed="7" result="noise" />
-        <feColorMatrix
-          in="noise"
-          type="matrix"
-          values="0 0 0 0 0.32  0 0 0 0 0.27  0 0 0 0 0.2  0 0 0 0.11 0"
-          result="tint"
-        />
-        <feComposite in="tint" in2="SourceGraphic" operator="atop" />
-      </filter>
-    </defs>
-  </svg>
-
-  <!-- ==================== THE SIX ICONIC COLUMNS ==================== -->
+  <!-- ==================== THE SIX PIXEL IONIC COLUMNS ==================== -->
   <div class="colonnade" aria-hidden="true">
     {
-      columnVariants.map((v) => (
-        <svg class="col-svg" viewBox="0 0 130 500">
-          {/* Moulded abacus cap */}
-          <rect x="14" y="4" width="102" height="7" rx="1.5" fill="url(#qc-col-shaft)" stroke="#9d9078" stroke-width="0.9" />
-          <rect x="18" y="11" width="94" height="5" fill="#cfc2a8" stroke="#9d9078" stroke-width="0.7" />
-
-          {/* Volute cushion & carved egg-and-dart echinus */}
-          <path d="M20 16 H110 V36 H20 Z" fill="url(#qc-col-shaft)" />
-          <rect x="34" y="34" width="62" height="14" rx="4" fill="url(#qc-col-shaft)" stroke="#a3957c" stroke-width="0.8" />
-          {[43, 54, 65, 76, 87].map((ex) => (
-            <ellipse cx={ex} cy="41" rx="3.6" ry="5" fill="#faf5e8" stroke="#968870" stroke-width="0.9" />
-          ))}
-          {/* Beaded astragal / necking collar */}
-          <rect x="33" y="48" width="64" height="5.5" rx="2.5" fill="#e8dec9" stroke="#9d9078" stroke-width="0.8" />
-
-          {/* Left & right sculpted Ionic volutes with true spiral channels */}
-          <circle cx="22" cy="31" r="18" fill="url(#qc-col-shaft)" stroke="#95876f" stroke-width="1.2" />
-          <circle cx="108" cy="31" r="18" fill="url(#qc-col-shaft)" stroke="#95876f" stroke-width="1.2" />
-          <path d={leftVolute} fill="none" stroke="#8b7d66" stroke-width="2.2" stroke-linecap="round" />
-          <path d={leftVolute} fill="none" stroke="#fbf6ea" stroke-width="0.9" stroke-linecap="round" transform="translate(-0.7 -0.7)" />
-          <path d={rightVolute} fill="none" stroke="#8b7d66" stroke-width="2.2" stroke-linecap="round" />
-          <path d={rightVolute} fill="none" stroke="#fbf6ea" stroke-width="0.9" stroke-linecap="round" transform="translate(-0.7 -0.7)" />
-          <circle cx="22" cy="31" r="3.2" fill="#d8cbb2" stroke="#8b7d66" stroke-width="1" />
-          <circle cx="108" cy="31" r="3.2" fill="#d8cbb2" stroke="#8b7d66" stroke-width="1" />
-
-          {/* Tapered limestone shaft with stacked stone drum courses */}
-          <g filter="url(#qc-stone-grain)">
-            <path d="M35 53.5 L31 420 H99 L95 53.5 Z" fill="url(#qc-col-shaft)" stroke="#9b8e76" stroke-width="0.8" />
-            {/* Subtle warm/cool variation bands on individual drums */}
-            {v.drums.map((d) => (
-              <g>
-                <rect x="32.5" y={d.y - 16} width="65" height="16" fill={d.tone} opacity="0.18" />
-                <line x1="32" y1={d.y} x2="98" y2={d.y} stroke="#7d705a" stroke-width="1.05" stroke-opacity="0.58" />
-                <line x1="32" y1={d.y + 1} x2="98" y2={d.y + 1} stroke="#fffaf0" stroke-width="0.7" stroke-opacity="0.45" />
-              </g>
-            ))}
-          </g>
-
-          {/* Nine concave classical flutes running the height of the shaft */}
-          <g>
-            {flutes.map((f) => (
-              <path
-                d={`M${(f.xTop - f.w / 2).toFixed(1)} 60 A${(f.w / 2).toFixed(1)} 3.2 0 0 1 ${(f.xTop + f.w / 2).toFixed(1)} 60 L${(f.xBot + f.w / 2).toFixed(1)} 414 A${(f.w / 2).toFixed(1)} 3.2 0 0 1 ${(f.xBot - f.w / 2).toFixed(1)} 414 Z`}
-                fill="url(#qc-flute)"
-              />
-            ))}
-          </g>
-
-          {/* Historic 1892 fire weathering chips & fissures */}
-          <g fill="#92856e" opacity="0.42">
-            {v.chips.map((ch) => (
-              <ellipse cx={ch.x} cy={ch.y} rx={ch.w / 2} ry="1.8" />
-            ))}
-          </g>
-
-          {/* Attic base: upper torus, dark recessed scotia, lower torus, sub-plinth */}
-          <rect x="27" y="420" width="76" height="7.5" rx="3.7" fill="url(#qc-col-shaft)" stroke="#968870" stroke-width="0.8" />
-          <rect x="29" y="427.5" width="72" height="6" fill="#9b8e76" />
-          <rect x="22" y="433.5" width="86" height="9.5" rx="4.7" fill="url(#qc-col-shaft)" stroke="#968870" stroke-width="0.8" />
-          <rect x="19" y="443" width="92" height="8" rx="1" fill="#dfd3bc" stroke="#968870" stroke-width="0.8" />
-
-          {/* Diagonal cast shadow anchored directly to each pedestal foot */}
-          <polygon points="16,494 114,494 176,522 72,522" fill="#29481a" opacity="0.26" />
-
-          {/* Heavy weathered square limestone pedestal block */}
-          <rect x="13" y="451" width="104" height="45" rx="1.5" fill="url(#qc-pedestal)" stroke="#857861" stroke-width="1" />
-          <line x1="14" y1="473" x2="116" y2="473" stroke="#7d705a" stroke-width="0.9" stroke-opacity="0.55" />
-          <line x1="65" y1="451" x2="65" y2="473" stroke="#7d705a" stroke-width="0.8" stroke-opacity="0.45" />
-          <line x1="42" y1="473" x2="42" y2="496" stroke="#7d705a" stroke-width="0.8" stroke-opacity="0.45" />
-          <line x1="88" y1="473" x2="88" y2="496" stroke="#7d705a" stroke-width="0.8" stroke-opacity="0.45" />
-          {/* Grass blades lapping against pedestal base */}
-          <path
-            d="M10 498 l4 -8 l3 8 l5 -10 l3 10 M52 498 l3 -7 l4 7 M94 498 l4 -9 l3 9 l4 -6 l3 6"
-            fill="#568737"
-            opacity="0.85"
-          />
+      columnSvgs.map((layers) => (
+        <svg class="col-svg" viewBox="0 0 34 126" shape-rendering="crispEdges">
+          {layers.map((l) => <path d={l.d} fill={l.color} />)}
         </svg>
       ))
     }
@@ -707,23 +312,10 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
 
   <p class="sky-caption" aria-live="off"></p>
 
-  <!-- top-left nav: a campus lamppost on the lawn with wayfinding blades bolted to the pole -->
+  <!-- top-left nav: pixel campus lamppost with wayfinding blades -->
   <nav class="post-nav" aria-label="Main">
-    <svg class="lantern" viewBox="0 0 60 92" aria-hidden="true">
-      <defs>
-        <radialGradient id="qc-lamp-glow" cx="50%" cy="55%" r="50%">
-          <stop offset="0" stop-color="#fff4c8" /><stop offset=".6" stop-color="#f6d77d" /><stop offset="1" stop-color="#e3b24a" />
-        </radialGradient>
-      </defs>
-      <circle cx="30" cy="6" r="4" fill="#f1b82d" />
-      <path d="M27 10h6v6h-6z" fill="#1d1b19" />
-      <path d="M10 26 30 14l20 12z" fill="#1d1b19" />
-      <rect x="9" y="25" width="42" height="4" rx="1" fill="#2c2925" />
-      <path d="M14 29h32l-4 40H18z" fill="url(#qc-lamp-glow)" />
-      <path d="M30 29v40M14 29l4 40M46 29l-4 40" stroke="#1d1b19" stroke-width="2.4" fill="none" />
-      <rect x="15" y="68" width="30" height="5" rx="1" fill="#2c2925" />
-      <path d="M21 73h18l-4 10H25z" fill="#1d1b19" />
-      <rect x="27" y="83" width="6" height="9" fill="#1d1b19" />
+    <svg class="lantern" viewBox="0 0 16 24" shape-rendering="crispEdges" aria-hidden="true">
+      {lanternLayers.map((l) => <path d={l.d} fill={l.color} />)}
     </svg>
     <ul class="blades">
       {
@@ -808,8 +400,8 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     position: absolute;
     left: 0;
     top: 0;
-    width: 1px;
-    height: 1px;
+    width: 2px;
+    height: 2px;
     opacity: var(--stars, 0);
     transition: opacity 2s linear;
   }
@@ -821,24 +413,23 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     background: radial-gradient(60% 34% at var(--sun-x, 50%) var(--hz), rgba(255, 168, 96, 0.55), transparent 70%);
     transition: opacity 2s linear;
   }
+  /* Crisp stepped pixel sun & moon */
   .sky-sun,
   .sky-moon {
     position: absolute;
     left: var(--sun-x, 50%);
     top: calc(var(--hz) - var(--sun-y, 0.6) * (var(--hz) - 6%));
-    width: 64px;
-    height: 64px;
-    margin: -32px 0 0 -32px;
-    border-radius: 50%;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
     opacity: var(--sun-o, 1);
     transition: opacity 2s linear, top 2s linear, left 2s linear;
     pointer-events: none;
+    clip-path: polygon(25% 0%, 75% 0%, 75% 12%, 88% 12%, 88% 25%, 100% 25%, 100% 75%, 88% 75%, 88% 88%, 75% 88%, 75% 100%, 25% 100%, 25% 88%, 12% 88%, 12% 75%, 0% 75%, 0% 25%, 12% 25%, 12% 12%, 25% 12%);
   }
   .sky-sun {
-    background: radial-gradient(circle, #fffbea 0 42%, #ffe48a 72%, rgba(255, 214, 110, 0.9));
-    box-shadow:
-      0 0 40px 18px rgba(255, 236, 160, 0.75),
-      0 0 120px 60px rgba(255, 244, 205, 0.35);
+    background: #ffe88f;
+    box-shadow: 0 0 0 8px rgba(255, 232, 143, 0.35);
   }
   .sky-moon {
     left: var(--moon-x, 50%);
@@ -848,14 +439,11 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     margin: -20px 0 0 -20px;
     opacity: var(--moon-o, 0);
     overflow: hidden;
-    background: radial-gradient(circle at 40% 40%, #fbf8ec, #dcd8c8);
-    box-shadow: 0 0 28px 8px rgba(225, 232, 255, 0.35);
+    background: #f5f0dc;
   }
-  /* the dark part of the moon: a disc of night sky slid across by the phase */
   .sky-moon span {
     position: absolute;
     inset: -1px;
-    border-radius: 50%;
     background: var(--sky-mid, #14224a);
     transform: translateX(calc(var(--moon-waxing, 1) * -1 * var(--moon-lit, 1) * 42px));
     opacity: 0.94;
@@ -866,136 +454,67 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     top: 12px;
     z-index: 4;
     margin: 0;
-    font-family: var(--font-body);
-    font-size: 0.68rem;
+    font-family: var(--font-pixel);
+    font-size: 9px;
     letter-spacing: 0.04em;
-    color: rgba(255, 255, 255, 0.94);
-    text-shadow:
-      0 1px 2px rgba(10, 18, 34, 0.92),
-      0 0 8px rgba(10, 18, 34, 0.72),
-      0 0 16px rgba(10, 18, 34, 0.45);
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 1px 1px 0 rgba(10, 18, 34, 0.92);
   }
   .jesse.jesse-lights {
-    filter: drop-shadow(0 0 3px rgba(255, 205, 110, 0.8));
+    filter: drop-shadow(0 0 4px rgba(255, 205, 110, 0.9));
     opacity: var(--windows, 0);
     transition: opacity 3s linear;
     pointer-events: none;
   }
-  .quad[data-lamps='on'] .lantern path[fill^='url'] {
-    filter: drop-shadow(0 0 16px rgba(255, 214, 120, 0.95)) drop-shadow(0 0 40px rgba(255, 200, 100, 0.5));
+  .quad[data-lamps='on'] .lantern {
+    filter: drop-shadow(0 0 12px rgba(255, 214, 120, 0.9));
   }
 
   .sky-glow {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background:
-      radial-gradient(680px 340px at 26% 18%, rgba(255, 250, 232, 0.42), transparent 70%),
-      radial-gradient(900px 260px at 50% 82%, rgba(255, 248, 228, 0.35), transparent 72%);
+    background: radial-gradient(760px 300px at 50% 82%, rgba(255, 248, 228, 0.3), transparent 72%);
   }
 
-  /* multi-puff cumulus clouds drifting slowly across */
+  /* Crisp pixel-art clouds */
   .cloud {
     position: absolute;
-    height: 34px;
-    border-radius: 40px;
-    background: linear-gradient(180deg, #ffffff 0%, #e7eff7 100%);
-    box-shadow: 0 6px 14px rgba(70, 105, 145, 0.12);
-    opacity: 0.9;
+    height: auto;
+    image-rendering: pixelated;
+    opacity: var(--cloud-o, 0.9);
     animation: drift linear infinite;
+    filter: brightness(var(--cloud-b, 1)) sepia(var(--cloud-sep, 0)) saturate(calc(1 + var(--cloud-sep, 0))) hue-rotate(calc(var(--cloud-sep, 0) * -18deg));
   }
-  .cloud::before,
-  .cloud::after {
-    content: '';
-    position: absolute;
-    background: radial-gradient(circle at 45% 35%, #ffffff 45%, #eaf1f8 100%);
-    border-radius: 50%;
-  }
-  .cloud::before {
-    width: 58%;
-    height: 210%;
-    left: 14%;
-    top: -95%;
-  }
-  .cloud::after {
-    width: 42%;
-    height: 160%;
-    right: 12%;
-    top: -62%;
-  }
-  .c1 {
-    top: 10%;
-    width: 190px;
-    animation-duration: 150s;
-    animation-delay: -32s;
-  }
-  .c2 {
-    top: 21%;
-    width: 135px;
-    opacity: 0.78;
-    animation-duration: 195s;
-    animation-delay: -125s;
-  }
-  .c3 {
-    top: 6%;
-    width: 105px;
-    opacity: 0.68;
-    animation-duration: 168s;
-    animation-delay: -75s;
-  }
-  .c4 {
-    top: 16%;
-    width: 150px;
-    opacity: 0.74;
-    animation-duration: 215s;
-    animation-delay: -165s;
-  }
+  .c1 { top: 8%; width: 176px; animation-duration: 150s; animation-delay: -32s; }
+  .c2 { top: 20%; width: 128px; animation-duration: 195s; animation-delay: -125s; }
+  .c3 { top: 5%; width: 104px; animation-duration: 168s; animation-delay: -75s; }
+  .c4 { top: 15%; width: 144px; animation-duration: 215s; animation-delay: -165s; }
   @keyframes drift {
-    from {
-      transform: translateX(-240px);
-    }
-    to {
-      transform: translateX(calc(100vw + 240px));
-    }
+    from { transform: translateX(-220px); }
+    to { transform: translateX(calc(100vw + 220px)); }
   }
 
   .lawn,
   .sky-glow {
     filter: brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
   }
-  /* clouds catch the sunrise and sunset, and thin out at night */
-  .cloud {
-    filter: brightness(var(--cloud-b, 1)) sepia(var(--cloud-sep, 0)) saturate(calc(1 + var(--cloud-sep, 0))) hue-rotate(calc(var(--cloud-sep, 0) * -18deg));
-  }
-  .quad .cloud {
-    opacity: var(--cloud-o, 0.9);
-  }
-  .sky-glow {
-    opacity: var(--daylight, 1);
-  }
-  .quad[data-phase='night'] .birds {
-    display: none;
-  }
+  .sky-glow { opacity: var(--daylight, 1); }
+  .quad[data-phase='night'] .birds { display: none; }
 
   .birds {
     position: absolute;
-    top: 13%;
-    width: 110px;
-    fill: none;
-    stroke: #34465a;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    opacity: 0.75;
+    top: 12%;
+    width: 112px;
+    height: auto;
+    image-rendering: pixelated;
+    opacity: 0.8;
     animation: fly 54s linear infinite;
     animation-delay: -16s;
   }
   @keyframes fly {
-    from {
-      transform: translate(-140px, 28px);
-    }
-    to {
-      transform: translate(calc(100vw + 140px), -36px);
-    }
+    from { transform: translate(-140px, 28px); }
+    to { transform: translate(calc(100vw + 140px), -36px); }
   }
 
   .jesse {
@@ -1003,9 +522,11 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     left: var(--quad-cx);
     bottom: 16.5%;
     width: min(84%, 1080px);
+    height: auto;
     transform: translateX(-50%);
     overflow: visible;
-    filter: drop-shadow(0 8px 18px rgba(32, 42, 52, 0.14)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
+    image-rendering: pixelated;
+    filter: drop-shadow(0 6px 0 rgba(32, 42, 52, 0.14)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
     transition: filter 2s linear;
   }
 
@@ -1013,33 +534,22 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     position: absolute;
     bottom: 14%;
     width: clamp(170px, 22vw, 310px);
+    height: auto;
     z-index: 1;
     pointer-events: none;
-    filter: drop-shadow(0 10px 14px rgba(25, 42, 18, 0.22)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
+    image-rendering: pixelated;
+    filter: drop-shadow(4px 6px 0 rgba(25, 42, 18, 0.22)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
   }
-  .trees.left {
-    left: -2.5%;
-  }
-  .trees.right {
-    right: -2.5%;
-  }
+  .trees.left { left: -2.5%; }
+  .trees.right { right: -2.5%; }
   .sway {
     transform-origin: 50% 100%;
     transform-box: fill-box;
-    animation: sway 7.5s ease-in-out infinite alternate;
+    animation: sway 7.5s steps(4) infinite alternate;
   }
-  .sway-slow {
-    transform-origin: 50% 100%;
-    transform-box: fill-box;
-    animation: sway 10s ease-in-out infinite alternate-reverse;
-  }
-  .right .sway {
-    animation-delay: -3.2s;
-  }
+  .right .sway { animation-delay: -3.2s; }
   @keyframes sway {
-    to {
-      transform: rotate(1.5deg);
-    }
+    to { transform: rotate(1.4deg); }
   }
 
   .lawn {
@@ -1051,9 +561,10 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     transform: translateX(-50%);
     z-index: 1;
     display: block;
+    image-rendering: pixelated;
   }
 
-  /* ---- foreground Mizzou Columns ---- */
+  /* ---- foreground Mizzou Pixel Columns ---- */
   .colonnade {
     position: absolute;
     left: var(--quad-cx);
@@ -1067,28 +578,28 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     pointer-events: none;
   }
   .col-svg {
-    width: clamp(44px, 6.4vw, 90px);
+    width: clamp(44px, 6.4vw, 92px);
     height: auto;
-    aspect-ratio: 130 / 500;
+    aspect-ratio: 34 / 126;
     overflow: visible;
-    filter: drop-shadow(7px 9px 8px rgba(32, 44, 22, 0.28)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
+    image-rendering: pixelated;
+    filter: drop-shadow(4px 6px 0 rgba(32, 44, 22, 0.25)) brightness(var(--scene-b, 1)) saturate(var(--scene-s, 1)) sepia(var(--scene-sep, 0));
   }
 
-  /* ---- top-left nav: lamppost with wayfinding blades ---- */
+  /* ---- top-left nav: pixel lamppost with wayfinding blades ---- */
   .post-nav {
     position: absolute;
     top: 0;
     bottom: 4%;
     left: clamp(18px, 3vw, 44px);
     z-index: 4;
-    width: clamp(150px, 13vw, 176px);
+    width: clamp(155px, 13.5vw, 185px);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     pointer-events: none;
-    filter: drop-shadow(4px 8px 8px rgba(20, 28, 20, 0.28));
+    filter: drop-shadow(3px 5px 0 rgba(20, 28, 20, 0.3));
   }
-  /* the pole runs from the lantern down to the lawn */
   .post-nav::before {
     content: '';
     position: absolute;
@@ -1096,17 +607,14 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     top: 80px;
     bottom: 10px;
     width: 10px;
-    border-radius: 3px;
-    background: linear-gradient(90deg, #0f0e0d, #3a3631 45%, #141210);
+    background: linear-gradient(90deg, #0f0e0d 0 3px, #3a3631 3px 7px, #141210 7px);
   }
   .lantern {
     position: relative;
     width: 60px;
     height: auto;
     margin-top: 6px;
-  }
-  .lantern path[fill^='url'] {
-    filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.7));
+    image-rendering: pixelated;
   }
   .blades {
     position: relative;
@@ -1122,23 +630,21 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     transform: rotate(var(--tilt));
     transform-origin: 0 50%;
   }
-  /* an arrow-shaped sign blade: square end at the pole, pointed end out */
   .blade {
     position: relative;
     display: block;
-    width: clamp(122px, 10.5vw, 142px);
-    padding: 0.36rem 1.3rem 0.36rem 1.15rem;
+    width: clamp(128px, 11vw, 152px);
+    padding: 0.38rem 1.3rem 0.38rem 1.15rem;
     clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
     background: linear-gradient(180deg, #2a2724, #121110);
     color: #f6efe0;
-    font-family: var(--font-display);
-    font-size: clamp(0.78rem, 0.95vw, 0.9rem);
-    letter-spacing: 0.03em;
+    font-family: var(--font-ui);
+    font-size: clamp(0.88rem, 1vw, 0.98rem);
+    letter-spacing: 0.02em;
     text-decoration: none;
-    box-shadow: inset 0 0 0 2px rgba(241, 184, 45, 0.55);
-    transition: transform 0.18s ease, color 0.18s ease;
+    box-shadow: inset 0 0 0 2px rgba(241, 184, 45, 0.6);
+    transition: transform 0.14s steps(3), color 0.14s ease;
   }
-  /* bolt where the blade meets the pole */
   .blade::before {
     content: '';
     position: absolute;
@@ -1147,7 +653,6 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     width: 5px;
     height: 5px;
     margin-top: -2.5px;
-    border-radius: 50%;
     background: #8f8676;
   }
   .blade:hover,
@@ -1156,13 +661,10 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     transform: translateX(4px);
     outline: none;
   }
-  .blade:focus-visible {
-    box-shadow: inset 0 0 0 3px #f1b82d;
-  }
   .blade.active {
     background: linear-gradient(180deg, #f6c544, #e0a91f);
     color: #121110;
-    box-shadow: inset 0 0 0 2px rgba(18, 17, 16, 0.6);
+    box-shadow: inset 0 0 0 2px rgba(18, 17, 16, 0.65);
   }
   .post-base {
     position: absolute;
@@ -1170,62 +672,27 @@ const flutes = [-25, -19, -13, -6.5, 0, 6.5, 13, 19, 25].map((dx) => ({
     bottom: 0;
     width: 24px;
     height: 18px;
-    border-radius: 3px 3px 0 0;
-    background: linear-gradient(90deg, #0f0e0d, #3a3631 45%, #141210);
+    background: linear-gradient(90deg, #0f0e0d 0 6px, #3a3631 6px 16px, #141210 16px);
   }
 
   @media (max-width: 920px) and (min-width: 761px) {
-    .quad {
-      --quad-cx: 55%;
-    }
-    .lawn {
-      width: 114%;
-    }
+    .quad { --quad-cx: 55%; }
+    .lawn { width: 114%; }
   }
 
   @media (max-width: 760px) {
-    .post-nav {
-      left: 10px;
-      width: 118px;
-    }
-    .post-nav::before {
-      left: 19px;
-      top: 58px;
-      width: 8px;
-    }
-    .lantern {
-      width: 46px;
-    }
-    .blades {
-      padding-left: 17px;
-      gap: 4px;
-    }
-    .blade {
-      width: 100px;
-      padding: 0.26rem 1rem 0.26rem 0.95rem;
-      font-size: 0.72rem;
-    }
-    .post-base {
-      left: 13px;
-      width: 20px;
-    }
+    .post-nav { left: 10px; width: 124px; }
+    .post-nav::before { left: 19px; top: 58px; width: 8px; }
+    .lantern { width: 46px; }
+    .blades { padding-left: 17px; gap: 4px; }
+    .blade { width: 108px; padding: 0.28rem 1rem 0.28rem 0.95rem; font-size: 0.82rem; }
+    .post-base { left: 13px; width: 20px; }
   }
 
   @media (max-width: 640px) {
-    .quad {
-      --quad-cx: 50%;
-      height: 520px;
-    }
-    .jesse {
-      width: 136%;
-      bottom: 16.5%;
-    }
-    .colonnade {
-      width: 92%;
-      bottom: 5%;
-    }
-    .col-svg {
-      width: clamp(38px, 10.8vw, 48px);
-    }
+    .quad { --quad-cx: 50%; height: 520px; }
+    .jesse { width: 136%; bottom: 16.5%; }
+    .colonnade { width: 92%; bottom: 5%; }
+    .col-svg { width: clamp(38px, 10.8vw, 48px); }
   }
 </style>

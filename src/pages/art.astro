@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ThemedNav from '../components/ThemedNav.astro';
+import { PixelCanvas } from '../utils/pixelArt';
 import { withBase } from '../utils/url';
 
 // ---------------------------------------------------------------------------
@@ -29,106 +30,273 @@ const studies = [
   { title: 'Daylilies', image: 'art/daylilies_14.jpg', note: 'k = 14' },
 ];
 
-// ---------------------------------------------------------------------------
-// Aged antique gallery hardwood floor (1-point perspective toward 800, -108)
-// ---------------------------------------------------------------------------
-const floorTones = [
-  '#6c3d21', '#885331', '#794627', '#96603c', '#63361c',
-  '#8e5936', '#744224', '#9e6842', '#7e4b2b', '#83502f',
+// --- 1) 40×58 Pixel-Art Stained-Glass Tiffany Pendant Lamp ---
+const lampCv = new PixelCanvas(40, 58);
+lampCv.rect(13, 0, 14, 2, '#d8b058');
+lampCv.rect(17, 2, 6, 2, '#9a732a');
+for (let cy = 4; cy < 23; cy += 3) {
+  lampCv.rect(19, cy, 2, 2, cy % 6 === 4 ? '#f3da96' : '#a87d2e');
+}
+lampCv.rect(17, 23, 6, 4, '#c99c42');
+lampCv.rect(18, 23, 2, 4, '#f3da96');
+lampCv.poly([[15, 27], [25, 27], [26, 30], [14, 30]], '#d8b058');
+lampCv.poly([[14, 30], [26, 30], [34, 35], [38, 44], [2, 44], [6, 35]], '#2d6846');
+lampCv.poly([[15, 30], [25, 30], [30, 36], [33, 43], [7, 43], [10, 36]], '#4a8f5e', '#2d6846');
+lampCv.poly([[16, 31], [22, 31], [15, 41], [9, 41]], '#8bd092', '#5ea06d');
+lampCv.line(20, 30, 20, 44, '#1c241d');
+lampCv.line(17, 30, 12, 44, '#1c241d');
+lampCv.line(23, 30, 28, 44, '#1c241d');
+lampCv.line(14, 31, 6, 44, '#1c241d');
+lampCv.line(26, 31, 34, 44, '#1c241d');
+lampCv.rect(4, 40, 32, 1, '#1c241d');
+for (let i = 0; i < 7; i++) {
+  const jx = 6 + i * 4.6;
+  lampCv.rect(Math.round(jx), 41, 2, 2, i % 2 === 0 ? '#e8a642' : '#c94c38');
+}
+lampCv.rect(2, 44, 36, 1, '#d8b058');
+lampCv.ellipse(20, 47, 7, 3, '#ffe094', '#ffd068');
+lampCv.rect(18, 45, 4, 2, '#fffdf2');
+const lampLayers = lampCv.compile();
+
+// --- 2) 76×220 Detailed 16-bit Pixel-Art Heirloom Grandfather Clock ---
+const gf = new PixelCanvas(76, 220);
+
+// Swan-neck broken-pediment crown scrolls + central brass finial pedestal
+gf.ellipse(23, 22, 14, 11, '#2a1308');
+gf.ellipse(53, 22, 14, 11, '#2a1308');
+gf.ellipse(23, 22, 12.5, 9.5, '#6e3a1e');
+gf.ellipse(53, 22, 12.5, 9.5, '#6e3a1e');
+gf.ellipse(22, 20, 9, 6, '#8f522e');
+gf.ellipse(52, 20, 9, 6, '#8f522e');
+// Inner scrollwork cutouts & carved scroll rosettes
+gf.circle(26, 20, 3.4, '#2a1308');
+gf.circle(50, 20, 3.4, '#2a1308');
+gf.circle(26, 20, 2.2, '#d8a842');
+gf.circle(50, 20, 2.2, '#d8a842');
+gf.px(25, 19, '#fff0ad');
+gf.px(49, 19, '#fff0ad');
+// Clear top notch between twin swan necks and add central pedestal + brass urn finial
+gf.rect(32, 10, 12, 14, null);
+gf.rect(34, 16, 8, 10, '#592d16');
+gf.rect(35, 16, 6, 9, '#7a4222');
+gf.rect(33, 15, 10, 2, '#995a34');
+// Central turned brass urn finial
+gf.rect(37, 2, 2, 4, '#fff0ad');
+gf.circle(38, 8, 3.2, '#d8a842');
+gf.px(37, 7, '#fff2b8');
+gf.rect(36, 11, 4, 2, '#9e7220');
+gf.rect(35, 13, 6, 2, '#e8c15e');
+// Left & right corner spire finials
+for (const fx of [10, 66]) {
+  gf.rect(fx - 1, 16, 2, 7, '#c99834');
+  gf.px(fx - 1, 15, '#fff0ad');
+  gf.rect(fx - 2, 21, 4, 2, '#8c631c');
+}
+
+// Stepped hood cornice molding
+gf.rect(6, 24, 64, 3, '#261107');
+gf.rect(7, 25, 62, 1, '#9c5d36');
+gf.rect(8, 27, 60, 3, '#542a13');
+gf.rect(8, 28, 60, 1, '#3b1b0a');
+
+// Hood body + fluted side pillars with gilded brass capitals & bases
+gf.rect(9, 30, 58, 64, '#6e3a1e');
+gf.rect(9, 30, 2, 64, '#261107');
+gf.rect(65, 30, 2, 64, '#261107');
+// Left pillar (x=11..16) & right pillar (x=60..65)
+for (const px of [11, 60]) {
+  gf.rect(px, 31, 5, 62, '#572c14');
+  gf.rect(px + 1, 31, 2, 62, '#8f522e');
+  gf.rect(px + 3, 31, 1, 62, '#3d1c0b');
+  // Brass capital & base collars
+  gf.rect(px - 1, 31, 7, 3, '#d8a842');
+  gf.rect(px, 31, 3, 1, '#fff0ad');
+  gf.rect(px - 1, 90, 7, 3, '#c99834');
+  gf.rect(px, 90, 3, 1, '#fff0ad');
+}
+
+// Recessed arched dial frame + gilded brass trim
+gf.rect(18, 33, 40, 58, '#261107');
+gf.rect(19, 34, 38, 56, '#c99834');
+gf.rect(20, 35, 36, 54, '#1b0d06');
+
+// Moonphase lunette arch at top of dial (deep starry night sky + golden moons)
+gf.ellipse(38, 52, 16, 15, '#13214a');
+gf.dither(22, 37, 32, 15, '#13214a', '#1b2f66', 25);
+gf.rect(20, 51, 36, 38, '#1b0d06'); // crop lunette cleanly at dial top
+// Twin golden moon discs & twinkling stars in lunette
+gf.circle(31, 45, 3.3, '#f2cf68');
+gf.px(30, 44, '#fff7cc');
+gf.circle(46, 45, 3.0, '#e3be58');
+gf.circle(47.5, 45, 2.5, '#13214a'); // waxing crescent!
+gf.px(38, 40, '#fff7d6');
+gf.px(25, 42, '#cfdcf7');
+gf.px(51, 41, '#fff7d6');
+gf.px(38, 46, '#9cb6f0');
+// Brass lunette arch rim
+gf.ring(38, 52, 16.5, 15.5, '#d8a842');
+gf.rect(20, 51, 36, 38, '#1b0d06');
+
+// Ornate gilded brass corner spandrels around the dial
+for (const [sx, sy] of [[21, 51], [51, 51], [21, 83], [51, 83]]) {
+  gf.rect(sx, sy, 4, 4, '#b8882e');
+  gf.rect(sx + 1, sy + 1, 2, 2, '#f5d887');
+}
+
+// Ivory clock dial (center 38, 69, radius 17)
+gf.circle(38, 69, 17.5, '#d8a842');
+gf.circle(38, 69, 16.2, '#faf2e1');
+gf.ring(38, 69, 16.2, 14.9, '#ebdcc0');
+gf.ring(38, 69, 13.4, 12.8, '#cbb894');
+for (let h = 0; h < 12; h++) {
+  const ang = (h * 30 * Math.PI) / 180;
+  const rOut = 15.4;
+  const rIn = h % 3 === 0 ? 12.8 : 13.8;
+  const x0 = Math.round(38 + Math.sin(ang) * rOut);
+  const y0 = Math.round(69 - Math.cos(ang) * rOut);
+  const x1 = Math.round(38 + Math.sin(ang) * rIn);
+  const y1 = Math.round(69 - Math.cos(ang) * rIn);
+  gf.line(x0, y0, x1, y1, h % 3 === 0 ? '#2b1e14' : '#6e5c4a', 1);
+}
+
+// Waist cornice molding
+gf.rect(6, 94, 64, 3, '#261107');
+gf.rect(7, 95, 62, 1, '#9c5d36');
+gf.rect(9, 97, 58, 3, '#4f2712');
+
+// Mahogany waist trunk + glazed pendulum door
+gf.rect(12, 100, 52, 80, '#6e3a1e');
+gf.dither(15, 100, 46, 80, '#753f22', '#66351a', 25);
+gf.rect(12, 100, 2, 80, '#261107');
+gf.rect(62, 100, 2, 80, '#261107');
+gf.rect(14, 100, 3, 80, '#8f522e'); // left catchlight chamfer
+gf.rect(59, 100, 3, 80, '#47220f'); // right shadow chamfer
+
+// Recessed door bezel + dark interior + subtle glass reflection
+gf.rect(19, 104, 38, 71, '#261107');
+gf.rect(20, 105, 36, 69, '#c99834');
+gf.rect(21, 106, 34, 67, '#190c06');
+gf.dither(22, 107, 32, 65, '#190c06', '#241209', 25);
+// Subtle glass diagonal glare streaks
+gf.line(23, 122, 33, 112, '#3d2c22');
+gf.line(23, 127, 38, 112, '#30221a');
+
+// Three suspended cylindrical brass weights on chains
+const weights: [number, number][] = [[27, 134], [38, 124], [49, 142]];
+for (const [wx, wy] of weights) {
+  gf.line(wx, 106, wx, wy, '#9e7220');
+  gf.rect(wx - 2, wy, 5, 12, '#b8862a');
+  gf.rect(wx - 1, wy + 1, 2, 10, '#f5d887');
+  gf.px(wx - 1, wy + 1, '#fff5cc');
+  gf.rect(wx - 2, wy, 5, 1, '#6e4c12');
+  gf.rect(wx - 2, wy + 11, 5, 1, '#6e4c12');
+}
+
+// Lower plinth cornice + beveled mahogany base panel + carved bracket feet
+gf.rect(7, 180, 62, 3, '#261107');
+gf.rect(8, 181, 60, 1, '#9c5d36');
+gf.rect(9, 183, 58, 29, '#66341a');
+gf.rect(9, 183, 2, 29, '#261107');
+gf.rect(65, 183, 2, 29, '#261107');
+gf.rect(11, 184, 3, 27, '#8a4f2c');
+gf.rect(62, 184, 3, 27, '#421f0d');
+// Inset decorative base panel
+gf.rect(16, 189, 44, 17, '#3d1c0b');
+gf.rect(17, 190, 42, 15, '#7a4222');
+gf.rect(17, 190, 42, 1, '#9e5f38');
+gf.rect(17, 190, 1, 15, '#9e5f38');
+gf.rect(17, 204, 42, 1, '#47220f');
+gf.rect(58, 190, 1, 15, '#47220f');
+// Base trim & carved bracket feet
+gf.rect(6, 211, 64, 3, '#261107');
+gf.rect(7, 212, 62, 1, '#8c502d');
+gf.poly([[8, 214], [22, 214], [19, 219], [9, 219]], '#261107');
+gf.poly([[54, 214], [68, 214], [67, 219], [57, 219]], '#261107');
+gf.rect(10, 215, 9, 3, '#4f2712');
+gf.rect(57, 215, 9, 3, '#4f2712');
+const gfLayers = gf.compile();
+
+// True circular pixel-art polished brass pendulum bob + lyre rod (16×64, pivots at 8,0)
+const pendCv = new PixelCanvas(16, 64);
+pendCv.rect(7, 0, 2, 48, '#d4a13c');
+pendCv.rect(7, 0, 1, 48, '#fff0ad');
+pendCv.circle(8, 53, 7.2, '#4a310a');
+pendCv.circle(8, 53, 6.2, '#c99632');
+pendCv.circle(7, 52, 4.4, '#f2d277');
+pendCv.rect(5, 49, 2, 2, '#fff8d4');
+pendCv.ring(8, 53, 6.2, 5.2, '#8c6118');
+const gfPendulumLayers = pendCv.compile();
+
+// --- 3) 320×48 Museum-Grade Pixel-Art Horizontal Oak Gallery Floorboards ---
+// Horizontal strip rows grow gently from baseboard (top) to foreground (bottom),
+// giving realistic depth with razor-sharp pixel seams and zero diagonal aliasing!
+const floorCv = new PixelCanvas(320, 48);
+const oakTones = ['#7d4e2d', '#8a5835', '#734526', '#94613c', '#6c4022', '#845230', '#794a2a', '#8f5d38'];
+const oakLight = ['#96643f', '#a36e48', '#8c5a37', '#ad7850', '#825332', '#9c6842', '#915f3b', '#a8734b'];
+const rowBands: [number, number][] = [
+  [0, 4],
+  [4, 9],
+  [9, 15],
+  [15, 22],
+  [22, 30],
+  [30, 39],
+  [39, 48],
 ];
-const fPx = (u: number, y: number) => Number((800 + (u - 800) * (1 + (y / 150) * 1.4)).toFixed(1));
 
-type SubBoard = {
-  poly: string;
-  endShade: string;
-  tone: string;
-  grain1: string;
-  grain2: string;
-  jointY: number | null;
-  jX0: number;
-  jX1: number;
-  pegs: { cx: number; cy: number; r: number }[];
-  knot: { cx: number; cy: number; rx: number; ry: number; ring: string } | null;
-};
+rowBands.forEach(([y0, y1], rIdx) => {
+  const h = y1 - y0;
+  // Deterministic staggered plank joints per row
+  let x = -((rIdx * 29 + 11) % 44);
+  let pIdx = 0;
+  while (x < 320) {
+    const plankW = 42 + ((rIdx * 17 + pIdx * 23) % 34);
+    const xEnd = x + plankW;
+    const toneIdx = (rIdx * 5 + pIdx * 3) % oakTones.length;
+    const baseCol = oakTones[toneIdx];
+    const hiCol = oakLight[toneIdx];
 
-const plankStrips = Array.from({ length: 39 }, (_, k) => {
-  const u0 = -200 + k * 52;
-  const u1 = u0 + 52;
-  // Staggered butt-joint positions so adjacent strips never align
-  const splits =
-    k % 3 === 0
-      ? [0, 44 + ((k * 17) % 26), 150]
-      : k % 3 === 1
-        ? [0, 82 + ((k * 13) % 34), 150]
-        : [0, 26 + ((k * 11) % 20), 96 + ((k * 19) % 28), 150];
-
-  const boards: SubBoard[] = [];
-  for (let s = 0; s < splits.length - 1; s++) {
-    const yA = splits[s];
-    const yB = splits[s + 1];
-    const tone = floorTones[(k * 5 + s * 3 + ((k * 7) % 4)) % floorTones.length];
-    const xA0 = fPx(u0, yA), xA1 = fPx(u1, yA);
-    const xB1 = fPx(u1, yB), xB0 = fPx(u0, yB);
-    const poly = `M${xA0} ${yA} L${xA1} ${yA} L${xB1} ${yB} L${xB0} ${yB} Z`;
-
-    // Subtle aged darkening near the board's butt joint
-    const endH = Math.min(9, (yB - yA) * 0.22);
-    const yE = Number((yB - endH).toFixed(1));
-    const endShade = `M${fPx(u0, yE)} ${yE} L${fPx(u1, yE)} ${yE} L${xB1} ${yB} L${xB0} ${yB} Z`;
-
-    // Perspective-aligned cathedral heartwood grain arches inside each plank
-    const uMid = (u0 + u1) / 2 + (((k + s) % 3) - 1) * 3.5;
-    const yApex1 = Number((yA + (yB - yA) * 0.22).toFixed(1));
-    const yApex2 = Number((yA + (yB - yA) * 0.44).toFixed(1));
-    const grain1 = `M${fPx(u0 + 9, yB)} ${yB} Q${fPx(uMid, yApex1)} ${yApex1} ${fPx(u1 - 9, yB)} ${yB}`;
-    const grain2 = `M${fPx(u0 + 16, yB)} ${yB} Q${fPx(uMid, yApex2)} ${yApex2} ${fPx(u1 - 16, yB)} ${yB}`;
-
-    // Butt-joint seam & antique treenail/dowel pegs
-    const hasJoint = yA > 0;
-    const pegs = hasJoint
-      ? [
-          { cx: fPx(u0 + 12, yA + 4.2), cy: Number((yA + 4.2).toFixed(1)), r: Number((1.1 + (yA / 150) * 0.9).toFixed(2)) },
-          { cx: fPx(u1 - 12, yA + 4.2), cy: Number((yA + 4.2).toFixed(1)), r: Number((1.1 + (yA / 150) * 0.9).toFixed(2)) },
-          { cx: fPx(u0 + 12, yA - 4), cy: Number((yA - 4).toFixed(1)), r: Number((1.05 + (yA / 150) * 0.85).toFixed(2)) },
-          { cx: fPx(u1 - 12, yA - 4), cy: Number((yA - 4).toFixed(1)), r: Number((1.05 + (yA / 150) * 0.85).toFixed(2)) },
-        ]
-      : [];
-
-    // Occasional aged wood knots with pinched grain rings on visible center planks
-    const showKnot = u0 >= -40 && u1 <= 1640 && (k * 7 + s * 11) % 7 === 0 && yB - yA > 38;
-    const ky = Number((yA + (yB - yA) * 0.56).toFixed(1));
-    const ku = u0 + 18 + ((k * 9) % 16);
-    const sc = 1 + (ky / 150) * 1.1;
-    const knot = showKnot
-      ? {
-          cx: fPx(ku, ky),
-          cy: ky,
-          rx: Number((3.4 * sc).toFixed(1)),
-          ry: Number((1.9 * sc).toFixed(1)),
-          ring: `M${fPx(ku - 6, ky - 8)} ${Number((ky - 8).toFixed(1))} Q${fPx(ku - 9, ky)} ${ky} ${fPx(ku - 5, ky + 9)} ${Number((ky + 9).toFixed(1))} M${fPx(ku + 6, ky - 8)} ${Number((ky - 8).toFixed(1))} Q${fPx(ku + 9, ky)} ${ky} ${fPx(ku + 5, ky + 9)} ${Number((ky + 9).toFixed(1))}`,
-        }
-      : null;
-
-    boards.push({
-      poly,
-      endShade,
-      tone,
-      grain1,
-      grain2,
-      jointY: hasJoint ? yA : null,
-      jX0: xA0,
-      jX1: xA1,
-      pegs,
-      knot,
-    });
+    floorCv.rect(x, y0, plankW, h, baseCol);
+    // Crisp soft top bevel highlight on each board
+    if (h >= 5) {
+      floorCv.rect(x + 1, y0 + 1, Math.max(0, plankW - 2), 1, hiCol);
+    }
+    // Fine horizontal pixel wood-grain streaks inside the plank
+    for (let g = 0; g < 3; g++) {
+      const gx = x + 4 + ((pIdx * 13 + g * 19 + rIdx * 7) % Math.max(8, plankW - 14));
+      const gw = 6 + ((pIdx + g * 5) % 10);
+      const gy = y0 + 2 + ((g + rIdx) % Math.max(1, h - 3));
+      floorCv.rect(gx, gy, Math.min(gw, Math.max(1, xEnd - gx - 2)), 1, g % 2 === 0 ? hiCol : '#5e361c');
+    }
+    // Soft warm walnut plank end-joint & subtle peg dots
+    if (x >= 0) {
+      floorCv.rect(x, y0, 1, h, '#4a2813');
+      if (h >= 6) {
+        floorCv.px(x + 2, y0 + 2, '#542f18');
+        floorCv.px(x + 2, y1 - 2, '#542f18');
+      }
+    }
+    x = xEnd;
+    pIdx++;
   }
-
-  return {
-    seamDark: `M${fPx(u0, 0)} 0 L${fPx(u0, 150)} 150`,
-    seamBevel: `M${fPx(u0 + 2.2, 0)} 0 L${fPx(u0 + 2.2, 150)} 150`,
-    boards,
-  };
+  // Subtle horizontal plank seam along the top of each row
+  floorCv.rect(0, y0, 320, 1, rIdx === 0 ? '#361b0c' : '#4a2813');
 });
+
+// Soft baseboard contact shadow along the very top rows
+floorCv.dither(0, 1, 320, 2, null, '#472512', 50);
+floorCv.dither(0, 3, 320, 2, null, '#593118', 25);
+// Gentle warm gallery-light sheen dithered smoothly across the center planks
+for (let py = 6; py < 46; py++) {
+  for (let px = 42; px < 278; px++) {
+    const dx = (px - 160) / 118;
+    const dy = (py - 26) / 22;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < 0.72 && (px + py) % 2 === 0 && px % 4 === 0 && py !== 9 && py !== 15 && py !== 22 && py !== 30 && py !== 39) {
+      floorCv.px(px, py, '#a8744a');
+    }
+  }
+}
+const floorLayers = floorCv.compile();
 ---
 
 <Layout
@@ -137,47 +305,20 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
   theme="art"
 >
   <div class="gallery-room">
-    <div class="pendant" aria-hidden="true">
-      <span class="light-cone"></span>
-      <svg viewBox="0 0 160 236" class="lamp-svg">
-        <defs>
-          <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#7a5a22" /><stop offset=".45" stop-color="#f3da96" /><stop offset=".6" stop-color="#b8893e" /><stop offset="1" stop-color="#5e4318" /></linearGradient>
-          <radialGradient id="glass" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="#daf4c4" /><stop offset=".35" stop-color="#5ea06d" /><stop offset=".75" stop-color="#2d6846" /><stop offset="1" stop-color="#193f2b" /></radialGradient>
-          <radialGradient id="bulb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffdf0" /><stop offset=".48" stop-color="#ffe094" /><stop offset="1" stop-color="#ffc254" stop-opacity="0" /></radialGradient>
-        </defs>
-        {/* Brass ceiling canopy & chain links */}
-        <ellipse cx="80" cy="5" rx="28" ry="6.5" fill="url(#brass)" />
-        <rect x="73" y="4" width="14" height="11" rx="2" fill="url(#brass)" />
-        {[18, 30, 42, 54, 66, 78].map((cy) => (
-          <ellipse cx="80" cy={cy} rx="3.2" ry="6.5" fill="none" stroke="url(#brass)" stroke-width="2" />
-        ))}
-        <path d="M80 14 V94" stroke="#3b2f25" stroke-width="1.6" opacity="0.7" />
-        {/* Pierced brass finial cap */}
-        <rect x="71" y="92" width="18" height="16" rx="2" fill="url(#brass)" />
-        <path d="M66 108 H94 L99 120 H61 Z" fill="url(#brass)" />
-        {/* Leaded stained-glass dome */}
-        <path d="M61 120 C 28 128, 13 150, 9 175 L151 175 C 147 150, 132 128, 99 120 Z" fill="url(#glass)" stroke="#232b24" stroke-width="1.3" />
-        {/* Stained-glass radial leading & horizontal border band */}
-        <g stroke="#222a22" stroke-width="1.4" fill="none">
-          <path d="M65 121 C45 136, 30 154, 24 175" />
-          <path d="M72 120 C60 138, 50 156, 46 175" />
-          <path d="M80 120 V175" />
-          <path d="M88 120 C100 138, 110 156, 114 175" />
-          <path d="M95 121 C115 136, 130 154, 136 175" />
-          <path d="M15 162 Q80 167 145 162" />
-        </g>
-        {/* Amber & ruby stained-glass border jewels */}
-        {[20, 36, 56, 80, 104, 124, 140].map((cx, i) => (
-          <circle cx={cx} cy="169" r="3.4" fill={i % 2 === 0 ? '#e8a642' : '#c94c38'} stroke="#222a22" stroke-width="1" />
-        ))}
-        {/* Curved specular highlight on glass */}
-        <path d="M30 142 C 44 129, 57 125, 69 124" stroke="#ffffff" stroke-opacity=".52" stroke-width="3" fill="none" stroke-linecap="round" />
-        {/* Scalloped lower leading rim & glowing warm filament bulb */}
-        <path d="M8 175 Q17 180 26 175 T46 175 T68 175 T92 175 T114 175 T134 175 T152 175" fill="#3a7d58" stroke="url(#brass)" stroke-width="2.4" />
-        <ellipse cx="80" cy="184" rx="32" ry="15" fill="url(#bulb)" class="lamp-bulb" />
-        <ellipse cx="80" cy="179" rx="9" ry="5" fill="#fffdf2" opacity="0.9" />
+    <button
+      type="button"
+      class="pendant"
+      id="gallery-pendant-btn"
+      aria-pressed="false"
+      aria-label="Toggle evening gallery lamp ambiance"
+      title="Click the stained-glass lamp to toggle evening gallery lighting"
+      data-sfx="switch"
+    >
+      <span class="light-cone" aria-hidden="true"></span>
+      <svg viewBox="0 0 40 58" shape-rendering="crispEdges" class="lamp-svg" aria-hidden="true">
+        {lampLayers.map((l) => <path d={l.d} fill={l.color} />)}
       </svg>
-    </div>
+    </button>
 
     <div class="wall">
       <header class="gallery-header wrap">
@@ -251,141 +392,35 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
       </main>
     </div>
 
-    <!-- grandfather clock standing against the wall -->
-    <svg class="grandfather" viewBox="0 0 200 620" aria-hidden="true">
-      <defs>
-        <linearGradient id="gf-wood" x1="0" x2="1"><stop offset="0" stop-color="#3a1d0e" /><stop offset=".35" stop-color="#7a4224" /><stop offset=".55" stop-color="#8e5230" /><stop offset="1" stop-color="#341a0c" /></linearGradient>
-        <linearGradient id="gf-brass" x1="0" x2="1"><stop offset="0" stop-color="#7a5a22" /><stop offset=".5" stop-color="#f3d98e" /><stop offset="1" stop-color="#6b4c1a" /></linearGradient>
-        <radialGradient id="gf-dial" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fbf5e6" /><stop offset="1" stop-color="#e2d3b0" /></radialGradient>
-        <radialGradient id="gf-bob" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff0b8" /><stop offset=".5" stop-color="#d8a948" /><stop offset="1" stop-color="#7a5a22" /></radialGradient>
-        <filter id="gf-grain"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.4" numOctaves="3" seed="4" /><feColorMatrix values="0 0 0 0 0.1 0 0 0 0 0.05 0 0 0 0 0.02 0 0 0 0.35 0" /><feComposite in2="SourceGraphic" operator="in" /></filter>
-      </defs>
-      <!-- bonnet with swan-neck pediment scrolls, brass rosettes & finials -->
-      <path d="M22 70 C 22 40, 60 18, 100 18 C 140 18, 178 40, 178 70 Z" fill="url(#gf-wood)" />
-      <path d="M38 60 C 44 34, 74 24, 88 34 M162 60 C 156 34, 126 24, 112 34" stroke="url(#gf-brass)" stroke-width="3.2" fill="none" stroke-linecap="round" />
-      <circle cx="88" cy="35" r="4.5" fill="url(#gf-brass)" /><circle cx="112" cy="35" r="4.5" fill="url(#gf-brass)" />
-      <polygon points="97,14 103,14 100,4" fill="url(#gf-brass)" />
-      <circle cx="100" cy="15" r="6.5" fill="url(#gf-brass)" /><circle cx="26" cy="56" r="5" fill="url(#gf-brass)" /><circle cx="174" cy="56" r="5" fill="url(#gf-brass)" />
-      <rect x="16" y="68" width="168" height="12" rx="2" fill="#2a1408" />
-      <!-- hood with brass-capped columns, spandrels and dial -->
-      <rect x="22" y="80" width="156" height="170" fill="url(#gf-wood)" />
-      <rect x="22" y="80" width="156" height="170" fill="url(#gf-wood)" filter="url(#gf-grain)" />
-      <rect x="28" y="84" width="10" height="160" fill="url(#gf-brass)" /><rect x="162" y="84" width="10" height="160" fill="url(#gf-brass)" />
-      <rect x="44" y="90" width="112" height="148" rx="4" fill="#1a0c05" />
-      <!-- filigree brass corner spandrels around dial -->
-      <g fill="url(#gf-brass)" opacity="0.82">
-        <polygon points="48,136 62,136 48,150" /><polygon points="152,136 138,136 152,150" />
-        <polygon points="48,232 62,232 48,218" /><polygon points="152,232 138,232 152,218" />
-      </g>
-      <!-- moon-phase arch -->
-      <path d="M52 152 A48 48 0 0 1 148 152 Z" fill="#182449" stroke="url(#gf-brass)" stroke-width="1.2" />
-      <g class="gf-moon">
-        <circle cx="76" cy="130" r="11" fill="#f5ebd0" />
-        <circle cx="73" cy="128" r="1.5" fill="#cbbd9b" /><circle cx="79" cy="133" r="2" fill="#cbbd9b" />
-        <circle cx="124" cy="130" r="11" fill="#f5ebd0" />
-      </g>
-      <circle cx="62" cy="120" r="1.3" fill="#fff" /><circle cx="138" cy="116" r="1.2" fill="#fff" /><circle cx="100" cy="111" r="1.5" fill="#fff" /><circle cx="114" cy="118" r="1" fill="#fff" />
-      <circle cx="100" cy="178" r="48" fill="url(#gf-dial)" stroke="url(#gf-brass)" stroke-width="4" />
-      <g font-family="Georgia, serif" font-size="10" fill="#3a2a1a" text-anchor="middle">
-        <text x="100" y="142">XII</text><text x="136" y="182">III</text><text x="100" y="222">VI</text><text x="64" y="182">IX</text>
-      </g>
-      <g stroke="#3a2a1a">{Array.from({ length: 60 }, (_, i) => <line x1="100" y1="133" x2="100" y2={i % 5 ? 135 : 138} stroke-width={i % 5 ? 0.6 : 1.4} transform={`rotate(${i * 6} 100 178)`} />)}</g>
-      <line x1="100" y1="178" x2="100" y2="150" stroke="#1a0c05" stroke-width="3" stroke-linecap="round" class="gf-hour" />
-      <line x1="100" y1="178" x2="100" y2="140" stroke="#1a0c05" stroke-width="2" stroke-linecap="round" class="gf-min" />
-      <line x1="100" y1="186" x2="100" y2="138" stroke="#b02a1a" stroke-width="1" class="gf-sec" />
-      <circle cx="100" cy="178" r="3.5" fill="url(#gf-brass)" />
-      <rect x="16" y="250" width="168" height="10" fill="#2a1408" />
-      <!-- trunk with glass door and swinging pendulum -->
-      <rect x="34" y="260" width="132" height="250" fill="url(#gf-wood)" />
-      <rect x="34" y="260" width="132" height="250" fill="url(#gf-wood)" filter="url(#gf-grain)" />
-      <rect x="54" y="276" width="92" height="214" rx="46" ry="20" fill="#1a0c05" />
-      <rect x="54" y="276" width="92" height="214" rx="46" ry="20" fill="none" stroke="url(#gf-brass)" stroke-width="3" />
+    <!-- 16-bit Pixel Grandfather Clock (live Columbia local time + round brass pendulum) -->
+    <svg class="grandfather" viewBox="0 0 76 220" shape-rendering="crispEdges" aria-hidden="true">
+      {gfLayers.map((l) => <path d={l.d} fill={l.color} />)}
+      <line x1="38" y1="69" x2="38" y2="59" stroke="#1a0c05" stroke-width="2" class="gf-hour" />
+      <line x1="38" y1="69" x2="38" y2="55" stroke="#1a0c05" stroke-width="1.2" class="gf-min" />
+      <line x1="38" y1="72" x2="38" y2="55" stroke="#b82e20" stroke-width="1" class="gf-sec" />
+      <rect x="37" y="68" width="2" height="2" fill="#d8a842" />
       <g class="gf-pendulum">
-        <line x1="100" y1="280" x2="100" y2="440" stroke="url(#gf-brass)" stroke-width="3" />
-        <circle cx="100" cy="448" r="18" fill="url(#gf-bob)" />
+        <g transform="translate(30 106)">
+          {gfPendulumLayers.map((l) => <path d={l.d} fill={l.color} />)}
+        </g>
       </g>
-      <g stroke="url(#gf-brass)" stroke-width="2"><line x1="78" y1="282" x2="78" y2="360" /><line x1="122" y1="282" x2="122" y2="380" /></g>
-      <ellipse cx="78" cy="368" rx="6" ry="12" fill="url(#gf-brass)" /><ellipse cx="122" cy="388" rx="6" ry="12" fill="url(#gf-brass)" />
-      <path d="M62 290 L82 470" stroke="#fff" stroke-opacity=".12" stroke-width="6" />
-      <!-- base and feet -->
-      <rect x="22" y="510" width="156" height="90" fill="url(#gf-wood)" />
-      <rect x="40" y="524" width="120" height="60" rx="3" fill="none" stroke="#2a1408" stroke-width="3" />
-      <rect x="14" y="598" width="172" height="12" rx="2" fill="#2a1408" />
-      <path d="M22 610 h22 l-4 10 h-14 Z M156 610 h22 l-4 10 h-14 Z" fill="#2a1408" />
     </svg>
     <div class="baseboard" aria-hidden="true"></div>
-    <svg class="wood-floor" viewBox="0 0 1600 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-      <defs>
-        <filter id="floor-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.22" numOctaves="4" seed="14" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0.14  0 0 0 0 0.07  0 0 0 0 0.02  0 0 0 0.36 0" />
-        </filter>
-        <linearGradient id="floor-light" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stop-color="#1a0b04" stop-opacity=".55" />
-          <stop offset=".16" stop-color="#1a0b04" stop-opacity=".14" />
-          <stop offset=".5" stop-color="#000" stop-opacity="0" />
-          <stop offset="1" stop-color="#140802" stop-opacity=".34" />
-        </linearGradient>
-        <radialGradient id="floor-sheen" cx=".56" cy=".24" r=".56">
-          <stop offset="0" stop-color="#ffe9be" stop-opacity=".26" />
-          <stop offset=".55" stop-color="#ffdca0" stop-opacity=".09" />
-          <stop offset="1" stop-color="#ffe6b8" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* Individual staggered antique oak & walnut sub-planks */}
-      {plankStrips.map((st) =>
-        st.boards.map((b) => (
-          <g>
-            <path d={b.poly} fill={b.tone} />
-            <path d={b.endShade} fill="#261005" opacity="0.18" />
-            <path d={b.grain1} fill="none" stroke="#3b1b0a" stroke-width="1.3" stroke-opacity="0.34" />
-            <path d={b.grain2} fill="none" stroke="#b98354" stroke-width="0.9" stroke-opacity="0.22" />
-            {b.knot && (
-              <g>
-                <path d={b.knot.ring} fill="none" stroke="#381908" stroke-width="1.1" stroke-opacity="0.48" />
-                <ellipse cx={b.knot.cx} cy={b.knot.cy} rx={b.knot.rx} ry={b.knot.ry} fill="#2b1206" opacity="0.78" />
-                <ellipse cx={b.knot.cx} cy={b.knot.cy} rx={b.knot.rx * 0.45} ry={b.knot.ry * 0.45} fill="#160802" />
-              </g>
-            )}
-          </g>
-        )),
-      )}
-
-      {/* Fine wood-pore fiber grain across the floor */}
-      <rect width="1600" height="150" filter="url(#floor-grain)" />
-
-      {/* Hand-scraped V-groove plank seams, worn bevel catchlights, butt joints & dowel pegs */}
-      <g fill="none">
-        {plankStrips.map((st) => (
-          <g>
-            <path d={st.seamBevel} stroke="#deb080" stroke-opacity="0.24" stroke-width="1.1" />
-            <path d={st.seamDark} stroke="#240f05" stroke-opacity="0.78" stroke-width="1.5" />
-            {st.boards.map((b) =>
-              b.jointY !== null ? (
-                <g>
-                  <line x1={b.jX0} y1={b.jointY + 1.2} x2={b.jX1} y2={b.jointY + 1.2} stroke="#deb080" stroke-opacity="0.24" stroke-width="1" />
-                  <line x1={b.jX0} y1={b.jointY} x2={b.jX1} y2={b.jointY} stroke="#210d04" stroke-opacity="0.82" stroke-width="1.6" />
-                  {b.pegs.map((pg) => (
-                    <circle cx={pg.cx} cy={pg.cy} r={pg.r} fill="#331709" stroke="#9e6b43" stroke-width="0.35" opacity="0.82" />
-                  ))}
-                </g>
-              ) : null,
-            )}
-          </g>
-        ))}
-      </g>
-
-      <rect width="1600" height="150" fill="url(#floor-sheen)" />
-      <rect width="1600" height="150" fill="url(#floor-light)" />
+    <svg class="wood-floor" viewBox="0 0 320 48" shape-rendering="crispEdges" preserveAspectRatio="none" aria-hidden="true">
+      {floorLayers.map((l) => <path d={l.d} fill={l.color} />)}
     </svg>
 
     <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
-      <form method="dialog">
-        <button class="lb-close" aria-label="Close">×</button>
-      </form>
-      <img id="lightbox-img" alt="" />
-      <p class="lb-caption"><strong id="lightbox-title"></strong> <span id="lightbox-medium"></span></p>
+      <div class="retro-winbar lb-winbar">
+        <span class="retro-winbar-title"><span class="retro-led is-lit"></span>GALLERY_VIEWER.EXE</span>
+        <form method="dialog">
+          <button class="lb-close" aria-label="Close">×</button>
+        </form>
+      </div>
+      <div class="lb-body">
+        <img id="lightbox-img" alt="" />
+        <p class="lb-caption"><strong id="lightbox-title"></strong> <span id="lightbox-medium"></span></p>
+      </div>
     </dialog>
   </div>
 </Layout>
@@ -434,6 +469,13 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
       hourHand?.style.setProperty('transform', `rotate(${(h * 30).toFixed(1)}deg)`);
       minHand?.style.setProperty('transform', `rotate(${(m * 6).toFixed(1)}deg)`);
     });
+
+    // Click the Tiffany stained-glass pendant to preview cozy evening gallery lighting any time of day
+    const pendantBtn = document.getElementById('gallery-pendant-btn');
+    pendantBtn?.addEventListener('click', () => {
+      const evening = room.classList.toggle('evening-override');
+      pendantBtn.setAttribute('aria-pressed', String(evening));
+    });
   }
 </script>
 
@@ -452,8 +494,8 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
       radial-gradient(900px 600px at 50% -5%, rgba(255, 236, 190, calc(0.6 + var(--dim) * 0.15)), transparent 70%),
       /* after sunset the room goes dusky */
       linear-gradient(rgba(24, 16, 14, calc(var(--dim) * 0.74)), rgba(20, 13, 12, calc(var(--dim) * 0.82))),
-      /* faint plaster texture */
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.3 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+      /* pixel-dithered warm plaster wall */
+      repeating-conic-gradient(rgba(115, 97, 76, 0.06) 0% 25%, transparent 0% 50%) 0 0 / 8px 8px,
       linear-gradient(180deg, #d9ccb4 0%, #cdbea2 100%);
     background-color: #d3c5ab;
   }
@@ -462,14 +504,28 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     max-width: 1180px;
   }
 
-  /* ---- green glass pendant lamp (from the reference photo) ---- */
+  /* ---- green glass pendant lamp (from the reference photo, clickable for evening mood) ---- */
+  .gallery-room.evening-override {
+    --dim: 0.88;
+  }
   .pendant {
     position: absolute;
     top: 0;
     right: clamp(22px, 4.8vw, 96px);
     width: 150px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    z-index: 3;
+  }
+  .pendant:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+  .pendant .light-cone {
     pointer-events: none;
-    z-index: 2;
   }
   .lamp-svg {
     position: relative;
@@ -500,11 +556,12 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
 
   .grandfather {
     position: absolute;
-    right: clamp(24px, 6vw, 110px);
-    bottom: 118px; /* feet rest on the floorboards, just in front of the baseboard */
-    width: clamp(120px, 10vw, 150px);
+    right: clamp(20px, 4.5vw, 96px);
+    bottom: 118px; /* feet rest solidly on the oak floorboards just in front of the baseboard */
+    width: clamp(134px, 11vw, 164px);
     z-index: 2;
-    filter: drop-shadow(12px 18px 18px rgba(35, 25, 16, 0.45)) brightness(calc(1 - var(--dim) * 0.45));
+    image-rendering: pixelated;
+    filter: drop-shadow(8px 10px 0 rgba(35, 22, 12, 0.38)) brightness(calc(1 - var(--dim) * 0.45));
     pointer-events: none;
   }
   /* view-box origins so every SVG engine pivots the hands at the dial center */
@@ -516,27 +573,27 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     transform-box: view-box;
   }
   .gf-pendulum {
-    transform-origin: 100px 280px;
-    animation: pendulum 2s ease-in-out infinite alternate;
+    transform-origin: 38px 106px;
+    animation: pendulum 2s steps(8) infinite alternate;
   }
   @keyframes pendulum {
     from {
-      transform: rotate(-7deg);
+      transform: rotate(-6deg);
     }
     to {
-      transform: rotate(7deg);
+      transform: rotate(6deg);
     }
   }
   .gf-sec {
-    transform-origin: 100px 178px;
+    transform-origin: 38px 69px;
     animation: gfspin 60s steps(60) infinite;
   }
   .gf-min {
-    transform-origin: 100px 178px;
+    transform-origin: 38px 69px;
     transform: rotate(130deg);
   }
   .gf-hour {
-    transform-origin: 100px 178px;
+    transform-origin: 38px 69px;
     transform: rotate(-60deg);
   }
   @keyframes gfspin {
@@ -581,19 +638,16 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     justify-self: start;
     max-width: min(510px, calc(100vw - 510px));
     background:
-      radial-gradient(360px 210px at 96% 14%, rgba(255, 228, 152, 0.46), rgba(255, 240, 196, 0.16) 52%, transparent 78%),
+      radial-gradient(360px 210px at 96% 14%, rgba(255, 228, 152, 0.42), rgba(255, 240, 196, 0.14) 52%, transparent 78%),
+      repeating-linear-gradient(0deg, rgba(115, 97, 76, 0.04) 0 2px, transparent 2px 4px),
       linear-gradient(112deg, #f3ebdc 0%, #faf6ec 56%, #fffcf4 100%);
-    border: 1px solid rgba(46, 38, 32, 0.15);
-    border-top-color: rgba(255, 238, 188, 0.85);
-    border-right-color: rgba(248, 218, 145, 0.72);
-    border-radius: 4px;
+    border: 2px solid #594b3b;
+    border-radius: 2px;
     padding: clamp(1.1rem, 2.5vw, 1.6rem) clamp(1.2rem, 2.8vw, 1.9rem);
     box-shadow:
-      inset -2px 2px 0 rgba(255, 250, 232, 0.92),
-      inset -18px 14px 32px rgba(255, 224, 146, 0.22),
-      14px -4px 34px rgba(255, 220, 138, 0.3),
-      -12px 16px 28px rgba(42, 33, 24, 0.2),
-      -3px 4px 9px rgba(42, 33, 24, 0.12);
+      inset 1.5px 1.5px 0 #ffffff,
+      inset -1.5px -1.5px 0 #c9bda6,
+      6px 6px 0 rgba(42, 33, 24, 0.28);
     filter: brightness(calc(1 - var(--dim) * 0.16));
   }
   /* subtle breathing lamp-glow & stained-glass rim glint across the right side of the placard */
@@ -671,26 +725,25 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     width: clamp(54px, 42%, 118px);
     height: 8px;
     margin: 0 auto;
-    border-radius: 5px 5px 3px 3px;
-    background: linear-gradient(180deg, #f3da96 0%, #c99c48 40%, #7a5a22 100%);
-    box-shadow:
-      0 0 0 1px rgba(60, 40, 14, 0.5),
-      0 4px 6px rgba(30, 20, 10, 0.35);
+    border-radius: 1px;
+    border: 1px solid #4a3410;
+    background: linear-gradient(180deg, #f6e09e 0 3px, #c99c48 3px 6px, #7a5a22 6px);
+    box-shadow: 2px 3px 0 rgba(30, 20, 10, 0.32);
   }
   /* the glowing lip of the lamp, aimed up at the painting */
   .plight::before {
     content: '';
     position: absolute;
-    left: 7%;
-    right: 7%;
+    left: 6%;
+    right: 6%;
     top: -2px;
-    height: 3px;
-    border-radius: 50%;
+    height: 2px;
+    border-radius: 0;
     background: #fff4d2;
-    opacity: calc(0.45 + var(--dim) * 0.55);
+    opacity: calc(0.5 + var(--dim) * 0.5);
     box-shadow:
-      0 0 5px 1px rgba(255, 224, 160, 0.9),
-      0 -8px 22px 8px rgba(255, 210, 140, calc(0.12 + var(--dim) * 0.4));
+      0 0 5px 1px rgba(255, 224, 160, 0.85),
+      0 -8px 20px 6px rgba(255, 210, 140, calc(0.12 + var(--dim) * 0.4));
   }
   /* wall bracket */
   .plight::after {
@@ -701,8 +754,10 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     width: 10px;
     height: 7px;
     margin-left: -5px;
-    border-radius: 0 0 2px 2px;
-    background: linear-gradient(90deg, #5e4318, #b8893e 50%, #5e4318);
+    border-radius: 0;
+    border: 1px solid #4a3410;
+    border-top: 0;
+    background: linear-gradient(90deg, #5e4318 0 3px, #d4a64a 3px 7px, #5e4318 7px);
   }
   .study .plight {
     width: 46%;
@@ -854,40 +909,50 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     border: 8px solid #fbf8f1;
   }
 
-  /* ---- baseboard + floor ---- */
+  /* ---- pixel baseboard + oak hardwood floor ---- */
   .baseboard {
     position: relative;
     z-index: 1;
-    height: 26px;
-    background: linear-gradient(180deg, #f4ede0 0 4px, #e6dcc9 4px 9px, #d8cbb2 9px);
-    border-top: 2px solid #fffaf0;
-    box-shadow: 0 -3px 8px rgba(46, 38, 32, 0.12);
-    filter: brightness(calc(1 - var(--dim) * 0.55));
+    height: 24px;
+    background: linear-gradient(180deg, #fffaf0 0 2px, #f2eadb 2px 6px, #c4b59b 6px 8px, #e8decb 8px 20px, #cabba0 20px 22px, #6e5c45 22px 24px);
+    border-top: 2px solid #8a7b66;
+    filter: brightness(calc(1 - var(--dim) * 0.52));
   }
   .wood-floor {
     display: block;
     width: 100%;
     height: 150px;
-    filter: brightness(calc(1 - var(--dim) * 0.55)) saturate(calc(1 - var(--dim) * 0.2));
+    image-rendering: pixelated;
+    filter: brightness(calc(1 - var(--dim) * 0.48)) saturate(calc(1 - var(--dim) * 0.16));
   }
 
-  /* ---- lightbox ---- */
+  /* ---- lightbox (classic cream & brass viewer window) ---- */
   .lightbox {
     max-width: min(92vw, 1100px);
     max-height: 92vh;
-    padding: 1rem 1rem 0.8rem;
-    border: 0;
-    border-radius: 4px;
+    padding: 0;
+    border: 2px solid #594b3b;
+    border-radius: 3px;
     background: #faf6ec;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+    box-shadow:
+      inset 1.5px 1.5px 0 #ffffff,
+      inset -1.5px -1.5px 0 #c9bda6,
+      8px 8px 0 rgba(20, 14, 10, 0.52);
   }
   .lightbox::backdrop {
     background: rgba(30, 24, 18, 0.78);
   }
+  .lb-winbar {
+    padding: 5px 8px;
+  }
+  .lb-body {
+    padding: 0.9rem 1rem 0.85rem;
+  }
   .lightbox img {
     max-width: 100%;
-    max-height: calc(92vh - 6rem);
+    max-height: calc(92vh - 7.5rem);
     margin: 0 auto;
+    border: 1px solid #8a7b66;
   }
   .lb-caption {
     margin: 0.7rem 0 0;
@@ -899,18 +964,36 @@ const plankStrips = Array.from({ length: 39 }, (_, k) => {
     color: #6b5d4e;
   }
   .lb-close {
-    position: absolute;
-    top: 0.3rem;
-    right: 0.5rem;
-    border: 0;
-    background: none;
-    font-size: 1.8rem;
+    width: 22px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #4a3f32;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #ede5d4 0%, #d8ccb5 100%);
+    box-shadow:
+      inset 1px 1px 0 #ffffff,
+      inset -1px -1px 0 #8a7b66;
+    font-family: var(--font-pixel);
+    font-size: 11px;
     line-height: 1;
     cursor: pointer;
     color: #2e2620;
   }
+  .lb-close:active {
+    box-shadow:
+      inset 1.5px 1.5px 0 #8a7b66,
+      inset -1px -1px 0 #ffffff;
+    transform: translate(1px, 1px);
+  }
 
   /* ---- responsive ---- */
+  @media (max-width: 1140px) {
+    .grandfather {
+      display: none;
+    }
+  }
   @media (max-width: 900px) {
     .study-row {
       grid-template-columns: repeat(3, minmax(0, 1fr));

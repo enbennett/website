@@ -2,8 +2,101 @@
 import Layout from '../layouts/Layout.astro';
 import WindowsillScene from '../components/friends/WindowsillScene.astro';
 import { SITE_META } from '../data/siteConfig';
+import { spriteLayers } from '../utils/pixelArt';
 
 const spotifyPlaylist = SITE_META.spotifyPlaylist;
+
+// 4 crisp 14×14 pixel-art postage stamp illustrations (replacing emojis)
+const stampSprites = [
+  {
+    val: 'MIZZOU · 15¢',
+    art: spriteLayers(
+      [
+        '..............',
+        '..kk......kk..',
+        '.kggk....kggk.',
+        '.kgwkggggkwgk.',
+        '..kggkggkggk..',
+        '..kggggggggk..',
+        '.kggkggggkggk.',
+        '.kggwggggwggk.',
+        '..kgggrrgggk..',
+        '..kgwwwwwwgk..',
+        '...kwwkkwwk...',
+        '....kwwwwk....',
+        '.....kkkk.....',
+        '..............',
+      ],
+      { k: '#1c1712', g: '#f1b82d', w: '#fff6de', r: '#c96244' },
+    ),
+  },
+  {
+    val: 'NOOK · 20¢',
+    art: spriteLayers(
+      [
+        '..............',
+        '.....gggg.....',
+        '...ggllllgg...',
+        '..gglgggglgg..',
+        '..glg..gglgg..',
+        '.gglg.ggllgg..',
+        '.ggggggglggg..',
+        '.gg..gggg..g..',
+        '..gggglgggg...',
+        '...ggglggg....',
+        '.....gdg......',
+        '......d.......',
+        '......d.......',
+        '..............',
+      ],
+      { g: '#3d6e35', l: '#82b55c', d: '#284722' },
+    ),
+  },
+  {
+    val: 'HI-FI · 33¢',
+    art: spriteLayers(
+      [
+        '..............',
+        '....kkkkkk....',
+        '..kkggggggkk..',
+        '.kgkggggggkgk.',
+        '.kggkrrrrkggk.',
+        'kggkrryyrrkggk',
+        'kggkrykkrykgk.',
+        'kggkrykkrykgk.',
+        'kggkrryyrrkggk',
+        '.kggkrrrrkggk.',
+        '.kgkggggggkgk.',
+        '..kkggggggkk..',
+        '....kkkkkk....',
+        '..............',
+      ],
+      { k: '#141018', g: '#2d2736', r: '#b83c26', y: '#f1b82d' },
+    ),
+  },
+  {
+    val: 'ARCANA · 25¢',
+    art: spriteLayers(
+      [
+        '..............',
+        '.pppppppppppp.',
+        '.pppyypppwsnp.',
+        '.ppywwypppwpp.',
+        '.pywwpppppppp.',
+        '.pywpppppyppp.',
+        '.pywpppppyppp.',
+        '.pywwpppppppp.',
+        '.ppywwyppwppp.',
+        '.pppyyyywwppp.',
+        '.pppppyyppppp.',
+        '.pppppppppppp.',
+        '..............',
+        '..............',
+      ],
+      { p: '#2d1847', y: '#f2c35a', w: '#fff4c9', s: '#d4af37', n: '#482870' },
+    ),
+  },
+];
 ---
 
 <Layout
@@ -27,7 +120,31 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
       <!-- ================= note + playlist ================= -->
       <div class="desk">
         <section class="letter" aria-labelledby="note-h">
-          <span class="postmark" aria-hidden="true">COLUMBIA MO</span>
+          <div class="mail-marks">
+            <span class="postmark" aria-hidden="true">COLUMBIA MO</span>
+            <button
+              type="button"
+              class="postage-stamp"
+              id="postage-stamp-btn"
+              title="Click to cycle vintage postage stamp"
+              aria-label="Change vintage postage stamp"
+              data-sfx="stamp"
+            >
+              <span class="stamp-ico" aria-hidden="true">
+                {stampSprites.map((st, idx) => (
+                  <svg
+                    class:list={['stamp-svg', { 'is-active': idx === 0 }]}
+                    data-stamp-idx={idx}
+                    viewBox={`0 0 ${st.art.w} ${st.art.h}`}
+                    shape-rendering="crispEdges"
+                  >
+                    {st.art.layers.map((l) => <path d={l.d} fill={l.color} />)}
+                  </svg>
+                ))}
+              </span>
+              <span class="stamp-val" id="stamp-val">{stampSprites[0].val}</span>
+            </button>
+          </div>
           <h2 id="note-h">Leave a note for Emma</h2>
           <form class="note-form" id="note-form" data-email={SITE_META.email}>
             <label><span>Dear Emma,</span>
@@ -73,6 +190,21 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
     if (!message || !email) return;
     const subject = `A note from ${name || 'a friend'} (via your website)`;
     window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  });
+
+  // Vintage pixel-art postage stamp cycler
+  const stampVals = ['MIZZOU · 15¢', 'NOOK · 20¢', 'HI-FI · 33¢', 'ARCANA · 25¢'];
+  let stampIdx = 0;
+  const stampBtn = document.getElementById('postage-stamp-btn');
+  const stampVal = document.getElementById('stamp-val');
+  const stampSvgs = Array.from(document.querySelectorAll<SVGElement>('[data-stamp-idx]'));
+  stampBtn?.addEventListener('click', () => {
+    stampIdx = (stampIdx + 1) % stampVals.length;
+    stampSvgs.forEach((svg, idx) => svg.classList.toggle('is-active', idx === stampIdx));
+    if (stampVal) stampVal.textContent = stampVals[stampIdx];
+    stampBtn.classList.remove('pop');
+    void stampBtn.offsetWidth;
+    stampBtn.classList.add('pop');
   });
 </script>
 
@@ -122,10 +254,12 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
       repeating-linear-gradient(180deg, transparent 0 31px, rgba(79, 122, 165, 0.25) 31px 32px),
       linear-gradient(180deg, #fffdf6, #f6efdc);
     background-position: 0 92px, 0 0;
-    border-radius: 4px;
+    border-radius: 2px;
+    border: 2px solid #5c4b34;
     box-shadow:
-      0 1px 0 #fff inset,
-      0 24px 40px rgba(0, 0, 0, 0.35);
+      inset 1.5px 1.5px 0 #ffffff,
+      inset -1.5px -1.5px 0 #d9cbb0,
+      6px 6px 0 rgba(16, 22, 12, 0.42);
     transform: rotate(-0.6deg);
     filter: brightness(calc(1 - var(--dim) * 0.3)) sepia(calc(var(--dim) * 0.22));
     transition: filter 2s linear;
@@ -144,20 +278,73 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
     font-size: 1.6rem;
     color: #3c4733;
     margin: 0 0 1.2rem 40px;
+    padding-right: 165px;
+  }
+  .mail-marks {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .postmark {
-    position: absolute;
-    top: 24px;
-    right: 26px;
-    padding: 0.48rem 0.62rem;
-    font-family: var(--font-body);
-    font-size: 0.55rem;
-    letter-spacing: 0.1em;
-    color: rgba(90, 60, 40, 0.58);
-    border: 1.8px solid rgba(90, 60, 40, 0.45);
-    border-radius: 50%;
-    transform: rotate(-12deg);
+    padding: 0.4rem 0.56rem;
+    font-family: var(--font-pixel);
+    font-size: 7px;
+    letter-spacing: 0.06em;
+    color: rgba(90, 60, 40, 0.68);
+    border: 2px dashed rgba(90, 60, 40, 0.52);
+    border-radius: 2px;
+    transform: rotate(-8deg);
     pointer-events: none;
+  }
+  .postage-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 8px;
+    background: #fff9ec;
+    color: #3c4733;
+    border: 2px dashed #c36d43;
+    border-radius: 2px;
+    cursor: pointer;
+    box-shadow: 2px 3px 0 rgba(46, 51, 38, 0.26);
+    transition: transform 0.14s steps(3);
+  }
+  .postage-stamp:hover {
+    transform: rotate(3deg) scale(1.05);
+  }
+  .postage-stamp.pop {
+    animation: stamp-pop 0.22s steps(3);
+  }
+  @keyframes stamp-pop {
+    50% { transform: scale(0.92) rotate(-3deg); }
+  }
+  .stamp-ico {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    background: #f5ebd4;
+    border: 1px solid #c9b594;
+  }
+  .stamp-svg {
+    display: none;
+    width: 28px;
+    height: 28px;
+    image-rendering: pixelated;
+  }
+  .stamp-svg.is-active {
+    display: block;
+  }
+  .stamp-val {
+    font-family: var(--font-pixel);
+    font-size: 7px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
   }
   .note-form {
     position: relative;
@@ -206,18 +393,32 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
     gap: 0.8rem;
   }
   .send-btn {
-    font: inherit;
-    font-weight: 700;
-    padding: 0.6rem 1.3rem;
-    border: 0;
-    border-radius: 6px;
-    background: #c36d43;
-    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 1.02rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 0.5rem 1.2rem;
+    border: 1px solid #4d220e;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #d98257 0%, #c36d43 55%, #a5542d 100%);
+    color: #fff9f0;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(195, 109, 67, 0.4);
+    box-shadow:
+      inset 1.5px 1.5px 0 #f7b897,
+      inset -1.5px -1.5px 0 #6e3115,
+      2px 2px 0 rgba(46, 51, 38, 0.35);
+    transition: filter 0.1s ease;
   }
   .send-btn:hover {
-    background: #a9582f;
+    filter: brightness(1.07);
+    outline: 1px dotted #fff9f0;
+    outline-offset: -4px;
+  }
+  .send-btn:active {
+    box-shadow:
+      inset 2px 2px 0 #6e3115,
+      inset -1px -1px 0 #f7b897;
+    transform: translate(1px, 1px);
   }
   .fine {
     font-size: 0.78rem;
@@ -228,12 +429,17 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
   /* playlist */
   .listening {
     padding: 1.6rem 1.5rem 1.5rem;
-    border-radius: 12px 12px 26px 26px;
+    border-radius: 3px;
+    border: 2px solid #2b3822;
     color: #f6f2e6;
-    background: linear-gradient(90deg, #7f9a6a, #93ad7c 40%, #6d8858);
+    background-color: #7c9667;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 4px),
+      linear-gradient(180deg, #8aa673 0%, #758f60 60%, #657d52 100%);
     box-shadow:
-      inset -18px 0 30px rgba(0, 0, 0, 0.14),
-      0 18px 30px rgba(0, 0, 0, 0.35);
+      inset 2px 2px 0 #b8cf9f,
+      inset -2px -2px 0 #485c39,
+      6px 6px 0 rgba(16, 22, 12, 0.42);
     filter: brightness(calc(1 - var(--dim) * 0.32)) saturate(calc(1 - var(--dim) * 0.2));
     transition: filter 2s linear;
   }
@@ -255,16 +461,32 @@ const spotifyPlaylist = SITE_META.spotifyPlaylist;
   }
   .song-btn {
     display: inline-block;
-    font-weight: 700;
-    font-size: 0.92rem;
-    padding: 0.5rem 1.2rem;
-    border-radius: 6px;
-    border: 2px solid #f6f2e6;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    padding: 0.46rem 1.15rem;
+    border-radius: 2px;
+    border: 1px solid #24301a;
+    background: linear-gradient(180deg, #6e8a57 0%, #587044 55%, #465c35 100%);
     color: #f6f2e6;
+    box-shadow:
+      inset 1.5px 1.5px 0 #b7cf9f,
+      inset -1.5px -1.5px 0 #2e3d21,
+      2px 2px 0 rgba(20, 28, 14, 0.42);
     text-decoration: none;
+    transition: filter 0.1s ease;
   }
   .song-btn:hover {
-    background: rgba(255, 255, 255, 0.15);
+    filter: brightness(1.09);
+    outline: 1px dotted #f6f2e6;
+    outline-offset: -4px;
+  }
+  .song-btn:active {
+    box-shadow:
+      inset 2px 2px 0 #2e3d21,
+      inset -1px -1px 0 #b7cf9f;
+    transform: translate(1px, 1px);
   }
 
   /* ================= responsive ================= */

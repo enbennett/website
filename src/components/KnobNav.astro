@@ -1,5 +1,9 @@
 ---
+/**
+ * 16-bit Pixel-Art Chrome Rotary Knob Navigation (Home room).
+ */
 import { NAV_ITEMS } from '../data/siteConfig';
+import { PixelCanvas } from '../utils/pixelArt';
 import { withBase } from '../utils/url';
 
 interface Props {
@@ -7,10 +11,25 @@ interface Props {
   labels?: 'left' | 'right';
 }
 const { active, labels = 'right' } = Astro.props;
+
+// 20×20 pixel-art brushed-chrome rotary knob (clean circular pixel silhouette)
+const knobCv = new PixelCanvas(20, 20);
+knobCv.circle(10, 10, 8.2, '#9ea3aa');
+knobCv.poly([[10, 10], [1, 4], [7, 1]], '#f2f5f8');
+knobCv.poly([[10, 10], [19, 16], [13, 19]], '#d8dce0');
+knobCv.poly([[10, 10], [15, 1], [19, 7]], '#747982');
+knobCv.poly([[10, 10], [1, 13], [5, 19]], '#747982');
+knobCv.clipCircle(10, 10, 8.2);
+knobCv.ring(10, 10, 9.5, 8.1, '#1c120a');
+knobCv.ring(10, 10, 8.2, 7.3, '#686c73');
+knobCv.circle(10, 10, 4.6, '#cfd3d9');
+knobCv.circle(9, 9, 2.4, '#ffffff');
+knobCv.ring(10, 10, 4.7, 3.8, '#5e6269');
+const knobLayers = knobCv.compile();
 ---
 
 <nav class:list={['knob-nav', `labels-${labels}`]} aria-label="Main">
-  <!-- Desktop: chrome control knobs -->
+  <!-- Desktop: pixel-art chrome control knobs -->
   <ul class="knob-list">
     {
       NAV_ITEMS.map((item) => (
@@ -21,7 +40,10 @@ const { active, labels = 'right' } = Astro.props;
             aria-current={active === item.id ? 'page' : undefined}
           >
             <span class="knob" aria-hidden="true">
-              <span class="knob-pointer" />
+              <svg class="knob-svg" viewBox="0 0 20 20" shape-rendering="crispEdges">
+                {knobLayers.map((l) => <path d={l.d} fill={l.color} />)}
+                <rect class="knob-notch" x="9" y="2" width="2" height="4" />
+              </svg>
             </span>
             <span class="knob-label">{item.label}</span>
           </a>
@@ -30,10 +52,15 @@ const { active, labels = 'right' } = Astro.props;
     }
   </ul>
 
-  <!-- Mobile: a chrome knob labeled "Menu" that opens a dropdown (under 760px) -->
+  <!-- Mobile: pixel chrome knob dropdown -->
   <details class="nav-dd">
     <summary>
-      <span class="dd-knob" aria-hidden="true"><span class="dd-knob-pointer" /></span>
+      <span class="dd-knob" aria-hidden="true">
+        <svg class="knob-svg" viewBox="0 0 20 20" shape-rendering="crispEdges">
+          {knobLayers.map((l) => <path d={l.d} fill={l.color} />)}
+          <rect class="knob-notch" x="9" y="2" width="2" height="4" />
+        </svg>
+      </span>
       <span class="dd-current">Menu</span>
     </summary>
     <ul class="dd-list">
@@ -81,147 +108,87 @@ const { active, labels = 'right' } = Astro.props;
     gap: var(--space-3);
     text-decoration: none;
     color: var(--ink);
+    font-family: var(--font-ui);
     font-weight: 500;
     letter-spacing: 0.02em;
   }
 
-  /* ---- chrome knob: brushed-metal via conic + radial highlight + scale bezel ---- */
-  /* shared by the desktop knobs and the mobile menu knob */
   .knob,
   .dd-knob {
     position: relative;
     width: var(--size);
     height: var(--size);
-    border-radius: 50%;
     flex: 0 0 auto;
-    background:
-      radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 42%),
-      conic-gradient(
-        from 215deg,
-        #f4f5f7 0deg,
-        #8b8e93 60deg,
-        #e7e8ea 120deg,
-        #6f7277 180deg,
-        #dfe1e4 240deg,
-        #82858a 300deg,
-        #f4f5f7 360deg
-      );
+    display: grid;
+    place-items: center;
+    transition: transform 0.22s steps(4);
+    filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.5));
   }
   .knob {
     --size: 48px;
-    box-shadow:
-      0 0 0 2px #1c120a,
-      inset 0 0 0 2.5px rgba(0, 0, 0, 0.32),
-      inset 0 2px 3px rgba(255, 255, 255, 0.55),
-      0 4px 8px rgba(0, 0, 0, 0.5);
-    transition: transform 0.25s ease;
+  }
+  .dd-knob {
+    --size: 42px;
+  }
+  .knob-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .knob-notch {
+    fill: #3d4045;
+    transition: fill 0.16s ease;
   }
 
-  /* calibrated dial tick ring around outer skirt */
-  .knob::before {
-    content: '';
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
-    background: repeating-conic-gradient(
-      from -135deg,
-      rgba(244, 236, 221, 0.45) 0deg 2deg,
-      transparent 2deg 30deg
-    );
-    mask: radial-gradient(circle, transparent 62%, #000 64%);
-    -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%);
-    pointer-events: none;
-  }
-
-  /* center hub */
-  .knob::after,
-  .dd-knob::after {
-    content: '';
-    position: absolute;
-    inset: 33%;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, #fdfdfe, #9a9da2 70%, #6f7277);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-  }
-
-  /* the position indicator notch */
-  .knob-pointer {
-    position: absolute;
-    top: 5px;
-    left: 50%;
-    width: 3px;
-    height: 11px;
-    border-radius: 2px;
-    background: #4a4d52;
-    transform: translateX(-50%);
-    transform-origin: 50% 18px;
-    z-index: 1;
-    transition: transform 0.25s ease;
-  }
-
-  /* turn the knob on hover/focus */
   .knob-link:hover .knob,
   .knob-link:focus-visible .knob {
-    transform: rotate(-18deg);
+    transform: rotate(-22deg);
   }
-
-  .knob-link:hover .knob-pointer,
-  .knob-link:focus-visible .knob-pointer {
-    background: var(--accent);
+  .knob-link:hover .knob-notch,
+  .knob-link:focus-visible .knob-notch {
+    fill: var(--accent-bright);
   }
 
   .knob-label {
-    font-size: 1.25rem;
+    font-size: 1.18rem;
   }
-
   .knob-link:hover .knob-label,
   .knob-link:focus-visible .knob-label {
     color: var(--accent-bright);
   }
 
-  /* active page: teal ring + lit pointer */
   .knob-link.active .knob {
-    box-shadow:
-      inset 0 0 0 3px rgba(0, 0, 0, 0.28),
-      0 0 0 3px var(--accent),
-      0 3px 9px rgba(0, 0, 0, 0.5);
+    filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 8px rgba(216, 169, 58, 0.78));
   }
-
-  .knob-link.active .knob-pointer {
-    background: var(--accent-bright);
+  .knob-link.active .knob-notch {
+    fill: var(--accent-bright);
   }
-
   .knob-link.active .knob-label {
     color: var(--accent-bright);
   }
 
   .knob-link:focus-visible {
-    outline: 2px solid var(--accent-bright);
+    outline: 1px dotted var(--accent-bright);
     outline-offset: 4px;
-    border-radius: var(--radius-sm);
   }
 
-  /* labels-left: text pinned to the far left, knob hugs the record side */
   .labels-left .knob-list {
     width: 100%;
   }
-
   .labels-left .knob-link {
     flex-direction: row-reverse;
     justify-content: space-between;
     width: 100%;
   }
-
   .labels-left .knob-label {
     text-align: left;
   }
 
-  /* ---- mobile dropdown (hidden on desktop) ---- */
   .nav-dd {
     display: none;
     position: relative;
   }
-
   .nav-dd summary {
     list-style: none;
     cursor: pointer;
@@ -229,72 +196,48 @@ const { active, labels = 'right' } = Astro.props;
     align-items: center;
     gap: 10px;
     color: var(--ink);
-    font-weight: 700;
-    font-size: 1.15rem;
-    letter-spacing: 0.02em;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 1.12rem;
     white-space: nowrap;
   }
   .nav-dd summary::-webkit-details-marker { display: none; }
   .nav-dd summary::marker { content: ''; }
 
-  /* chrome knob trigger — matches the desktop control knobs */
-  .dd-knob {
-    --size: 42px;
-    box-shadow:
-      inset 0 0 0 3px rgba(0, 0, 0, 0.28),
-      inset 0 2px 3px rgba(255, 255, 255, 0.5),
-      0 3px 7px rgba(0, 0, 0, 0.45);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-  .dd-knob-pointer {
-    position: absolute;
-    top: 4px;
-    left: 50%;
-    width: 3px;
-    height: 10px;
-    border-radius: 2px;
-    background: #4a4d52;
-    transform: translateX(-50%);
-    z-index: 1;
-    transition: background 0.3s ease;
-  }
-  /* turn + light up gold when the menu is open */
   .nav-dd[open] .dd-knob {
-    transform: rotate(160deg);
-    box-shadow:
-      inset 0 0 0 3px rgba(0, 0, 0, 0.28),
-      0 0 0 3px var(--accent),
-      0 3px 9px rgba(0, 0, 0, 0.5);
+    transform: rotate(135deg);
   }
-  .nav-dd[open] .dd-knob-pointer { background: var(--accent-bright); }
+  .nav-dd[open] .knob-notch {
+    fill: var(--accent-bright);
+  }
 
   .dd-list {
     position: absolute;
     top: calc(100% + 6px);
     left: 0;
     z-index: 40;
-    min-width: 172px;
+    min-width: 175px;
     margin: 0;
-    padding: 6px;
+    padding: 4px;
     list-style: none;
-    background: var(--surface);
-    border: 1px solid rgba(0, 0, 0, 0.45);
-    border-radius: 10px;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5);
+    background: var(--retro-bar);
+    border: 2px solid;
+    border-color: var(--retro-hi) var(--retro-lo) var(--retro-lo) var(--retro-hi);
+    box-shadow: 4px 6px 0 rgba(0, 0, 0, 0.48);
   }
   .dd-list li { margin: 0; }
   .dd-list a {
     display: block;
-    padding: 10px 12px;
-    border-radius: 6px;
+    padding: 8px 10px;
     text-decoration: none;
     color: var(--ink);
-    font-weight: 600;
+    font-family: var(--font-ui);
+    font-size: 0.96rem;
   }
-  .dd-list a:hover { background: rgba(255, 255, 255, 0.1); }
+  .dd-list a:hover { background: var(--retro-face); color: var(--accent-bright); }
   .dd-list a[aria-current='page'] {
-    color: var(--accent-bright);
-    background: rgba(0, 0, 0, 0.18);
+    color: var(--retro-lcd-ink);
+    background: var(--retro-lcd-bg);
   }
 
   @media (max-width: 760px) {

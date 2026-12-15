@@ -1,0 +1,276 @@
+---
+/**
+ * Cohesive site-wide 90s / early-2000s indie-web footer dock.
+ * Features custom Emma-themed 88×31 pixel buttons, a live 6-room passport pip
+ * counter, and a classic webring-style room stepper — automatically tinted to
+ * match whichever room you are in.
+ */
+import { NAV_ITEMS, SITE_META } from '../data/siteConfig';
+import { withBase } from '../utils/url';
+
+interface Props {
+  theme: 'home' | 'tarot' | 'friends' | 'art' | 'columns' | 'darkroom';
+}
+
+const { theme } = Astro.props;
+
+const themeToRoomId: Record<Props['theme'], string> = {
+  home: 'home',
+  tarot: 'portfolio',
+  darkroom: 'darkroom',
+  columns: 'publications',
+  friends: 'friends',
+  art: 'art',
+};
+
+const currentId = themeToRoomId[theme];
+const idx = Math.max(
+  0,
+  NAV_ITEMS.findIndex((item) => item.id === currentId),
+);
+const prevRoom = NAV_ITEMS[(idx - 1 + NAV_ITEMS.length) % NAV_ITEMS.length];
+const nextRoom = NAV_ITEMS[(idx + 1) % NAV_ITEMS.length];
+const otherRooms = NAV_ITEMS.filter((item) => item.id !== currentId).map((item) => withBase(item.path));
+
+const badges = [
+  { top: 'MIZZOU CS', sub: 'MAVI LAB', href: withBase('publications'), bg: '#1c1814', fg: '#f1b82d', tip: 'Publications & Mizzou Quad' },
+  { top: 'PYTORCH', sub: '3D & GNN', href: withBase('portfolio'), bg: '#7d241e', fg: '#fff2e4', tip: 'Project Portfolio & Live Demos' },
+  { top: '33⅓ RPM', sub: 'HI-FI DECK', href: withBase(''), bg: '#5a361d', fg: '#f4ecdd', tip: 'Home Turntable Room' },
+  { top: 'DARKROOM', sub: 'CV PLATES', href: withBase('darkroom'), bg: '#4a100c', fg: '#ffd4c7', tip: 'Interactive Image Processing Lab' },
+  { top: 'COLUMBIA', sub: 'MISSOURI', href: withBase('friends'), bg: '#38462f', fg: '#e9f2d8', tip: 'Plant Nook & Live Sky' },
+  { top: 'SALON', sub: 'GALLERY', href: withBase('art'), bg: '#cfc1a8', fg: '#2b221c', tip: 'Original Paintings & Color Studies' },
+  { top: 'CV · PDF', sub: 'OPEN ↗', href: withBase('files/cv.pdf'), bg: '#2f2720', fg: '#efc659', external: true, tip: 'Curriculum Vitae (PDF)' },
+  { top: 'BUILT W/', sub: 'ASTRO ★', href: SITE_META.repos.website, bg: '#301b47', fg: '#f2c35a', external: true, tip: 'Source code on GitHub' },
+];
+---
+
+<footer class="retro-footer" aria-label="Indie web badge dock and room navigator" data-current-room={currentId}>
+  <div class="rf-inner">
+    <!-- 88×31 Collectible Site Buttons -->
+    <div class="rf-badges" aria-label="88 by 31 retro site buttons">
+      {
+        badges.map((b) => (
+          <a
+            class="px88"
+            href={b.href}
+            title={b.tip}
+            target={b.external ? '_blank' : undefined}
+            rel={b.external ? 'noopener noreferrer' : undefined}
+            style={`--b-bg:${b.bg};--b-fg:${b.fg}`}
+          >
+            <span class="px88-top">{b.top}</span>
+            <span class="px88-sub">{b.sub}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    <!-- Bottom console row: 6-room passport counter + webring stepper -->
+    <div class="rf-meta-row">
+      <div class="rf-passport" aria-label="Rooms explored">
+        <span class="rf-lcd" id="rf-passport-readout">ROOMS 1/6</span>
+        <div class="rf-pips">
+          {
+            NAV_ITEMS.map((item) => (
+              <a
+                href={withBase(item.path)}
+                class:list={['rf-pip', { current: item.id === currentId }]}
+                data-pip-room={item.id}
+                title={`Room: ${item.label}`}
+                aria-label={`Go to ${item.label}`}
+              />
+            ))
+          }
+        </div>
+      </div>
+
+      <nav class="rf-webring" aria-label="House room stepper">
+        <a class="retro-btn" href={withBase(prevRoom.path)} title={`Previous room: ${prevRoom.label}`}>
+          « {prevRoom.label.toUpperCase()}
+        </a>
+        <button
+          type="button"
+          class="retro-btn"
+          id="rf-random-room"
+          data-other-rooms={JSON.stringify(otherRooms)}
+          title="Jump to a random room"
+        >
+          ✦ RANDOM
+        </button>
+        <a class="retro-btn" href={withBase(nextRoom.path)} title={`Next room: ${nextRoom.label}`}>
+          {nextRoom.label.toUpperCase()} »
+        </a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import { recordVisitedRoom } from '../scripts/retro-sfx';
+
+  const footer = document.querySelector<HTMLElement>('.retro-footer');
+  const currentId = footer?.dataset.currentRoom || '';
+  const visited = recordVisitedRoom(currentId);
+
+  const readout = document.getElementById('rf-passport-readout');
+  if (readout) {
+    readout.textContent =
+      visited.length >= 6 ? '★ ALL 6 ROOMS' : `ROOMS ${visited.length}/6`;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-pip-room]').forEach((pip) => {
+    const id = pip.dataset.pipRoom || '';
+    if (visited.includes(id)) pip.classList.add('visited');
+  });
+
+  const randBtn = document.getElementById('rf-random-room');
+  randBtn?.addEventListener('click', () => {
+    try {
+      const urls: string[] = JSON.parse(randBtn.dataset.otherRooms || '[]');
+      if (urls.length > 0) {
+        const pick = urls[Math.floor(Math.random() * urls.length)];
+        window.location.href = pick;
+      }
+    } catch {
+      // ignore parse errors
+    }
+  });
+</script>
+
+<style>
+  .retro-footer {
+    position: relative;
+    z-index: 20;
+    background: var(--retro-bar);
+    color: var(--retro-ink);
+    border-top: 2px solid var(--retro-hi);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.28);
+    padding: 14px clamp(12px, 2.5vw, 24px) 16px;
+  }
+
+  .rf-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+
+  /* 88×31 Pixel Badge Strip */
+  .rf-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .px88 {
+    width: 96px;
+    height: 34px;
+    padding: 0 4px;
+    background: var(--b-bg);
+    color: var(--b-fg);
+    border: 2px solid;
+    border-color: rgba(255, 255, 255, 0.5) rgba(0, 0, 0, 0.65) rgba(0, 0, 0, 0.65) rgba(255, 255, 255, 0.5);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-family: var(--font-pixel);
+    line-height: 1.15;
+    text-align: center;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.34);
+    transition: transform 0.1s ease, filter 0.12s ease;
+  }
+  .px88:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+  }
+  .px88:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+    border-color: rgba(0, 0, 0, 0.65) rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.5) rgba(0, 0, 0, 0.65);
+  }
+  .px88:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+  .px88-top {
+    font-size: 8.5px;
+    letter-spacing: -0.02em;
+  }
+  .px88-sub {
+    font-size: 7.5px;
+    opacity: 0.88;
+  }
+
+  /* Bottom console row */
+  .rf-meta-row {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .rf-passport {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rf-lcd {
+    padding: 3px 9px;
+    background: var(--retro-lcd-bg);
+    color: var(--retro-lcd-ink);
+    border: 2px solid;
+    border-color: var(--retro-lo) var(--retro-hi) var(--retro-hi) var(--retro-lo);
+    border-radius: 2px;
+    font-family: var(--font-lcd);
+    font-size: 18px;
+    line-height: 1.15;
+    letter-spacing: 0.06em;
+  }
+
+  .rf-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .rf-pip {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1.5px solid var(--retro-hi);
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .rf-pip:hover {
+    transform: scale(1.2);
+  }
+  .rf-pip.visited {
+    background: var(--accent);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  .rf-pip.current {
+    background: var(--retro-led-on);
+    box-shadow: 0 0 8px var(--retro-led-on);
+  }
+
+  .rf-webring {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  @media (max-width: 640px) {
+    .rf-meta-row {
+      justify-content: center;
+    }
+  }
+</style>

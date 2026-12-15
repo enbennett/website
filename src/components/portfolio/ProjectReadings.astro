@@ -277,27 +277,56 @@ const demoNames: Record<string, string> = {
     gap: 0.55rem;
   }
   .action {
-    font-family: var(--font-body);
-    font-size: 0.86rem;
-    font-weight: 600;
-    padding: 0.42rem 0.9rem;
-    border-radius: 6px;
-    border: 1px solid var(--accent);
-    background: transparent;
-    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-ui);
+    font-size: 0.96rem;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    padding: 0.46rem 0.96rem;
+    border-radius: 2px;
+    border: 1px solid #0c0518;
+    background: linear-gradient(180deg, #49296d 0%, #341c50 55%, #25133b 100%);
+    color: var(--ink);
+    box-shadow:
+      inset 1.5px 1.5px 0 #8a5eb8,
+      inset -1.5px -1.5px 0 #130822,
+      2px 2px 0 rgba(10, 4, 20, 0.55);
     text-decoration: none;
     cursor: pointer;
+    transition: filter 0.1s ease;
   }
   .action.primary {
-    background: var(--accent);
+    background: linear-gradient(180deg, #e7c65a 0%, #d4af37 55%, #b58d22 100%);
     color: #190f2b;
+    box-shadow:
+      inset 1.5px 1.5px 0 #fff1b8,
+      inset -1.5px -1.5px 0 #75560f,
+      2px 2px 0 rgba(10, 4, 20, 0.55);
   }
   .action.back {
-    border-color: transparent;
+    background: linear-gradient(180deg, #351d50 0%, #26133b 100%);
     color: var(--ink-dim);
+    box-shadow:
+      inset 1.5px 1.5px 0 #694391,
+      inset -1.5px -1.5px 0 #10061c,
+      2px 2px 0 rgba(10, 4, 20, 0.5);
   }
   .action:hover {
-    filter: brightness(1.15);
+    filter: brightness(1.1);
+    outline: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
+    outline-offset: -4px;
+  }
+  .action:active {
+    box-shadow:
+      inset 2px 2px 0 #130822,
+      inset -1px -1px 0 #8a5eb8;
+    transform: translate(1px, 1px);
+  }
+  .action.primary:active {
+    box-shadow:
+      inset 2px 2px 0 #75560f,
+      inset -1px -1px 0 #fff1b8;
   }
 
 

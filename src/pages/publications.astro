@@ -49,6 +49,26 @@ function formatAuthors(authors: string, highlight: string) {
     after: authors.slice(idx + highlight.length),
   };
 }
+function makeBibtex(pub: (typeof PUBLICATIONS)[number]): string {
+  const entryType =
+    pub.type === 'Journal Article'
+      ? 'article'
+      : pub.type === 'Conference Paper'
+        ? 'inproceedings'
+        : 'misc';
+  const venueField = pub.type === 'Journal Article' ? 'journal' : 'booktitle';
+  const key = pub.id.replace(/[^a-zA-Z0-9_-]/g, '');
+  const lines = [
+    `@${entryType}{${key},`,
+    `  author  = {${pub.authors}},`,
+    `  title   = {${pub.title}},`,
+    pub.venue ? `  ${venueField} = {${pub.venue}},` : '',
+    `  year    = {${pub.year}},`,
+    pub.doi ? `  doi     = {${pub.doi}},` : '',
+    '}',
+  ].filter(Boolean);
+  return lines.join('\n');
+}
 ---
 
 <Layout
@@ -62,6 +82,11 @@ function formatAuthors(authors: string, highlight: string) {
     <main class="wrap content-shell">
       <header class="pub-header">
         <div class="pub-hero-card">
+          <div class="retro-winbar" aria-hidden="true">
+            <span class="retro-winbar-title"><span class="retro-led is-lit"></span>PUBLICATIONS.DB — FRANCIS QUADRANGLE ARCHIVE</span>
+            <span class="retro-winbar-pips"><i>_</i><i>□</i><i>×</i></span>
+          </div>
+          <div class="pub-hero-body">
           <h1>Publications &amp; Presentations</h1>
           <p class="lead">
             First-author and collaborative publications in computer vision, graph-based aerial localization, and
@@ -77,6 +102,7 @@ function formatAuthors(authors: string, highlight: string) {
             <a href={withBase('portfolio')} class="stone-btn">
               Interactive Project Demos →
             </a>
+          </div>
           </div>
         </div>
       </header>
@@ -119,6 +145,28 @@ function formatAuthors(authors: string, highlight: string) {
                         {pub.doi ? `DOI: ${pub.doi} ↗` : 'View on Google Scholar ↗'}
                       </a>
                     )}
+                    <button
+                      type="button"
+                      class="retro-btn cite-toggle"
+                      aria-expanded="false"
+                      aria-controls={`cite-${pub.id}`}
+                      data-cite-target={`cite-${pub.id}`}
+                    >
+                      <span class="retro-led" aria-hidden="true"></span>
+                      CITE · BIBTEX
+                    </button>
+                  </div>
+
+                  <div class="catalog-card" id={`cite-${pub.id}`} hidden>
+                    <div class="catalog-head">
+                      <span>CALL NO. {pub.id.toUpperCase()}</span>
+                      <span>MU LIBRARY INDEX CARD</span>
+                    </div>
+                    <pre class="catalog-bib">{makeBibtex(pub)}</pre>
+                    <div class="catalog-foot">
+                      <button type="button" class="retro-btn copy-bib" data-copy-bib>COPY BIBTEX</button>
+                      <span class="copy-msg" aria-live="polite"></span>
+                    </div>
                   </div>
                 </article>
               );
@@ -170,6 +218,38 @@ function formatAuthors(authors: string, highlight: string) {
   </div>
 </Layout>
 
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-cite-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.citeTarget;
+      const card = targetId ? document.getElementById(targetId) : null;
+      if (!card) return;
+      const opening = card.hidden;
+      card.hidden = !opening;
+      btn.setAttribute('aria-expanded', String(opening));
+      btn.classList.toggle('is-pressed', opening);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-bib]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const card = btn.closest('.catalog-card');
+      const pre = card?.querySelector<HTMLElement>('.catalog-bib');
+      const msg = card?.querySelector<HTMLElement>('.copy-msg');
+      if (!pre) return;
+      try {
+        await navigator.clipboard.writeText(pre.textContent?.trim() || '');
+        if (msg) msg.textContent = 'Copied to clipboard ✓';
+      } catch {
+        if (msg) msg.textContent = 'Select & copy manually';
+      }
+      window.setTimeout(() => {
+        if (msg) msg.textContent = '';
+      }, 2400);
+    });
+  });
+</script>
+
 <style>
   .quad-page {
     position: relative;
@@ -192,12 +272,17 @@ function formatAuthors(authors: string, highlight: string) {
   }
 
   .pub-hero-card {
-    background: rgba(250, 246, 236, 0.94);
-    border: 1px solid rgba(37, 35, 32, 0.14);
-    border-top: 4px solid #9e4a36;
-    border-radius: var(--radius-md);
-    padding: clamp(1.2rem, 2.8vw, 1.9rem);
-    box-shadow: 0 16px 36px rgba(37, 35, 32, 0.12);
+    background: #faf6ec;
+    border: 2px solid #595248;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow:
+      inset 1.5px 1.5px 0 #ffffff,
+      inset -1.5px -1.5px 0 #c8beaa,
+      4px 4px 0 rgba(37, 35, 32, 0.18);
+  }
+  .pub-hero-body {
+    padding: clamp(1.1rem, 2.6vw, 1.75rem);
   }
   .pub-hero-card h1 {
     color: #252320;
@@ -216,24 +301,52 @@ function formatAuthors(authors: string, highlight: string) {
   }
   .brick-btn,
   .stone-btn {
-    padding: 0.46rem 0.95rem;
-    border-radius: 6px;
-    font-size: 0.85rem;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.44rem 0.95rem;
+    border-radius: 2px;
+    border: 1px solid #3c342b;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
     text-decoration: none;
+    transition: filter 0.1s ease;
   }
   .brick-btn {
-    background: #9e4a36;
-    color: #fff;
+    background: linear-gradient(180deg, #b85b44 0%, #9e4a36 55%, #823726 100%);
+    color: #fffaf2;
+    box-shadow:
+      inset 1.5px 1.5px 0 #e69d88,
+      inset -1.5px -1.5px 0 #572115,
+      2px 2px 0 rgba(37, 35, 32, 0.28);
   }
   .stone-btn {
-    background: #e6dfcf;
+    background: linear-gradient(180deg, #faf6ec 0%, #ece5d5 55%, #dad0bc 100%);
     color: #252320;
-    border: 1px solid rgba(37, 35, 32, 0.2);
+    box-shadow:
+      inset 1.5px 1.5px 0 #ffffff,
+      inset -1.5px -1.5px 0 #998f7d,
+      2px 2px 0 rgba(37, 35, 32, 0.26);
   }
   .brick-btn:hover,
   .stone-btn:hover {
-    filter: brightness(0.95);
+    filter: brightness(1.06);
+    outline: 1px dotted color-mix(in srgb, currentColor 55%, transparent);
+    outline-offset: -4px;
+  }
+  .brick-btn:active {
+    box-shadow:
+      inset 2px 2px 0 #572115,
+      inset -1px -1px 0 #e69d88;
+    transform: translate(1px, 1px);
+  }
+  .stone-btn:active {
+    box-shadow:
+      inset 2px 2px 0 #998f7d,
+      inset -1px -1px 0 #ffffff;
+    transform: translate(1px, 1px);
   }
 
   .pub-section {
@@ -252,11 +365,14 @@ function formatAuthors(authors: string, highlight: string) {
   }
   .stone-card {
     background: #faf6ec;
-    border: 1px solid rgba(37, 35, 32, 0.14);
+    border: 1px solid #8a8171;
     border-left: 4px solid #9e4a36;
-    border-radius: 10px;
+    border-radius: 3px;
     padding: clamp(1rem, 2.2vw, 1.45rem);
-    box-shadow: 0 8px 22px rgba(37, 35, 32, 0.08);
+    box-shadow:
+      inset 1px 1px 0 #ffffff,
+      inset -1px -1px 0 #d4cab4,
+      3px 3px 0 rgba(37, 35, 32, 0.12);
   }
   .pub-meta-row {
     display: flex;
@@ -308,6 +424,13 @@ function formatAuthors(authors: string, highlight: string) {
     font-size: 0.8em;
     color: #9e4a36;
   }
+  .pub-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
   .pub-links a {
     font-family: var(--font-body);
     font-size: 0.78rem;
@@ -317,6 +440,48 @@ function formatAuthors(authors: string, highlight: string) {
   }
   .pub-links a:hover {
     text-decoration: underline;
+  }
+
+  /* Vintage ruled library index card for BibTeX */
+  .catalog-card {
+    margin-top: 0.85rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #cabca0;
+    border-top: 3px solid #9e4a36;
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 21px, rgba(127, 178, 217, 0.3) 21px 22px),
+      #fdf9ee;
+    box-shadow: 0 5px 14px rgba(37, 35, 32, 0.1);
+  }
+  .catalog-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-pixel);
+    font-size: 8px;
+    color: #7c5c3e;
+  }
+  .catalog-bib {
+    margin: 0;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    color: #252320;
+  }
+  .catalog-foot {
+    margin-top: 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .copy-msg {
+    font-family: var(--font-pixel);
+    font-size: 8.5px;
+    color: #467030;
   }
 
   .two-col {

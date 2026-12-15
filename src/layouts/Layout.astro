@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import RetroChrome from '../components/RetroChrome.astro';
+import RetroFooter from '../components/RetroFooter.astro';
 import { withBase } from '../utils/url';
 
 interface Props {
@@ -30,7 +32,7 @@ const ogImage = `${siteOrigin}${withBase('og-preview.png')}`;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Sorts+Mill+Goudy:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400&family=Sorts+Mill+Goudy:ital@0;1&family=VT323&display=swap"
     />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -45,6 +47,9 @@ const ogImage = `${siteOrigin}${withBase('og-preview.png')}`;
     <meta name="twitter:image" content={ogImage} />
   </head>
   <body>
+    <RetroChrome theme={theme} />
     <slot />
+    <RetroFooter theme={theme} />
+    <div class="retro-crt-overlay" aria-hidden="true"></div>
   </body>
 </html>

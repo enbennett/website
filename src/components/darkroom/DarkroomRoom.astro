@@ -6,7 +6,171 @@
  */
 import ThemedNav from '../ThemedNav.astro';
 import { CHAPTERS as chapters } from '../../data/darkroom';
+import { PixelCanvas } from '../../utils/pixelArt';
 import { withBase } from '../../utils/url';
+
+// --- 1) 50×49 Pixel-Art Kodak OC Wall-Mounted Safelight ---
+const slCv = new PixelCanvas(50, 49);
+// Canopy, cord & swivel yoke
+slCv.poly([[21, 0], [29, 0], [27, 2], [23, 2]], '#2a221f');
+slCv.rect(24, 2, 2, 6, '#1e1816');
+slCv.rect(13, 8, 24, 2, '#3a302c');
+slCv.rect(13, 8, 2, 4, '#3a302c');
+slCv.rect(35, 8, 2, 4, '#3a302c');
+// Knurled side thumbscrews
+slCv.rect(4, 20, 3, 4, '#4a3e39');
+slCv.rect(43, 20, 3, 4, '#4a3e39');
+// Enamel lamp housing + bezel
+slCv.rect(7, 10, 36, 28, '#26201d');
+slCv.rect(8, 10, 34, 1, '#4a3f3b');
+slCv.rect(7, 10, 2, 28, '#171211');
+slCv.rect(41, 10, 2, 28, '#120e0d');
+slCv.rect(9, 12, 32, 22, '#1b1311');
+slCv.rect(10, 13, 30, 20, '#d42614');
+// Dithered bright glowing safelight filter glass
+slCv.dither(11, 14, 28, 18, '#ff6b47', '#d42614', 50);
+slCv.dither(15, 16, 20, 12, '#ffc2a8', '#ff6b47', 50);
+// Vertical diffusion ribs & diagonal pixel glass glint
+for (const rx of [16, 22, 28, 34]) slCv.rect(rx, 13, 1, 20, '#6e1108');
+slCv.line(12, 31, 18, 14, '#ffd9c8', 1);
+// Retaining clips & bottom lip
+slCv.rect(13, 12, 3, 1, '#3a302c');
+slCv.rect(34, 12, 3, 1, '#3a302c');
+slCv.rect(13, 33, 3, 1, '#3a302c');
+slCv.rect(34, 33, 3, 1, '#3a302c');
+slCv.rect(7, 36, 36, 2, '#120e0d');
+const safelightLayers = slCv.compile();
+
+// --- 2) 320×75 Pixel-Art Darkroom Counter (bottles, tank, GraLab timer, trays & enlarger) ---
+const cnt = new PixelCanvas(320, 75);
+
+// Bench counter with crisp highlight rail & dithered mahogany front
+cnt.rect(0, 57, 320, 2, '#5a3527');
+cnt.rect(0, 57, 320, 1, '#855340');
+cnt.vGrad(0, 59, 320, 16, ['#3a2219', '#25130d', '#140906']);
+
+// Amber chemistry bottles (left shelf)
+const bottles = [
+  { x: 13, h: 27, fill: 8 },
+  { x: 29, h: 23, fill: 7 },
+  { x: 44, h: 28, fill: 8 },
+];
+for (const b of bottles) {
+  const top = 58 - b.h;
+  cnt.rect(b.x + 1, 58, 12, 1, '#090402'); // shadow
+  // Ribbed black cap
+  cnt.rect(b.x + 4, top - 3, 6, 4, '#181515');
+  cnt.px(b.x + 5, top - 2, '#3a3432');
+  cnt.px(b.x + 7, top - 2, '#3a3432');
+  // Amber bottle shoulders & body
+  cnt.rect(b.x + 2, top + 1, 10, 3, '#8a4512');
+  cnt.rect(b.x + 1, top + 4, 12, b.h - 4, '#6e340c');
+  cnt.rect(b.x + 2, top + 4, 2, b.h - 5, '#b8662a'); // highlight stripe
+  cnt.rect(b.x + 11, top + 4, 2, b.h - 4, '#3a1606'); // dark edge
+  // Liquid level darker tint
+  cnt.dither(b.x + 1, top + b.fill, 12, b.h - b.fill, '#3a1606', '#6e340c', 25);
+  // Parchment apothecary label
+  const ly = top + Math.round(b.h * 0.36);
+  cnt.rect(b.x + 2, ly, 10, 8, '#f2e6d2');
+  cnt.rect(b.x + 3, ly + 1, 8, 6, '#e5d4b7');
+  cnt.rect(b.x + 4, ly + 2, 6, 1, '#5a2b14');
+  cnt.rect(b.x + 4, ly + 4, 4, 1, '#8c5a38');
+}
+
+// Graduated cylinder
+cnt.rect(61, 35, 7, 22, '#2d3438');
+cnt.rect(62, 35, 5, 21, '#1d2226');
+cnt.rect(62, 46, 5, 10, '#8c281c');
+cnt.rect(62, 46, 5, 1, '#e86a52');
+for (let y = 38; y <= 54; y += 3) cnt.rect(65, y, 2, 1, '#c8d4d8');
+cnt.rect(62, 36, 1, 19, '#6a787e');
+cnt.rect(59, 56, 11, 2, '#242020');
+
+// Paterson daylight film tank (red lid)
+cnt.rect(74, 44, 10, 14, '#1a1717');
+cnt.rect(75, 45, 2, 12, '#3a3434');
+cnt.rect(73, 42, 12, 2, '#2a2525');
+cnt.rect(74, 40, 10, 2, '#b8291c');
+cnt.rect(77, 38, 4, 2, '#2e2929');
+
+// GraLab 300 Darkroom Timer (centered around x=94, y=38)
+cnt.rect(89, 25, 10, 1, '#c8c2bf');
+cnt.rect(89, 25, 1, 3, '#9a9491');
+cnt.rect(98, 25, 1, 3, '#9a9491');
+cnt.rect(82, 27, 24, 26, '#1a1717');
+cnt.rect(82, 27, 24, 1, '#443d3a');
+cnt.circle(94, 38, 9.5, '#101310');
+cnt.circle(94, 38, 8.5, '#e6ead8');
+cnt.ring(94, 38, 8.5, 7.6, '#263824', 12);
+cnt.line(94, 38, 90, 34, '#222a20', 1); // minute hand
+cnt.px(94, 38, '#2a1a14');
+// Bottom metal toggle switches on timer
+cnt.rect(86, 48, 2, 2, '#9a9491');
+cnt.rect(100, 48, 2, 2, '#9a9491');
+
+// Three perspective developing trays (DEVELOPER, STOP, FIXER)
+for (const tx of [135, 183, 231]) {
+  cnt.poly([[tx + 2, 57], [tx + 43, 57], [tx + 47, 67], [tx - 2, 67]], '#1a1717');
+  cnt.line(tx + 2, 57, tx + 43, 57, '#4d4644');
+  cnt.poly([[tx + 5, 58], [tx + 40, 58], [tx + 43, 65], [tx + 2, 65]], '#782218', '#5c1810');
+  cnt.line(tx + 6, 59, tx + 39, 59, '#d6604b');
+  // Agitation ribs
+  cnt.line(tx + 12, 59, tx + 10, 64, '#3d100a');
+  cnt.line(tx + 22, 59, tx + 22, 64, '#3d100a');
+  cnt.line(tx + 33, 59, tx + 35, 64, '#3d100a');
+}
+// Bamboo red-tipped print tongs on tray 1
+cnt.line(177, 53, 188, 62, '#b8986c', 1);
+cnt.line(179, 52, 190, 61, '#c9aa7c', 1);
+cnt.rect(187, 61, 2, 2, '#c83728');
+cnt.rect(189, 60, 2, 2, '#c83728');
+
+// Condenser enlarger (right side, centered around x=265)
+cnt.rect(237, 55, 56, 3, '#100e0e'); // baseboard
+cnt.rect(245, 53, 39, 2, '#282322'); // easel frame
+cnt.rect(247, 53, 35, 2, '#e6ded0'); // photo paper on easel
+// Geared chrome column + hand crank
+cnt.rect(276, 0, 4, 56, '#9a9491');
+cnt.rect(277, 0, 1, 56, '#e2ddd9');
+for (let gy = 2; gy < 54; gy += 3) cnt.px(276, gy, '#2c2827');
+cnt.rect(262, 13, 19, 4, '#2e2827'); // carriage
+cnt.line(281, 15, 286, 13, '#d8d2cf', 1); // crank
+cnt.rect(286, 12, 2, 2, '#181414');
+// Condenser lamp house + cooling louvers
+cnt.rect(253, 2, 22, 13, '#262120');
+cnt.rect(254, 1, 20, 2, '#3d3634');
+for (const ly of [5, 7, 9, 11]) cnt.rect(256, ly, 11, 1, '#0d0a0a');
+// Negative carrier + 35mm film strip sticking out
+cnt.rect(249, 15, 28, 2, '#423a38');
+cnt.rect(244, 15, 5, 1, '#7a4430');
+cnt.rect(277, 15, 5, 1, '#7a4430');
+// Zig-zag tapered pixel bellows
+cnt.rect(255, 17, 16, 2, '#141110');
+cnt.rect(257, 19, 12, 2, '#221d1c');
+cnt.rect(258, 21, 10, 2, '#141110');
+cnt.rect(259, 23, 8, 2, '#221d1c');
+// Lens board, glass lens & red swing-away filter
+cnt.rect(258, 25, 9, 3, '#1f1b1a');
+cnt.circle(262, 29, 2.5, '#b8b2af');
+cnt.circle(262, 29, 1.5, '#122430');
+cnt.px(261, 28, '#7ec4e8');
+cnt.line(266, 28, 271, 30, '#9a9491');
+cnt.rect(270, 29, 4, 2, '#d92918');
+const counterLayers = cnt.compile();
+
+// Exposure beam separate layer (animated opacity)
+const beamCv = new PixelCanvas(320, 75);
+beamCv.poly([[260, 31], [264, 31], [282, 53], [244, 53]], '#fff2dc', '#b89f86');
+const beamLayers = beamCv.compile();
+
+// 10×10 pixel-art red pushpin tack holding the index card
+const tackCv = new PixelCanvas(10, 10);
+tackCv.circle(5, 5, 4.4, '#470905');
+tackCv.circle(5, 5, 3.4, '#c42316');
+tackCv.rect(3, 3, 2, 2, '#ff9c80');
+tackCv.px(3, 3, '#ffe0d4');
+tackCv.px(6, 6, '#7a120a');
+const tackLayers = tackCv.compile();
 ---
 
 <section class="room" aria-label="The darkroom">
@@ -15,58 +179,39 @@ import { withBase } from '../../utils/url';
 
   <div class="nav-spot"><ThemedNav active="darkroom" variant="film" /></div>
 
-  <!-- wall-mounted safelight -->
-  <svg class="safelight" viewBox="0 0 200 196" aria-hidden="true">
-    <defs>
-      <linearGradient id="sl-metal" x1="0" x2="1">
-        <stop offset="0" stop-color="#171211" />
-        <stop offset=".38" stop-color="#433834" />
-        <stop offset=".62" stop-color="#2c2421" />
-        <stop offset="1" stop-color="#120e0d" />
-      </linearGradient>
-      <radialGradient id="sl-glass" cx=".5" cy=".46" r=".62">
-        <stop offset="0" stop-color="#ffc2a8" />
-        <stop offset=".28" stop-color="#ff6b47" />
-        <stop offset=".62" stop-color="#d42614" />
-        <stop offset="1" stop-color="#5c0a04" />
-      </radialGradient>
-    </defs>
-    {/* Ceiling canopy, braided cord & swivel yoke */}
-    <path d="M84 0 H116 L110 8 H90 Z" fill="#2a221f" />
-    <rect x="96" y="8" width="8" height="24" fill="#1e1816" />
-    <path d="M52 44 V32 H148 V44" fill="none" stroke="#3a302c" stroke-width="5" stroke-linejoin="round" />
-    {/* Knurled tilt thumbscrews */}
-    <circle cx="22" cy="86" r="5.5" fill="#4a3e39" stroke="#15100f" stroke-width="1" />
-    <circle cx="178" cy="86" r="5.5" fill="#4a3e39" stroke="#15100f" stroke-width="1" />
-    {/* Enamel lamp housing + filter retaining bezel */}
-    <rect x="26" y="40" width="148" height="106" rx="10" fill="url(#sl-metal)" stroke="#0d0908" stroke-width="1.2" />
-    <rect x="35" y="49" width="130" height="88" rx="6" fill="#1b1311" stroke="#52433d" stroke-width="1" />
-    <rect x="40" y="54" width="120" height="78" rx="4" fill="url(#sl-glass)" class="sl-glass" />
-    {/* Filter diffusion ribs & diagonal glass highlight */}
-    <g stroke="#2a0805" stroke-opacity=".35">{[64, 88, 112, 136].map((x) => <line x1={x} y1="55" x2={x} y2="131" />)}</g>
-    <polygon points="44,56 72,56 50,130 42,130" fill="#ffd9c8" opacity="0.16" />
-    {/* Filter retaining clips */}
-    {[58, 142].map((x) => (
-      <g fill="#2b2220">
-        <rect x={x - 5} y="47" width="10" height="5" rx="1" />
-        <rect x={x - 5} y="134" width="10" height="5" rx="1" />
-      </g>
-    ))}
-    <text x="100" y="97" text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="9" font-weight="600" fill="#ffe2d4" fill-opacity=".9" letter-spacing="2">SAFELIGHT</text>
-    <text x="100" y="111" text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="7" fill="#ffd8c8" fill-opacity=".68">KODAK OC · 15 W</text>
-    <rect x="28" y="144" width="144" height="7" rx="3" fill="#120e0d" />
-  </svg>
+  <!-- Pixel-art wall-mounted safelight (clickable to cycle safelight tint) -->
+  <button
+    type="button"
+    class="safelight-btn"
+    id="dr-safelight-lamp"
+    aria-label="Cycle darkroom safelight mode"
+    title="Click to switch safelight (Red / Amber / Work)"
+    data-sfx="switch"
+  >
+    <svg class="safelight" viewBox="0 0 50 49" shape-rendering="crispEdges" aria-hidden="true">
+      {safelightLayers.map((l) => <path d={l.d} fill={l.color} />)}
+      <text x="25" y="24.5" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="3.1" fill="#ffe2d4">SAFELIGHT</text>
+      <text x="25" y="29" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="2.3" fill="#ffd8c8" opacity="0.78">KODAK OC</text>
+    </svg>
+  </button>
 
-  <!-- illuminated sign doubles as the page title -->
+  <!-- illuminated sign doubles as the page title + tactile 3-way safelight rocker -->
   <div class="sign">
     <span class="sign-bulb" aria-hidden="true"></span>
     <h1>The Darkroom</h1>
     <span class="sign-sub">Develop in progress</span>
+    <div class="sl-switches" role="group" aria-label="Darkroom safelight mode">
+      <button type="button" class="retro-btn" data-sl-mode="red" aria-pressed="true"><span class="retro-led" aria-hidden="true"></span>RED</button>
+      <button type="button" class="retro-btn" data-sl-mode="amber" aria-pressed="false"><span class="retro-led" aria-hidden="true"></span>AMBER</button>
+      <button type="button" class="retro-btn" data-sl-mode="work" aria-pressed="false"><span class="retro-led" aria-hidden="true"></span>WORK</button>
+    </div>
   </div>
 
   <!-- index card pinned to the wall: intro + course key -->
   <aside class="card-note" aria-label="About this room">
-    <span class="tack" aria-hidden="true"></span>
+    <svg class="tack" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+      {tackLayers.map((l) => <path d={l.d} fill={l.color} />)}
+    </svg>
     <p>
       Ten classic image-processing and computer-vision methods. I implemented each one from scratch for my
       coursework; here they run live in your browser on the original course images. Pull a print off the line
@@ -97,163 +242,33 @@ import { withBase } from '../../utils/url';
     }
   </ol>
 
-  <!-- the counter: enlarger, trays, chemistry -->
-  <svg class="counter" viewBox="0 0 1280 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <!-- 16-bit Pixel-Art Darkroom Counter: chemistry, GraLab timer, trays & enlarger -->
+  <svg class="counter" viewBox="0 0 320 75" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
-      <linearGradient id="chrome" x1="0" x2="1"><stop offset="0" stop-color="#5a5554" /><stop offset=".45" stop-color="#d8d2cf" /><stop offset=".6" stop-color="#8c8684" /><stop offset="1" stop-color="#3a3534" /></linearGradient>
-      <linearGradient id="housing" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b3533" /><stop offset="1" stop-color="#151211" /></linearGradient>
-      <linearGradient id="amber" x1="0" x2="1"><stop offset="0" stop-color="#3a1606" /><stop offset=".35" stop-color="#8a4512" /><stop offset=".5" stop-color="#b8662a" /><stop offset="1" stop-color="#2e1104" /></linearGradient>
-      <linearGradient id="tray" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b2b2b" /><stop offset="1" stop-color="#0e0e0e" /></linearGradient>
-      <linearGradient id="liquid" x1="0" x2="1"><stop offset="0" stop-color="#5a1a12" /><stop offset=".5" stop-color="#8a2a1c" /><stop offset="1" stop-color="#5a1a12" /></linearGradient>
-      <linearGradient id="beam" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff2dc" stop-opacity=".55" /><stop offset="1" stop-color="#fff2dc" stop-opacity=".08" /></linearGradient>
-      <linearGradient id="bench" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a2219" /><stop offset="1" stop-color="#140906" /></linearGradient>
-      <clipPath id="tray1"><path d="M560 236 L700 236 L712 262 L548 262 Z" /></clipPath>
+      <clipPath id="px-tray1"><polygon points="140,58 175,58 178,65 137,65" /></clipPath>
     </defs>
 
-    <!-- bench -->
-    <rect x="0" y="232" width="1280" height="68" fill="url(#bench)" />
-    <rect x="0" y="228" width="1280" height="6" fill="#4e2e22" />
-    <line x1="0" y1="228.5" x2="1280" y2="228.5" stroke="#784b39" stroke-width="1" opacity="0.55" />
+    {counterLayers.map((l) => <path d={l.d} fill={l.color} />)}
 
-    <!-- chemistry shelf items, left: amber bottles, cylinder & Paterson film tank -->
-    <g transform="translate(52 120)">
-      {[
-        { x: 0, h: 108, fillY: 32, label: 'DEVELOPER', sub: 'KODAK D-76' },
-        { x: 64, h: 92, fillY: 28, label: 'STOP', sub: 'INDICATOR' },
-        { x: 122, h: 112, fillY: 30, label: 'FIXER', sub: 'RAPID' },
-      ].map((b) => (
-        <g transform={`translate(${b.x} ${112 - b.h})`}>
-          <ellipse cx="27" cy={b.h + 2} rx="26" ry="4" fill="rgba(0,0,0,0.45)" />
-          {/* Ribbed screw cap */}
-          <rect x="14" y="-14" width="26" height="17" rx="3" fill="#161414" stroke="#36302e" stroke-width="0.7" />
-          {[18, 22, 26, 30, 34, 38].map((cx) => <line x1={cx} y1="-13" x2={cx} y2="1" stroke="#2c2624" stroke-width="1" />)}
-          {/* Amber glass body + internal liquid level */}
-          <path d={`M8 6 Q8 0 20 0 L34 0 Q46 0 46 6 L52 22 L52 ${b.h - 4} Q52 ${b.h} 46 ${b.h} L8 ${b.h} Q2 ${b.h} 2 ${b.h - 4} L2 22 Z`} fill="url(#amber)" stroke="#240d03" stroke-width="0.8" />
-          <path d={`M3.5 ${b.fillY} Q27 ${b.fillY + 3} 50.5 ${b.fillY} L50.5 ${b.h - 3} L3.5 ${b.h - 3} Z`} fill="#240b02" opacity="0.42" />
-          {/* Vintage apothecary bordered label */}
-          <rect x="6.5" y={b.h * 0.37} width="41" height="31" rx="2" fill="#f2e6d2" />
-          <rect x="8.5" y={b.h * 0.37 + 2} width="37" height="27" rx="1" fill="none" stroke="#8c5a38" stroke-width="0.7" />
-          <text x="27" y={b.h * 0.37 + 13.5} text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="6.4" font-weight="700" fill="#3a1606">{b.label}</text>
-          <text x="27" y={b.h * 0.37 + 23.5} text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="5.2" fill="#7a4a2a">{b.sub}</text>
-          <path d={`M11 25 L11 ${b.h - 10}`} stroke="#ffd9b3" stroke-opacity=".32" stroke-width="3" stroke-linecap="round" />
-        </g>
-      ))}
-      <!-- graduated cylinder -->
-      <g transform="translate(190 20)">
-        <ellipse cx="15" cy="95" rx="20" ry="3.5" fill="rgba(0,0,0,0.45)" />
-        <path d="M-2 0 L2 4 V90 H28 V4 L31 0 Z" fill="rgba(220,235,240,.13)" stroke="rgba(235,242,246,.5)" stroke-width="1" />
-        <rect x="3" y="44" width="24" height="45" fill="rgba(210,64,42,.38)" />
-        <ellipse cx="15" cy="44" rx="12" ry="2" fill="rgba(255,140,110,.45)" />
-        {[14, 26, 38, 50, 62, 74].map((y, idx) => <line x1={idx % 2 === 0 ? '16' : '20'} y1={y} x2="27" y2={y} stroke="rgba(245,245,245,.58)" stroke-width="0.9" />)}
-        <line x1="7" y1="8" x2="7" y2="86" stroke="rgba(255,255,255,.32)" stroke-width="2" stroke-linecap="round" />
-        <rect x="-6" y="90" width="42" height="6" rx="2" fill="#242020" />
-      </g>
-      <!-- Paterson-style daylight film developing tank -->
-      <g transform="translate(244 42)">
-        <ellipse cx="22" cy="73" rx="23" ry="4" fill="rgba(0,0,0,0.5)" />
-        <rect x="4" y="14" width="36" height="58" rx="3" fill="#181616" stroke="#363030" stroke-width="0.8" />
-        <path d="M1 8 H43 L40 16 H4 Z" fill="#252121" />
-        <rect x="6" y="3" width="32" height="6" rx="2" fill="#b8291c" />
-        <rect x="17" y="-4" width="10" height="8" rx="1.5" fill="#2e2929" />
-        <line x1="10" y1="18" x2="10" y2="68" stroke="#4a4242" stroke-width="2" opacity="0.45" />
-      </g>
+    <!-- Animated red sweeping second hand on GraLab 300 timer -->
+    <g transform="translate(94 38)">
+      <line x1="0" y1="2" x2="0" y2="-7" stroke="#c81e12" stroke-width="1" class="sweep" />
     </g>
 
-    <!-- GraLab 300 Darkroom Timer -->
-    <g transform="translate(376 150)">
-      <ellipse cx="0" cy="84" rx="48" ry="5" fill="rgba(0,0,0,0.5)" />
-      {/* Top chrome carrying handle */}
-      <path d="M-18 -46 V-54 H18 V-46" fill="none" stroke="url(#chrome)" stroke-width="3" stroke-linejoin="round" />
-      <rect x="-48" y="-46" width="96" height="102" rx="10" fill="#181616" stroke="#383230" stroke-width="1.2" />
-      <circle r="38" fill="#101310" stroke="#4a4440" stroke-width="1.5" />
-      <circle r="35.5" fill="#e6ead8" />
-      {Array.from({ length: 60 }, (_, i) => (
-        <line y1="-34" y2={i % 5 ? '-31' : '-27.5'} stroke="#222a20" stroke-width={i % 5 ? 0.75 : 1.5} transform={`rotate(${i * 6})`} />
-      ))}
-      <g font-family="'Sorts Mill Goudy', Georgia, serif" font-size="6.5" font-weight="700" fill="#263824" text-anchor="middle">
-        <text x="0" y="-20">60</text>
-        <text x="22" y="2.5">15</text>
-        <text x="0" y="25">30</text>
-        <text x="-22" y="2.5">45</text>
-      </g>
-      {/* Minute hand + sweeping red second hand */}
-      <line y1="4" y2="-21" stroke="#222a20" stroke-width="2.4" stroke-linecap="round" transform="rotate(-48)" />
-      <line y1="7" y2="-30" stroke="#c81e12" stroke-width="1.8" stroke-linecap="round" class="sweep" />
-      <circle r="3.5" fill="#2a1a14" stroke="#d8d2cf" stroke-width="0.8" />
-      <text y="14" text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="5.5" font-weight="700" fill="#525a48">GRALAB</text>
-      {/* Toggle switches at bottom corners */}
-      <circle cx="-30" cy="44" r="3.5" fill="#8c8684" /><line x1="-30" y1="44" x2="-33" y2="39" stroke="#d8d2cf" stroke-width="1.8" stroke-linecap="round" />
-      <circle cx="30" cy="44" r="3.5" fill="#8c8684" /><line x1="30" y1="44" x2="33" y2="39" stroke="#d8d2cf" stroke-width="1.8" stroke-linecap="round" />
+    <!-- Tray labels -->
+    <text x="157" y="72" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="3" fill="#ff7a5c">DEVELOPER</text>
+    <text x="205" y="72" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="3" fill="#ff7a5c">STOP</text>
+    <text x="253" y="72" text-anchor="middle" font-family="'Silkscreen', monospace" font-size="3" fill="#ff7a5c">FIXER</text>
+
+    <!-- Real photo developing inside pixel tray 1 -->
+    <g clip-path="url(#px-tray1)">
+      <rect x="145" y="59" width="26" height="6" fill="#efe6d8" opacity="0.88" />
+      <image href={withBase('darkroom/aerial.jpg')} x="146" y="59.5" width="24" height="5" preserveAspectRatio="xMidYMid slice" class="developing" />
     </g>
 
-    <!-- three ribbed developing trays in perspective -->
-    {[
-      { x: 0, label: 'DEVELOPER' },
-      { x: 190, label: 'STOP' },
-      { x: 380, label: 'FIXER' },
-    ].map((t, i) => (
-      <g transform={`translate(${540 + t.x} 0)`}>
-        {/* Tray shadow & outer molded rim with corner pour spout */}
-        <path d="M6 232 L174 232 L190 272 L-10 272 Z" fill="rgba(0,0,0,0.45)" />
-        <path d="M8 228 L172 228 L187 268 L182 271 L-6 268 Z" fill="url(#tray)" stroke="#3d3837" stroke-width="0.9" />
-        <path d="M20 232 L160 232 L172 262 L8 262 Z" fill="url(#liquid)" />
-        {/* Submerged tray bottom agitation ribs */}
-        <g stroke="#3d100a" stroke-width="1.2" opacity="0.45">
-          <line x1="48" y1="235" x2="42" y2="259" />
-          <line x1="90" y1="235" x2="90" y2="259" />
-          <line x1="132" y1="235" x2="138" y2="259" />
-        </g>
-        <path d="M20 232 L160 232 L172 262 L8 262 Z" fill="url(#liquid)" class="sheen" style={`animation-delay:${-i * 1.2}s`} opacity=".55" />
-        <line x1="22" y1="233" x2="158" y2="233" stroke="#ff9d82" stroke-width="0.8" opacity="0.35" />
-        <text x="90" y="285" text-anchor="middle" font-family="'Sorts Mill Goudy', Georgia, serif" font-size="8" letter-spacing="2" fill="#ff6a4d" fill-opacity=".85">{t.label}</text>
-      </g>
-    ))}
-    <!-- the print developing in the first tray -->
-    <g clip-path="url(#tray1)">
-      <rect x="582" y="236" width="104" height="26" fill="#efe6d8" opacity="0.85" />
-      <image href={withBase('darkroom/aerial.jpg')} x="586" y="238" width="96" height="22" preserveAspectRatio="xMidYMid slice" class="developing" />
-    </g>
-    <!-- bamboo/rubber-tipped print tongs resting on tray edge -->
-    <g stroke-linecap="round">
-      <path d="M708 212 L750 249 M715 208 L758 243" stroke="#b8986c" stroke-width="3.2" />
-      <path d="M744 244 L750 249 M752 238 L758 243" stroke="#c83728" stroke-width="3.6" />
-      <circle cx="710" cy="209" r="3" fill="#8f724a" />
-    </g>
-
-    <!-- condenser enlarger with negative stage, red safe filter & crank -->
-    <g transform="translate(1060 0)">
-      {/* Baseboard + four-blade adjustable masking easel */}
-      <rect x="-112" y="222" width="224" height="10" rx="2" fill="#0e0d0d" stroke="#2c2625" stroke-width="0.8" />
-      <rect x="-82" y="213" width="156" height="10" rx="1" fill="#231f1e" />
-      <rect x="-74" y="214.5" width="140" height="7" fill="#e6ded0" class="easel" />
-      <line x1="-78" y1="216" x2="70" y2="216" stroke="#b88d3d" stroke-width="1.4" />
-      {/* Geared chrome column + carriage & elevation hand crank */}
-      <rect x="44" y="-20" width="15" height="244" fill="url(#chrome)" />
-      <line x1="46" y1="-18" x2="46" y2="222" stroke="#2c2827" stroke-width="2" stroke-dasharray="2 3" />
-      <rect x="-12" y="54" width="76" height="16" rx="3" fill="#2a2524" stroke="#463e3c" stroke-width="0.8" />
-      <circle cx="64" cy="62" r="5" fill="url(#chrome)" />
-      <path d="M64 62 L78 52 L84 55" fill="none" stroke="url(#chrome)" stroke-width="2.5" stroke-linecap="round" />
-      <circle cx="85" cy="56" r="3.2" fill="#161312" />
-      {/* Fokus friction knob */}
-      <circle cx="30" cy="96" r="5.5" fill="url(#chrome)" stroke="#1a1615" stroke-width="1" />
-      {/* Condenser lamp house with cooling louvers */}
-      <path d="M-50 10 C-50 -2, 34 -2, 34 10 Z" fill="#262120" />
-      <rect x="-54" y="10" width="92" height="52" rx="9" fill="url(#housing)" stroke="#473f3d" stroke-width="0.8" />
-      {[19, 27, 35, 43].map((y) => <rect x="-42" y={y} width="46" height="3" rx="1.5" fill="#0c0a0a" />)}
-      {/* Negative carrier stage with protruding 35mm film strip */}
-      <rect x="-66" y="61" width="114" height="5" rx="1.5" fill="#3a3331" />
-      <path d="M-82 62.5 Q-74 60 -66 63 M48 63 Q58 66 66 62" fill="none" stroke="#6a3a28" stroke-width="3" />
-      {/* Tapered bellows */}
-      <path d="M-40 66 L24 66 L19 74 L-35 74 L-29 82 L13 82 L7 90 L-23 90 L-18 98 L2 98" fill="none" stroke="#141110" stroke-width="6.5" stroke-linejoin="round" />
-      {/* Lens board, objective lens & swing-away red safe filter */}
-      <rect x="-26" y="99" width="32" height="11" rx="2.5" fill="#1c1918" stroke="#3e3735" stroke-width="0.7" />
-      <circle cx="-10" cy="114" r="8" fill="#0d1a24" stroke="url(#chrome)" stroke-width="2.8" />
-      <circle cx="-12" cy="112" r="2.2" fill="#7ec4e8" opacity="0.55" />
-      {/* Red swing-away safe filter swung to the side */}
-      <line x1="6" y1="108" x2="22" y2="117" stroke="#8c8684" stroke-width="1.6" />
-      <ellipse cx="26" cy="119" rx="8" ry="4" fill="#d92918" fill-opacity="0.82" stroke="#52120b" stroke-width="1" />
-      {/* Exposure projection cone */}
-      <path d="M-18 121 L-2 121 L68 214 L-84 214 Z" fill="url(#beam)" class="exposure" />
+    <!-- Pixel-dithered exposure light beam -->
+    <g class="exposure" opacity="0.32">
+      {beamLayers.map((l) => <path d={l.d} fill={l.color} />)}
     </g>
   </svg>
 </section>
@@ -306,37 +321,76 @@ import { withBase } from '../../utils/url';
     max-width: 100%;
     pointer-events: auto;
   }
-  .safelight {
+  .safelight-btn {
     position: absolute;
     top: 0;
     right: clamp(20px, 10vw, 160px);
     width: clamp(120px, 12vw, 180px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    z-index: 4;
+  }
+  .safelight-btn:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+  .safelight {
+    display: block;
+    width: 100%;
     filter: drop-shadow(0 0 30px rgba(255, 50, 25, 0.55));
+    transition: filter 0.35s ease;
+  }
+  .sl-switches {
+    margin-top: 0.55rem;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  :global(.darkroom[data-safelight='amber']) .glow {
+    background: radial-gradient(circle, rgba(242, 166, 56, 0.36), transparent 65%);
+  }
+  :global(.darkroom[data-safelight='amber']) .safelight {
+    filter: hue-rotate(28deg) saturate(1.1) drop-shadow(0 0 30px rgba(242, 166, 56, 0.55));
+  }
+  :global(.darkroom[data-safelight='work']) .glow {
+    background: radial-gradient(circle, rgba(235, 240, 246, 0.25), transparent 65%);
+  }
+  :global(.darkroom[data-safelight='work']) .safelight {
+    filter: saturate(0.12) brightness(1.25) drop-shadow(0 0 30px rgba(235, 240, 246, 0.45));
+  }
+  :global(.darkroom[data-safelight='work']) .wall-tile {
+    filter: saturate(0.15) brightness(1.45);
   }
   .sl-glass {
     animation: hum 4s ease-in-out infinite;
   }
 
-  /* illuminated sign */
+  /* illuminated pixel-beveled darkroom sign */
   .sign {
     position: absolute;
-    top: 26px;
-    left: 50%;
-    transform: translateX(-30%);
+    top: 22px;
+    left: 63%;
+    transform: translateX(-50%);
     z-index: 4;
-    padding: 0.7rem 1.6rem 0.6rem;
+    padding: 0.68rem 1.45rem 0.6rem;
     text-align: center;
-    background: linear-gradient(180deg, #2a0a06, #170403);
-    border: 3px solid #3a1510;
-    border-radius: 6px;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 80, 48, 0.05) 0 2px, transparent 2px 4px),
+      linear-gradient(180deg, #2d0b07, #160403);
+    border: 2px solid #591d16;
+    border-radius: 2px;
     box-shadow:
-      inset 0 0 22px rgba(255, 60, 30, 0.35),
-      0 0 40px rgba(255, 50, 25, 0.25),
-      0 14px 26px rgba(0, 0, 0, 0.6);
+      inset 2px 2px 0 rgba(255, 110, 74, 0.25),
+      inset -2px -2px 0 #0a0201,
+      0 0 32px rgba(255, 50, 25, 0.26),
+      6px 6px 0 rgba(0, 0, 0, 0.6);
   }
   .sign h1 {
     margin: 0;
-    font-size: clamp(2rem, 4.2vw, 3.4rem);
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
     line-height: 1;
     color: #ffd9cc;
     text-shadow:
@@ -364,23 +418,24 @@ import { withBase } from '../../utils/url';
   }
   .sign-sub {
     display: block;
-    margin-top: 0.35rem;
-    font-family: var(--font-body);
-    font-size: 0.68rem;
-    letter-spacing: 0.32em;
+    margin-top: 0.4rem;
+    font-family: var(--font-pixel);
+    font-size: 9px;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #ff7a5c;
+    color: #ff8569;
   }
   .sign-bulb {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 9px;
+    right: 9px;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: 1px;
+    border: 1px solid #4a0e08;
     background: #ff4a2a;
-    box-shadow: 0 0 10px #ff4a2a;
-    animation: hum 2s ease-in-out infinite;
+    box-shadow: inset 1.5px 1.5px 0 #ffc2b3, 0 0 8px #ff4a2a;
+    animation: hum 2s steps(3) infinite;
   }
 
   /* index card on the wall */
@@ -392,12 +447,14 @@ import { withBase } from '../../utils/url';
     z-index: 3;
     padding: 1.3rem 1.2rem 1rem;
     color: #3a2520;
+    border: 2px solid #4a2a20;
+    border-radius: 2px;
     background:
       linear-gradient(transparent 0 30px, rgba(194, 39, 26, 0.45) 30px 31px, transparent 31px) 0 0 / 100% 100% no-repeat,
       repeating-linear-gradient(transparent 0 21px, rgba(90, 120, 160, 0.22) 21px 22px) 0 31px / 100% 100%,
       #f3ead9;
     transform: rotate(-2deg);
-    box-shadow: 0 16px 26px rgba(0, 0, 0, 0.6);
+    box-shadow: 6px 7px 0 rgba(0, 0, 0, 0.56);
   }
   .card-note p {
     margin: 0.6rem 0 0.9rem;
@@ -406,14 +463,14 @@ import { withBase } from '../../utils/url';
   }
   .tack {
     position: absolute;
-    top: -7px;
+    top: -10px;
     left: 50%;
-    width: 16px;
-    height: 16px;
-    margin-left: -8px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff9a7a, #b31d10 70%);
-    box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5);
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    display: block;
+    image-rendering: pixelated;
+    filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.5));
   }
   .key {
     list-style: none;
@@ -421,9 +478,10 @@ import { withBase } from '../../utils/url';
     padding: 0.6rem 0 0;
     border-top: 1px dashed rgba(58, 37, 32, 0.35);
     display: grid;
-    gap: 0.35rem;
-    font-family: var(--font-body);
-    font-size: 0.72rem;
+    gap: 0.38rem;
+    font-family: var(--font-ui);
+    font-size: 0.86rem;
+    font-weight: 500;
   }
   .key li {
     display: flex;
@@ -511,24 +569,24 @@ import { withBase } from '../../utils/url';
     width: 10px;
     height: 24px;
     margin-left: -5px;
-    border-radius: 2px;
-    background:
-      linear-gradient(180deg, transparent 42%, #4a2f18 43% 47%, transparent 48%),
-      linear-gradient(90deg, #9c784c, #ecd2a6 45%, #c79e6b 62%, #87653c);
-    box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.55);
+    border-radius: 0;
+    border: 1px solid #3d2410;
+    background: linear-gradient(90deg, #8c663b 0 2px, #edd0a1 2px 6px, #b88b58 6px 8px);
+    box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.55);
     z-index: 1;
   }
-  /* steel spring band gripping the wooden clothespin */
+  /* pixel steel spring band gripping the wooden clothespin */
   .pin::after {
     content: '';
     position: absolute;
-    left: -1px;
-    right: -1px;
+    left: -2px;
+    right: -2px;
     top: 9px;
     height: 4px;
-    border-radius: 1px;
-    background: linear-gradient(90deg, #74787d, #e5e8ec 48%, #5e6266);
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+    border-radius: 0;
+    border-top: 1px solid #f0f3f7;
+    border-bottom: 1px solid #40444a;
+    background: #9fa4ab;
   }
   .print-tape {
     position: absolute;
@@ -560,9 +618,9 @@ import { withBase } from '../../utils/url';
   .print-cap {
     display: block;
     margin-top: 5px;
-    font-family: var(--font-body);
-    font-size: 0.62rem;
-    line-height: 1.3;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    line-height: 1.2;
     color: #4a2a20;
     overflow-wrap: break-word;
   }

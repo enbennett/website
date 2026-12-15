@@ -4,11 +4,26 @@
  * slides the record out; clicking opens that project's write-up on Portfolio.
  */
 import { PROJECTS } from '../data/siteConfig';
+import { PixelCanvas } from '../utils/pixelArt';
 import { withBase } from '../utils/url';
 
 const labelColors = ['#d8a93a', '#c95b3c', '#3f8f86', '#8f5fb0', '#d07f2f', '#5f8f3e', '#3a6f9f'];
 const countWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 const countWord = countWords[PROJECTS.length] ?? String(PROJECTS.length);
+
+// 28×28 crisp pixel vinyl disc that slides out of each project LP sleeve
+const shelfDisc = new PixelCanvas(28, 28);
+shelfDisc.circle(14, 14, 13.5, '#121018');
+shelfDisc.ring(14, 14, 13.5, 12.6, '#2e293b');
+shelfDisc.ring(14, 14, 11, 10.2, '#221d2b');
+shelfDisc.ring(14, 14, 8.5, 7.8, '#221d2b');
+shelfDisc.poly([[14, 14], [3, 6], [7, 3]], '#4b4560', '#2b2538');
+shelfDisc.poly([[14, 14], [25, 22], [21, 25]], '#4b4560', '#2b2538');
+const shelfDiscLayers = shelfDisc.compile();
+
+const shelfLabel = new PixelCanvas(28, 28);
+shelfLabel.circle(14, 14, 5.2, 'currentColor');
+const shelfLabelLayers = shelfLabel.compile();
 ---
 
 <section class="shelf-wrap" aria-labelledby="shelf-title">
@@ -22,9 +37,13 @@ const countWord = countWords[PROJECTS.length] ?? String(PROJECTS.length);
       PROJECTS.map((p, i) => (
         <li style={`--label:${labelColors[i % labelColors.length]}`}>
           <a href={withBase(`portfolio#reading-${p.id}`)} class="lp">
-            <span class="vinyl" aria-hidden="true">
-              <span class="vinyl-label" />
-            </span>
+            <svg class="vinyl" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true">
+              {shelfDiscLayers.map((l) => <path d={l.d} fill={l.color} />)}
+              <g style="color: var(--label)">
+                {shelfLabelLayers.map((l) => <path d={l.d} fill="currentColor" />)}
+              </g>
+              <rect x="13" y="13" width="2" height="2" fill="#e5dfd3" />
+            </svg>
             <span class="sleeve">
               <img src={withBase(p.cardImage)} alt="" loading="lazy" />
               <span class="sleeve-sticker">{p.arcanaNumeral}</span>
@@ -149,23 +168,11 @@ const countWord = countWords[PROJECTS.length] ?? String(PROJECTS.length);
     top: 4%;
     left: 4%;
     width: 92%;
+    height: auto;
     aspect-ratio: 1;
-    border-radius: 50%;
-    background:
-      conic-gradient(from 35deg, transparent 0deg, rgba(255, 255, 255, 0.16) 22deg, transparent 46deg, transparent 180deg, rgba(255, 255, 255, 0.14) 202deg, transparent 226deg),
-      radial-gradient(circle, transparent 0 15%, rgba(255, 255, 255, 0.08) 15.5% 16%, transparent 16.5%),
-      repeating-radial-gradient(circle, #101012 0 2px, #1e1c22 2px 3.2px);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55);
-    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  .vinyl-label {
-    position: absolute;
-    inset: 33%;
-    border-radius: 50%;
-    background:
-      radial-gradient(circle, #e5dfd3 0 9%, #1a1512 10% 14%, transparent 15%),
-      radial-gradient(circle, transparent 58%, rgba(255, 255, 255, 0.45) 60% 65%, transparent 67%),
-      var(--label);
+    image-rendering: pixelated;
+    filter: drop-shadow(2px 4px 0 rgba(0, 0, 0, 0.5));
+    transition: transform 0.42s steps(10);
   }
   .lp:hover .vinyl,
   .lp:focus-visible .vinyl {

@@ -1,18 +1,57 @@
 ---
-/** Portfolio room décor: twinkling stars and a moon-phase garland hanging over the tarot room. */
+/** 16-bit Pixel-Art Portfolio room décor: pixel stars and a pixel moon-phase garland. */
+import { PixelCanvas } from '../../utils/pixelArt';
+
+// 7 crisp 14×14 pixel-art moon phases (crescent -> full -> waning crescent)
+const phaseOffsets = [6, 4, 2, 99, -2, -4, -6];
+const moonSvgs = phaseOffsets.map((off) => {
+  const cv = new PixelCanvas(14, 14);
+  cv.circle(7, 7, 6, '#e9c46a', '#f7df92');
+  cv.ring(7, 7, 6, 5.2, '#b88f32');
+  if (off !== 99) {
+    cv.circle(7 + off, 7, 5.6, '#1d1132');
+    cv.ring(7, 7, 6.2, 5.5, '#6e5628');
+  } else {
+    // Full moon pixel craters
+    cv.rect(5, 4, 2, 2, '#d4af37');
+    cv.rect(8, 8, 2, 2, '#d4af37');
+    cv.px(4, 9, '#d4af37');
+  }
+  return cv.compile();
+});
+
+// Stepped pixel garland arch (240×34 pixel grid)
+const archCv = new PixelCanvas(240, 34);
+for (let x = 0; x < 240; x++) {
+  const t = (x - 120) / 120;
+  const y = Math.round(14 - t * t * 11);
+  archCv.px(x, y, x % 4 === 0 ? '#e7c766' : '#8a7440');
+}
+const archLayers = archCv.compile();
 ---
 
 <div class="room-sky" aria-hidden="true">
-  {Array.from({ length: 22 }, (_, i) => <span class="star" style={`--x:${(i * 47) % 100}%;--y:${(i * 29) % 90}%;--t:${2 + (i % 5)}s`} />)}
-  <svg class="garland" viewBox="0 0 1200 170" preserveAspectRatio="none">
-    <path d="M0 18 Q 600 70 1200 18" fill="none" stroke="#8a7440" stroke-width="1.5" />
+  {
+    Array.from({ length: 24 }, (_, i) => (
+      <span
+        class:list={['star', { big: i % 3 === 0 }]}
+        style={`--x:${(i * 47) % 100}%;--y:${(i * 29) % 88}%;--t:${1.8 + (i % 4) * 0.7}s`}
+      />
+    ))
+  }
+  <svg class="garland" viewBox="0 0 240 34" shape-rendering="crispEdges" preserveAspectRatio="none">
+    {archLayers.map((l) => <path d={l.d} fill={l.color} />)}
   </svg>
   <ul class="moons">
-    {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-      <li style={`--k:${k};--len:${[38, 56, 66, 72, 66, 56, 38][k]}px`}>
-        <span class={`moon m${k}`} />
-      </li>
-    ))}
+    {
+      moonSvgs.map((layers, k) => (
+        <li style={`--k:${k};--len:${[38, 56, 66, 72, 66, 56, 38][k]}px`}>
+          <svg class="moon-px" viewBox="0 0 14 14" shape-rendering="crispEdges">
+            {layers.map((l) => <path d={l.d} fill={l.color} />)}
+          </svg>
+        </li>
+      ))
+    }
   </ul>
 </div>
 
@@ -26,23 +65,30 @@
     pointer-events: none;
     overflow: hidden;
   }
+  /* Crisp square & pixel-plus stars */
   .star {
     position: absolute;
     left: var(--x);
     top: var(--y);
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
+    width: 4px;
+    height: 4px;
     background: #f3e9d2;
-    box-shadow: 0 0 6px rgba(243, 233, 210, 0.8);
-    animation: twinkle var(--t) ease-in-out infinite alternate;
+    animation: twinkle var(--t) steps(3) infinite alternate;
+  }
+  .star.big {
+    background: #f5d887;
+    box-shadow:
+      0 -4px 0 #f5d887,
+      0 4px 0 #f5d887,
+      -4px 0 0 #f5d887,
+      4px 0 0 #f5d887;
   }
   @keyframes twinkle {
     from {
-      opacity: 0.15;
+      opacity: 0.2;
     }
     to {
-      opacity: 0.9;
+      opacity: 1;
     }
   }
   .garland {
@@ -50,7 +96,8 @@
     top: 0;
     left: 36%;
     width: 60%;
-    height: 120px;
+    height: 110px;
+    image-rendering: pixelated;
   }
   .moons {
     list-style: none;
@@ -67,9 +114,9 @@
     position: relative;
     width: 2px;
     height: var(--len);
-    background: rgba(138, 116, 64, 0.7);
+    background: repeating-linear-gradient(180deg, #b89448 0 3px, #59431d 3px 6px);
     transform-origin: 50% 0;
-    animation: dangle 5s ease-in-out infinite alternate;
+    animation: dangle 5s steps(6) infinite alternate;
     animation-delay: calc(var(--k) * -0.7s);
   }
   @keyframes dangle {
@@ -80,32 +127,15 @@
       transform: rotate(3deg);
     }
   }
-  .moon {
+  .moon-px {
     position: absolute;
-    bottom: -22px;
-    left: -11px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #e9c46a;
-    box-shadow: 0 0 14px rgba(233, 196, 106, 0.55);
+    bottom: -24px;
+    left: -13px;
+    width: 28px;
+    height: 28px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 8px rgba(233, 196, 106, 0.55));
   }
-  /* moon phases: shadow disc slides across */
-  .moon::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: #1d1132;
-  }
-  .m0::after { transform: translateX(16px); }
-  .m1::after { transform: translateX(10px); }
-  .m2::after { transform: translateX(5px); }
-  .m3::after { transform: scale(0); }
-  .m4::after { transform: translateX(-5px); }
-  .m5::after { transform: translateX(-10px); }
-  .m6::after { transform: translateX(-16px); }
-
 
   @media (max-width: 1020px) {
     .garland,

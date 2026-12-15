@@ -82,17 +82,46 @@ const pdfHref = /^https?:\/\//.test(pdf) ? pdf : withBase(pdf);
     gap: 0.75rem;
   }
   .dl {
+    display: inline-flex;
+    align-items: center;
     color: #190f2b;
-    background: var(--accent);
-    padding: 0.5rem 1.1rem;
-    border-radius: 6px;
+    background: linear-gradient(180deg, #e7c65a 0%, #d4af37 55%, #b58d22 100%);
+    padding: 0.48rem 1.05rem;
+    border-radius: 2px;
+    border: 1px solid #0c0518;
+    box-shadow:
+      inset 1.5px 1.5px 0 #fff1b8,
+      inset -1.5px -1.5px 0 #75560f,
+      2px 2px 0 rgba(10, 4, 20, 0.55);
     text-decoration: none;
-    font-weight: 600;
+    font-family: var(--font-ui);
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: filter 0.1s ease;
   }
   .dl.ghost {
-    color: var(--accent);
-    background: transparent;
-    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    color: var(--ink);
+    background: linear-gradient(180deg, #49296d 0%, #341c50 55%, #25133b 100%);
+    box-shadow:
+      inset 1.5px 1.5px 0 #8a5eb8,
+      inset -1.5px -1.5px 0 #130822,
+      2px 2px 0 rgba(10, 4, 20, 0.55);
+  }
+  .dl:hover {
+    filter: brightness(1.09);
+    outline: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
+    outline-offset: -4px;
+  }
+  .dl:active {
+    box-shadow:
+      inset 2px 2px 0 #75560f,
+      inset -1px -1px 0 #fff1b8;
+    transform: translate(1px, 1px);
+  }
+  .dl.ghost:active {
+    box-shadow:
+      inset 2px 2px 0 #130822,
+      inset -1px -1px 0 #8a5eb8;
   }
   .poster {
     margin: 0 auto;

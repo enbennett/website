@@ -624,19 +624,36 @@ const formula = tex(String.raw`\begin{aligned} H_{\text{win}} &= H_G\big[M_G(D)\
   }
   .sg-steps button,
   .sg-btn {
-    font: inherit;
-    font-size: 0.88rem;
-    padding: 0.45rem 0.9rem;
-    border-radius: 6px;
-    border: 1px solid rgba(212, 175, 55, 0.4);
-    background: rgba(25, 15, 43, 0.7);
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding: 0.46rem 0.92rem;
+    border-radius: 2px;
+    border: 1px solid #0c0518;
+    background: linear-gradient(180deg, #49296d 0%, #341c50 55%, #25133b 100%);
     color: var(--ink);
+    box-shadow:
+      inset 1.5px 1.5px 0 #8a5eb8,
+      inset -1.5px -1.5px 0 #130822,
+      2px 2px 0 rgba(10, 4, 20, 0.5);
     cursor: pointer;
+    transition: filter 0.1s ease;
   }
-  .sg-steps button.on {
-    background: var(--accent);
+  .sg-steps button:hover,
+  .sg-btn:hover {
+    filter: brightness(1.1);
+    outline: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
+    outline-offset: -4px;
+  }
+  .sg-steps button.on,
+  .sg-steps button:active,
+  .sg-btn:active {
+    background: linear-gradient(180deg, #e7c65a 0%, #d4af37 55%, #b58d22 100%);
     color: #190f2b;
-    border-color: var(--accent);
+    box-shadow:
+      inset 2px 2px 0 #75560f,
+      inset -1px -1px 0 #fff1b8;
+    transform: translate(1px, 1px);
   }
   .sg-c {
     display: block;

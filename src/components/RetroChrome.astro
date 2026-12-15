@@ -1,0 +1,284 @@
+---
+/**
+ * Cohesive site-wide 90s / early-2000s tactile utility bar.
+ * Displays the room channel switcher, live scrolling LCD status ticker, and
+ * compact LCD clock — automatically tinted to the active room's palette.
+ */
+import { NAV_ITEMS } from '../data/siteConfig';
+import { withBase } from '../utils/url';
+
+interface Props {
+  theme: 'home' | 'tarot' | 'friends' | 'art' | 'columns' | 'darkroom';
+}
+
+const { theme } = Astro.props;
+
+const themeToRoomId: Record<Props['theme'], string> = {
+  home: 'home',
+  tarot: 'portfolio',
+  darkroom: 'darkroom',
+  columns: 'publications',
+  friends: 'friends',
+  art: 'art',
+};
+
+const roomMeta: Record<Props['theme'], { ch: string; label: string; ticker: string }> = {
+  home: {
+    ch: '01',
+    label: 'HOME',
+    ticker:
+      'EMMA N. BENNETT · COLUMBIA, MO · MAVI RESEARCH LAB (MIZZOU) · 3D POINT CLOUDS & GRAPH DEEP LEARNING · SPINNING 33⅓ RPM · CLICK THE TURNTABLE & AMP CONTROLS TO PLAY',
+  },
+  tarot: {
+    ch: '02',
+    label: 'PORTFOLIO',
+    ticker:
+      'PROJECT TAROT SPREAD · 7 FIRST-AUTHOR & SOLE-DEVELOPER WORKS · LIVE 3D POINT-CLOUD, CNT & CIE LAB DEMOS RIGHT IN YOUR BROWSER · DRAW A CARD OR SHAKE THE 8-BALL',
+  },
+  darkroom: {
+    ch: '03',
+    label: 'DARKROOM',
+    ticker:
+      'KODAK OC SAFELIGHT ACTIVE · 10 CLASSIC IMAGE-PROCESSING & COMPUTER-VISION METHODS RUNNING LIVE IN TYPESCRIPT · PULL A PRINT OR SWITCH THE SAFELIGHT MODE',
+  },
+  columns: {
+    ch: '04',
+    label: 'PUBLICATIONS',
+    ticker:
+      'FRANCIS QUADRANGLE · MIZZOU ARCHIVES · PEER-REVIEWED ARTICLES, CONFERENCE TALKS & PEER REVIEW · SYNCED WITH ORCID & OPENALEX · OPEN ANY CITE CARD FOR BIBTEX',
+  },
+  friends: {
+    ch: '05',
+    label: 'FRIENDS',
+    ticker:
+      'PLANT NOOK · LIVE COLUMBIA, MO SKY WINDOW · PULL UP A CHAIR, SWAP THE POSTAGE STAMP, LEAVE A NOTE OR SEND A SONG FOR THE PLAYLIST',
+  },
+  art: {
+    ch: '06',
+    label: 'ART GALLERY',
+    ticker:
+      'THE GALLERY WALL · HAND-MADE WATERCOLOR & COLORED PENCIL ORIGINALS + ALGORITHMIC PALETTE STUDIES · CLICK THE TIFFANY PENDANT FOR EVENING LIGHTING',
+  },
+};
+
+const currentRoomId = themeToRoomId[theme];
+const meta = roomMeta[theme];
+---
+
+<aside class="retro-chrome" aria-label="Site status bar" data-current-room={currentRoomId}>
+  <div class="rc-inner">
+    <!-- Left: Room channel indicator + compact directory popover -->
+    <details class="rc-dir" id="rc-dir">
+      <summary class="retro-btn rc-ch-btn" title="Quick room switcher">
+        <span class="retro-led is-lit" aria-hidden="true"></span>
+        <span>CH {meta.ch} · {meta.label}</span>
+        <span class="rc-caret" aria-hidden="true">▾</span>
+      </summary>
+      <ul class="rc-menu" role="menu">
+        {
+          NAV_ITEMS.map((item, idx) => (
+            <li role="none">
+              <a
+                role="menuitem"
+                href={withBase(item.path)}
+                class:list={['rc-menu-link', { active: item.id === currentRoomId }]}
+                aria-current={item.id === currentRoomId ? 'page' : undefined}
+              >
+                <span class="rc-menu-no">0{idx + 1}</span>
+                <span>{item.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+
+    <!-- Center: Recessed LCD scrolling ticker (always on; pauses on hover) -->
+    <div class="rc-ticker" aria-label="Status ticker">
+      <div class="rc-ticker-track">
+        <span>✦ {meta.ticker} &nbsp;</span>
+        <span aria-hidden="true">✦ {meta.ticker} &nbsp;</span>
+      </div>
+    </div>
+
+    <!-- Right: Compact live LCD clock -->
+    <span class="rc-clock" id="rc-clock" aria-hidden="true">--:--</span>
+  </div>
+</aside>
+
+<script>
+  import { initGlobalRetroClicks, recordVisitedRoom } from '../scripts/retro-sfx';
+
+  initGlobalRetroClicks();
+
+  const bar = document.querySelector<HTMLElement>('.retro-chrome');
+  const roomId = bar?.dataset.currentRoom;
+  if (roomId) recordVisitedRoom(roomId);
+
+  const clockEl = document.getElementById('rc-clock');
+  const dirDetails = document.getElementById('rc-dir') as HTMLDetailsElement | null;
+
+  document.addEventListener('click', (e) => {
+    if (dirDetails?.open && !dirDetails.contains(e.target as Node)) {
+      dirDetails.open = false;
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dirDetails?.open) dirDetails.open = false;
+  });
+
+  function updateClock() {
+    if (!clockEl) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    clockEl.textContent = `${hh}:${mm}`;
+  }
+  updateClock();
+  window.setInterval(updateClock, 15000);
+</script>
+
+<style>
+  .retro-chrome {
+    position: relative;
+    z-index: 420;
+    background: var(--retro-bar);
+    color: var(--retro-ink);
+    border-bottom: 2px solid var(--retro-lo);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 3px 12px rgba(0, 0, 0, 0.28);
+  }
+
+  .rc-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 5px clamp(10px, 2vw, 18px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .rc-dir {
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .rc-ch-btn {
+    list-style: none;
+    white-space: nowrap;
+    padding: 4px 10px;
+    font-size: 0.9rem;
+  }
+  .rc-ch-btn::-webkit-details-marker {
+    display: none;
+  }
+  .rc-ch-btn::marker {
+    content: '';
+  }
+  .rc-caret {
+    opacity: 0.72;
+    font-size: 9px;
+  }
+
+  .rc-menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    z-index: 500;
+    min-width: 175px;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--retro-bar);
+    border: 2px solid;
+    border-color: var(--retro-hi) var(--retro-lo) var(--retro-lo) var(--retro-hi);
+    box-shadow: 4px 6px 16px rgba(0, 0, 0, 0.48);
+  }
+  .rc-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    color: var(--retro-ink);
+    text-decoration: none;
+    font-family: var(--font-ui);
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+  }
+  .rc-menu-link:hover,
+  .rc-menu-link:focus-visible {
+    background: var(--retro-face);
+    color: var(--accent-bright);
+    outline: none;
+  }
+  .rc-menu-link.active {
+    background: var(--retro-lcd-bg);
+    color: var(--retro-lcd-ink);
+  }
+  .rc-menu-no {
+    opacity: 0.6;
+  }
+
+  /* Recessed LCD ticker */
+  .rc-ticker {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--retro-lcd-bg);
+    color: var(--retro-lcd-ink);
+    border: 2px solid;
+    border-color: var(--retro-lo) var(--retro-hi) var(--retro-hi) var(--retro-lo);
+    border-radius: 2px;
+    padding: 2px 8px;
+    font-family: var(--font-lcd);
+    font-size: 19px;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55);
+  }
+  .rc-ticker-track {
+    display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: rc-marquee 34s linear infinite;
+  }
+  .rc-ticker:hover .rc-ticker-track {
+    animation-play-state: paused;
+  }
+  @keyframes rc-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .rc-clock {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    background: var(--retro-lcd-bg);
+    color: var(--retro-lcd-ink);
+    border: 2px solid;
+    border-color: var(--retro-lo) var(--retro-hi) var(--retro-hi) var(--retro-lo);
+    border-radius: 2px;
+    font-family: var(--font-lcd);
+    font-size: 18px;
+    line-height: 1.15;
+    letter-spacing: 0.06em;
+  }
+
+  @media (max-width: 600px) {
+    .rc-inner {
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .rc-clock {
+      margin-left: auto;
+    }
+    .rc-ticker {
+      order: 3;
+      flex: 1 1 100%;
+    }
+  }
+</style>

@@ -8,6 +8,9 @@
   /* --- shared typography --- */
   --font-display: 'IM Fell English', Georgia, 'Times New Roman', serif;
   --font-body: 'Sorts Mill Goudy', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Pixelify Sans', 'Silkscreen', ui-sans-serif, sans-serif;
+  --font-pixel: 'Silkscreen', ui-monospace, 'SFMono-Regular', monospace;
+  --font-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
 
   /* --- shared spacing scale --- */
   --space-1: 0.25rem;
@@ -43,6 +46,15 @@
   --glow: #e8893f; /* warm amber underglow */
   --paper: #efe6d2; /* liner-notes paper */
   --ink-dark: #3a2a1c; /* dark text on paper */
+  /* cohesive 90s/00s tactile hardware chrome */
+  --retro-bar: #2a190e;
+  --retro-face: #4c2d18;
+  --retro-hi: #9e6b43;
+  --retro-lo: #160c06;
+  --retro-ink: #f4ecdd;
+  --retro-lcd-bg: #140c06;
+  --retro-lcd-ink: #efc659;
+  --retro-led-on: #66e87c;
 }
 
 [data-theme='tarot'] {
@@ -54,6 +66,14 @@
   --metal: #9e2b3a;
   --ink: #f3e9d2;
   --ink-dim: #c9b59a;
+  --retro-bar: #160c26;
+  --retro-face: #2c1744;
+  --retro-hi: #6d4396;
+  --retro-lo: #0b0514;
+  --retro-ink: #f3e9d2;
+  --retro-lcd-bg: #0c0617;
+  --retro-lcd-ink: #f2c35a;
+  --retro-led-on: #f2c35a;
 }
 
 [data-theme='friends'] {
@@ -65,6 +85,14 @@
   --metal: #7a553a;
   --ink: #f1ecde;
   --ink-dim: #cdc3ab;
+  --retro-bar: #2a3322;
+  --retro-face: #445335;
+  --retro-hi: #8fa670;
+  --retro-lo: #191f14;
+  --retro-ink: #f1ecde;
+  --retro-lcd-bg: #171e12;
+  --retro-lcd-ink: #c6e699;
+  --retro-led-on: #a7e87a;
 }
 
 [data-theme='art'] {
@@ -76,6 +104,14 @@
   --metal: #3f7a5a;
   --ink: #2e2620;
   --ink-dim: #6b5d4e;
+  --retro-bar: #bfb095;
+  --retro-face: #d8ccb5;
+  --retro-hi: #f2ead9;
+  --retro-lo: #756651;
+  --retro-ink: #2b231d;
+  --retro-lcd-bg: #26201a;
+  --retro-lcd-ink: #edd49a;
+  --retro-led-on: #4fa874;
 }
 
 [data-theme='darkroom'] {
@@ -87,6 +123,14 @@
   --metal: #9a9a9a;
   --ink: #f1dccf;
   --ink-dim: #cfa999;
+  --retro-bar: #120504;
+  --retro-face: #260d0a;
+  --retro-hi: #6d2a20;
+  --retro-lo: #060101;
+  --retro-ink: #f1dccf;
+  --retro-lcd-bg: #0c0202;
+  --retro-lcd-ink: #ff7e61;
+  --retro-led-on: #ff6a4d;
 }
 
 [data-theme='columns'] {
@@ -98,6 +142,14 @@
   --metal: #5f8f3e; /* quad lawn */
   --ink: #252320;
   --ink-dim: #5c564e;
+  --retro-bar: #dfd7c5;
+  --retro-face: #efe8d8;
+  --retro-hi: #ffffff;
+  --retro-lo: #8a8171;
+  --retro-ink: #252320;
+  --retro-lcd-bg: #23201c;
+  --retro-lcd-ink: #f0d592;
+  --retro-led-on: #6ea848;
 }
 
 /* ============================================================
@@ -175,4 +227,154 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ============================================================
+   Shared 90s / early-2000s tactile primitives & CRT overlay
+   ============================================================ */
+
+::selection {
+  background: var(--accent);
+  color: var(--retro-lo);
+}
+
+/* Subtle room-tinted 90s scrollbars */
+::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+::-webkit-scrollbar-track {
+  background: var(--retro-bar);
+  border-left: 1px solid var(--retro-lo);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--retro-face);
+  border: 2px solid;
+  border-color: var(--retro-hi) var(--retro-lo) var(--retro-lo) var(--retro-hi);
+}
+::-webkit-scrollbar-thumb:hover {
+  filter: brightness(1.1);
+}
+
+/* Unified 4-layer 90s/00s hardware button primitive */
+.retro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--retro-face) 86%, #ffffff 14%) 0%, var(--retro-face) 55%, color-mix(in srgb, var(--retro-face) 88%, #000000 12%) 100%);
+  color: var(--retro-ink);
+  border: 1px solid var(--retro-lo);
+  border-radius: 2px;
+  box-shadow:
+    inset 1.5px 1.5px 0 var(--retro-hi),
+    inset -1.5px -1.5px 0 rgba(0, 0, 0, 0.36),
+    2px 2px 0 rgba(0, 0, 0, 0.28);
+  font-family: var(--font-ui);
+  font-size: 0.96rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: filter 0.1s ease;
+}
+.retro-btn:hover {
+  filter: brightness(1.08);
+  outline: 1px dotted color-mix(in srgb, currentColor 55%, transparent);
+  outline-offset: -4px;
+}
+.retro-btn:active,
+.retro-btn[aria-pressed='true'],
+.retro-btn.is-pressed {
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.45),
+    inset -1px -1px 0 var(--retro-hi);
+  transform: translate(1px, 1px);
+}
+.retro-btn:focus-visible {
+  outline: 1px dotted var(--accent-bright);
+  outline-offset: -4px;
+}
+
+/* Classic 90s window titlebar header used on major interactive modules */
+.retro-winbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 6px 10px;
+  background: linear-gradient(90deg, var(--retro-bar) 0%, var(--retro-face) 65%, var(--retro-bar) 100%);
+  color: var(--retro-ink);
+  border-bottom: 2px solid var(--retro-lo);
+  box-shadow: inset 0 1px 0 var(--retro-hi);
+  font-family: var(--font-pixel);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  user-select: none;
+}
+.retro-winbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.retro-winbar-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+.retro-winbar-pips i {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 13px;
+  font-style: normal;
+  font-size: 8px;
+  line-height: 1;
+  background: var(--retro-face);
+  color: var(--retro-ink);
+  border: 1px solid var(--retro-lo);
+  box-shadow:
+    inset 1px 1px 0 var(--retro-hi),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.retro-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  flex: 0 0 auto;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.retro-btn[aria-pressed='true'] .retro-led,
+.retro-btn.is-pressed .retro-led,
+.retro-led.is-lit {
+  background: var(--retro-led-on);
+  box-shadow: 0 0 6px var(--retro-led-on);
+}
+
+/* Subtle CRT scanline veil — always on, tuned to keep light & dark rooms crisp */
+.retro-crt-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.16) 100%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.08) 3px
+    );
 }
