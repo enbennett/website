@@ -78,7 +78,7 @@ export const CHAPTERS: readonly DarkroomChapter[] = [
     title: 'Feature detection & matching',
     group: 'features',
     thumb: 'match/bikes1',
-    prompt: 'Explore patch descriptors, matching rules, and thresholds across blur and lighting changes.',
+    prompt: 'Explore patch descriptors, matching rules, and thresholds across increasing blur.',
   },
   {
     no: 'X',

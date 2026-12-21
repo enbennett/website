@@ -3,10 +3,6 @@ import { BASE } from '../../utils/url';
 ---
 
 <div class="demo" data-demo="match" data-base={BASE}>
-  <div class="demo-tabs" role="group" aria-label="Image set">
-    <button type="button" class="on" data-set="bikes">Bikes · blur</button>
-    <button type="button" data-set="leuven">Leuven · lighting</button>
-  </div>
   <canvas data-c="pair" class="pair"></canvas>
   <p class="legend"><i class="sw ok"></i>inlier <i class="sw bad"></i>outlier</p>
   <div class="demo-tabs" role="group" aria-label="Descriptor">
@@ -58,7 +54,7 @@ import { BASE } from '../../utils/url';
       const data: Record<string, SetData> = await res.json();
       const kIn = q<HTMLInputElement>('[data-in="k"]');
       const tIn = q<HTMLInputElement>('[data-in="t"]');
-      let set = 'bikes', desc = 'raw', rule = 'ratio';
+      let desc = 'raw', rule = 'ratio';
       let drawSeq = 0;
       const imgs = new Map<string, Promise<HTMLImageElement>>();
       const img = (name: string) => {
@@ -84,7 +80,7 @@ import { BASE } from '../../utils/url';
         const seq = ++drawSeq;
         const k = Number(kIn.value);
         q('[data-o="k"]').textContent = String(k);
-        const S = data[set];
+        const S = data.bikes;
         const P = S.pairs[`${k}-${desc}`];
         const orig = P.th[{ thresh: 0, nn: 1, ratio: 2 }[rule]!];
         const thr = thrOf(orig);
@@ -106,7 +102,7 @@ import { BASE } from '../../utils/url';
         q('[data-o="tpfp"]').textContent = `${tp} / ${fp}`;
         q('[data-o="prec"]').textContent = scored.length ? (tp / scored.length).toFixed(2) : '–';
 
-        const [A, B] = await Promise.all([img(`${set}1`), img(`${set}${k}`)]);
+        const [A, B] = await Promise.all([img('bikes1'), img(`bikes${k}`)]);
         if (seq !== drawSeq) return;
         const c = q<HTMLCanvasElement>('[data-c="pair"]');
         const gap = 12, sc = S.scale;
@@ -141,7 +137,6 @@ import { BASE } from '../../utils/url';
             draw();
           }),
         );
-      tabs('set', (v) => (set = v));
       tabs('desc', (v) => (desc = v));
       tabs('rule', (v) => (rule = v));
       kIn.addEventListener('input', draw);

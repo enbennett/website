@@ -7,9 +7,10 @@ import { BASE } from '../../utils/url';
     <button type="button" class="on" data-img="stars">Star cluster</button>
     <button type="button" data-img="colony">Cell colony</button>
   </div>
-  <div class="demo-figs two">
-    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Detected mask</figcaption></figure>
+  <div class="demo-figs three">
+    <figure><canvas data-c="orig"></canvas><figcaption>Original</figcaption></figure>
     <figure><canvas data-c="resp"></canvas><figcaption>Filter response</figcaption></figure>
+    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Detected mask</figcaption></figure>
   </div>
   <div class="demo-controls">
     <label class="ctl">
@@ -24,7 +25,7 @@ import { BASE } from '../../utils/url';
 </div>
 
 <script>
-  import { loadRGB, toGray, blur, convolve3, drawGray, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+  import { loadRGB, toGray, blur, convolve3, drawGray, drawRGB, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
 
   const SCENES: Record<string, { sign: number; thr: number }> = {
     stars: { sign: -1, thr: 25 },
@@ -81,6 +82,7 @@ import { BASE } from '../../utils/url';
         scene = nextScene;
         tIn.value = String(scene.thr);
         img = loaded;
+        drawRGB(q<HTMLCanvasElement>('[data-c="orig"]'), img);
         run();
       };
       root.querySelectorAll<HTMLButtonElement>('[data-img]').forEach((b) =>
