@@ -117,9 +117,9 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
   }
 
   .chapters {
-    max-width: 920px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: var(--space-5) clamp(14px, 3vw, 32px) var(--space-6);
+    padding: var(--space-5) clamp(14px, 2.5vw, 32px) var(--space-6);
     display: grid;
     gap: clamp(2rem, 4vw, 3rem);
   }
@@ -206,7 +206,7 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    padding: 14px;
+    padding: clamp(14px, 1.8vw, 22px);
     background: #181414;
     border: 2px solid #080201;
     border-radius: 2px;
@@ -217,7 +217,7 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
   }
   .ch-demo :global(.demo-figs) {
     display: grid;
-    gap: 12px;
+    gap: clamp(12px, 1.5vw, 18px);
     min-width: 0;
   }
   .ch-demo :global(.demo-figs.two) {
@@ -478,8 +478,8 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
   }
   .ch-demo :global(.kgrid) {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 48px));
-    gap: 4px;
+    grid-template-columns: repeat(3, minmax(0, 54px));
+    gap: 5px;
     max-width: 100%;
   }
   .ch-demo :global(.kgrid input) {

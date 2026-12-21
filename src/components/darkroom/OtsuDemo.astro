@@ -113,7 +113,7 @@ import { BASE } from '../../utils/url';
 
       const load = async (name: string) => {
         const seq = ++loadSeq;
-        const loaded = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 520);
+        const loaded = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 640);
         if (seq !== loadSeq) return;
         currentName = name;
         raw = loaded;

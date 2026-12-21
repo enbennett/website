@@ -34,7 +34,7 @@ import { BASE } from '../../utils/url';
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const kIn = q<HTMLInputElement>('[data-in="k"]');
       const base = root.dataset.base;
-      const [cat, dog] = await Promise.all([loadRGB(`${base}/darkroom/hybrid_cat.jpg`, 300), loadRGB(`${base}/darkroom/hybrid_dog.jpg`, 300)]);
+      const [cat, dog] = await Promise.all([loadRGB(`${base}/darkroom/hybrid_cat.jpg`, 360), loadRGB(`${base}/darkroom/hybrid_dog.jpg`, 360)]);
       let swapped = false;
       let view = 'hybrid';
 

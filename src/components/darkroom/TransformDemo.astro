@@ -66,7 +66,7 @@ import { BASE } from '../../utils/url';
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const [img, crop] = await Promise.all([
-        loadRGB(`${root.dataset.base}/darkroom/mizzou.jpg`, 400).then(toGray),
+        loadRGB(`${root.dataset.base}/darkroom/mizzou.jpg`, 520).then(toGray),
         loadRGB(`${root.dataset.base}/darkroom/mizzou_grad.jpg`, 560).then(toGray),
       ]);
       const { w, h } = img;
