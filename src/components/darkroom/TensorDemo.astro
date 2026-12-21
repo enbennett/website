@@ -5,33 +5,30 @@ import { BASE } from '../../utils/url';
 <div class="demo" data-demo="tensor" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="View">
     <button type="button" data-v="gray">Grayscale gradient</button>
-    <button type="button" class="on" data-v="trace">Color tensor trace</button>
+    <button type="button" class="on" data-v="trace">Color structure tensor</button>
   </div>
   <div class="demo-figs two">
-    <figure><canvas data-c="in"></canvas><figcaption data-o="cap0">Input: fluorescent cells (blue nuclei, red filaments)</figcaption></figure>
+    <figure><canvas data-c="in"></canvas><figcaption data-o="cap0">Input</figcaption></figure>
     <figure><canvas data-c="out"></canvas><figcaption data-o="cap1"></figcaption></figure>
   </div>
   <div class="demo-controls">
     <label class="ctl" data-only="trace">
-      <span>Scale σ <output data-o="s">3</output> <small>(pixels of the original 720 px image; the report used 3 and 10)</small></span>
+      <span>Smoothing scale <output data-o="s">3</output></span>
       <input type="range" min="1" max="12" step="1" value="3" data-in="s" />
     </label>
   </div>
 </div>
 
 <script>
-  // Color structure tensor J_σ = G_σ ∗ ∑_c [[Ix_c², Ix_c·Iy_c], [Ix_c·Iy_c, Iy_c²]] (matching
-  // CS 8690 feature_matching.ipynb): square 3×3 Sobel channel derivatives first, sum over R/G/B,
-  // then Gaussian-smooth at integration scale σ. Grayscale comparison uses Sobel on luminance gray.
   import { loadRGB, channel, toGray, convolve3, blur, drawHeat, drawRGB, whenVisible, debounce, SOBEL_X, SOBEL_Y, type Gray } from '../../scripts/imgkit';
 
   document.querySelectorAll<HTMLElement>('[data-demo="tensor"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const sIn = q<HTMLInputElement>('[data-in="s"]');
-      const img = await loadRGB(`${root.dataset.base}/darkroom/cells.jpg`, 360);
+      const img = await loadRGB(`${root.dataset.base}/darkroom/fluorescence.jpg`, 384);
       const { w, h } = img;
-      const scale = w / 720; // the browser copy is smaller than the original
+      const scale = w / 512;
       let view = 'trace';
 
       const rawTrace = new Float32Array(w * h);
@@ -53,13 +50,12 @@ import { BASE } from '../../utils/url';
         const out = q<HTMLCanvasElement>('[data-c="out"]');
         if (view === 'gray') {
           drawHeat(out, { w, h, d: Float32Array.from(gx.d, (v, i) => Math.hypot(v, gy.d[i])) });
-          q('[data-o="cap1"]').textContent = 'Gradient magnitude after converting to gray: red and blue collapse to similar grays, so edges fade';
+          q('[data-o="cap1"]').textContent = 'Grayscale gradient';
           return;
         }
-        // Square channel derivatives before Gaussian integration so opposite-sign edges do not cancel
         const tr = blur(unsmoothedTrace, s * scale);
         drawHeat(out, tr);
-        q('[data-o="cap1"]').textContent = `Trace of the color structure tensor J_σ at integration scale σ = ${s}: nuclei and filaments both come through`;
+        q('[data-o="cap1"]').textContent = `Color response (scale ${s})`;
       };
 
       root.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) =>

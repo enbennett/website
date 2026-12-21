@@ -1,5 +1,3 @@
-// Small, dependency-free image-processing toolkit for the Darkroom demos.
-// Everything works on Float32 grayscale arrays (0–255) or RGBA byte arrays and runs in the browser.
 import { rng, sampleRamp, type RGBTuple } from './utils';
 
 export { rng };
@@ -23,7 +21,6 @@ const MAGMA_STOPS: readonly RGBTuple[] = [
 
 const cache = new Map<string, Promise<RGB>>();
 
-/** Load an image (scaled so its longest side is ≤ maxDim) as RGBA pixels. */
 export function loadRGB(url: string, maxDim = 480): Promise<RGB> {
   const key = `${url}@${maxDim}`;
   if (!cache.has(key)) {
@@ -51,7 +48,6 @@ export function loadRGB(url: string, maxDim = 480): Promise<RGB> {
   return cache.get(key)!;
 }
 
-/** Luminance-weighted grayscale (same weights as my CS 7650 rgb2gray). */
 export function toGray(img: RGB): Gray {
   const d = new Float32Array(img.w * img.h);
   for (let i = 0, p = 0; i < d.length; i++, p += 4) d[i] = 0.2989 * img.d[p] + 0.5871 * img.d[p + 1] + 0.114 * img.d[p + 2];
@@ -68,7 +64,6 @@ export function clone(g: Gray): Gray {
   return { w: g.w, h: g.h, d: new Float32Array(g.d) };
 }
 
-/** Draw a grayscale image; values are clipped to 0–255 unless a range is given (then stretched). */
 export function drawGray(canvas: HTMLCanvasElement, g: Gray, range?: [number, number]) {
   canvas.width = g.w;
   canvas.height = g.h;
@@ -84,7 +79,6 @@ export function drawGray(canvas: HTMLCanvasElement, g: Gray, range?: [number, nu
   ctx.putImageData(out, 0, 0);
 }
 
-/** Draw a scalar field with a perceptual heat colormap (magma-ish). */
 export function drawHeat(canvas: HTMLCanvasElement, g: Gray, range?: [number, number]) {
   canvas.width = g.w;
   canvas.height = g.h;
@@ -132,7 +126,6 @@ export function histogram(g: Gray): Float64Array {
   return h;
 }
 
-/** Percentile of the intensity distribution, from its histogram. */
 export function percentile(hist: Float64Array, q: number): number {
   const total = hist.reduce((a, b) => a + b, 0);
   if (total === 0) return 0;
@@ -144,7 +137,6 @@ export function percentile(hist: Float64Array, q: number): number {
   return 255;
 }
 
-/** Otsu: between-class variance for thresholds t ∈ [1, 254], matching CS 7650 otsu.py. */
 export function otsuCurve(hist: Float64Array): { sigmaB: Float64Array; best: number } {
   const total = hist.reduce((a, b) => a + b, 0);
   const sigmaB = new Float64Array(256);
@@ -176,14 +168,12 @@ export function gaussianKernel(sigma: number): Float32Array {
   return k;
 }
 
-/** Reflect an index safely into [0, n - 1] even when the offset exceeds n. */
 function reflectIndex(i: number, n: number): number {
   if (n <= 1) return 0;
   while (i < 0 || i >= n) i = i < 0 ? -i - 1 : 2 * n - i - 1;
   return i;
 }
 
-/** Separable convolution with reflected borders. */
 export function convolveSeparable(g: Gray, kx: Float32Array, ky: Float32Array = kx): Gray {
   const { w, h } = g;
   const tmp = new Float32Array(w * h);
@@ -207,7 +197,6 @@ export function convolveSeparable(g: Gray, kx: Float32Array, ky: Float32Array = 
 
 export const blur = (g: Gray, sigma: number) => (sigma <= 0 ? clone(g) : convolveSeparable(g, gaussianKernel(sigma)));
 
-/** General 3×3 convolution (kernel in row-major order), reflected borders. */
 export function convolve3(g: Gray, k: number[]): Gray {
   const { w, h } = g;
   const out = new Float32Array(w * h);
@@ -221,7 +210,6 @@ export function convolve3(g: Gray, k: number[]): Gray {
   return { w, h, d: out };
 }
 
-/** Central-difference gradients. */
 export function gradients(g: Gray): { ix: Gray; iy: Gray } {
   return {
     ix: convolve3(g, [0, 0, 0, -0.5, 0, 0.5, 0, 0, 0]),
@@ -235,7 +223,6 @@ export function mse(a: Gray, b: Gray): number {
   return s / a.d.length;
 }
 
-/** Mount a demo once its element scrolls near the viewport (keeps the page fast). */
 export function whenVisible(el: Element, fn: () => void | Promise<void>) {
   const run = () => {
     try {
@@ -260,7 +247,6 @@ export function whenVisible(el: Element, fn: () => void | Promise<void>) {
   io.observe(el);
 }
 
-/** Debounce slider input so heavy demos only recompute when the user pauses. */
 export function debounce<T extends (...a: any[]) => void>(fn: T, ms = 60) {
   let t = 0;
   return (...a: Parameters<T>) => {

@@ -1,9 +1,4 @@
 ---
-/**
- * The Darkroom's opening scene: safelight, illuminated title sign, the intro index card, a print
- * per chapter on the drying lines (linking down to that chapter), and the counter with enlarger,
- * trays and timer. Colors come from the --red / --dip / --cv variables set on the page's .darkroom.
- */
 import ThemedNav from '../ThemedNav.astro';
 import { CHAPTERS as chapters } from '../../data/darkroom';
 import { PixelCanvas } from '../../utils/pixelArt';
@@ -207,19 +202,17 @@ const tackLayers = tackCv.compile();
     </div>
   </div>
 
-  <!-- index card pinned to the wall: intro + course key -->
   <aside class="card-note" aria-label="About this room">
     <svg class="tack" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
       {tackLayers.map((l) => <path d={l.d} fill={l.color} />)}
     </svg>
     <p>
-      Ten classic image-processing and computer-vision methods. I implemented each one from scratch for my
-      coursework; here they run live in your browser on the original course images. Pull a print off the line
-      and develop it yourself.
+      Ten interactive image-processing and computer-vision demos, running live in your browser in TypeScript.
+      Pull a print off the line and develop it yourself.
     </p>
     <ul class="key">
-      <li><span class="tape dip" aria-hidden="true"></span>Digital Image Processing</li>
-      <li><span class="tape cv" aria-hidden="true"></span>Computer Vision</li>
+      <li><span class="tape intensity" aria-hidden="true"></span>Intensity &amp; Filtering</li>
+      <li><span class="tape features" aria-hidden="true"></span>Structure &amp; Features</li>
     </ul>
   </aside>
 
@@ -228,7 +221,7 @@ const tackLayers = tackCv.compile();
   <ol class="prints">
     {
       chapters.map((c, i) => (
-        <li class={c.course} style={`--d:${-i * 0.7}s;--tilt:${[-2, 1.5, -1, 2, -1.5, 1, -2.5, 1.5, -1, 2][i]}deg`}>
+        <li class={c.group} style={`--d:${-i * 0.7}s;--tilt:${[-2, 1.5, -1, 2, -1.5, 1, -2.5, 1.5, -1, 2][i]}deg`}>
           <a href={`#ch-${c.no}`} class="print">
             <span class="pin" aria-hidden="true" />
             <span class="print-tape" aria-hidden="true" />
@@ -263,7 +256,7 @@ const tackLayers = tackCv.compile();
     <!-- Real photo developing inside pixel tray 1 -->
     <g clip-path="url(#px-tray1)">
       <rect x="145" y="59" width="26" height="6" fill="#efe6d8" opacity="0.88" />
-      <image href={withBase('darkroom/aerial.jpg')} x="146" y="59.5" width="24" height="5" preserveAspectRatio="xMidYMid slice" class="developing" />
+      <image href={withBase('darkroom/lighthouse.jpg')} x="146" y="59.5" width="24" height="5" preserveAspectRatio="xMidYMid slice" class="developing" />
     </g>
 
     <!-- Pixel-dithered exposure light beam -->
@@ -495,11 +488,11 @@ const tackLayers = tackCv.compile();
     opacity: 0.9;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   }
-  .tape.dip {
-    background: var(--dip);
+  .tape.intensity {
+    background: var(--intensity);
   }
-  .tape.cv {
-    background: var(--cv);
+  .tape.features {
+    background: var(--features);
   }
 
   /* drying lines + prints */
@@ -599,11 +592,11 @@ const tackLayers = tackCv.compile();
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     z-index: 1;
   }
-  .dip .print-tape {
-    background: var(--dip);
+  .intensity .print-tape {
+    background: var(--intensity);
   }
-  .cv .print-tape {
-    background: var(--cv);
+  .features .print-tape {
+    background: var(--features);
   }
   .print img {
     width: 100%;

@@ -1,6 +1,4 @@
 ---
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
 import Layout from '../layouts/Layout.astro';
 import DarkroomRoom from '../components/darkroom/DarkroomRoom.astro';
 import ContrastDemo from '../components/darkroom/ContrastDemo.astro';
@@ -14,10 +12,6 @@ import ConvDemo from '../components/darkroom/ConvDemo.astro';
 import MatchDemo from '../components/darkroom/MatchDemo.astro';
 import TransformDemo from '../components/darkroom/TransformDemo.astro';
 import { CHAPTERS, type DarkroomChapter } from '../data/darkroom';
-import { SITE_META } from '../data/siteConfig';
-
-const tex = (s: string) => katex.renderToString(s, { displayMode: true, throwOnError: false });
-const repo = SITE_META.repos.visionFromScratch;
 
 const DEMOS = {
   contrast: ContrastDemo,
@@ -31,57 +25,46 @@ const DEMOS = {
   match: MatchDemo,
   cnn: ConvDemo,
 } satisfies Record<DarkroomChapter['id'], unknown>;
+
+const GROUP_LABELS: Record<DarkroomChapter['group'], string> = {
+  intensity: 'Intensity & Filtering',
+  features: 'Structure & Features',
+};
+
 const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
 ---
 
 <Layout
   title="The Darkroom — Emma N. Bennett"
-  description="Interactive image-processing and computer-vision experiments: contrast, Otsu, adaptive median filtering, scale space, watershed, hybrid images, structure tensors and CNN filters, running live in your browser."
+  description="Interactive image-processing and computer-vision experiments running live in your browser."
   theme="darkroom"
 >
   <div class="darkroom" data-safelight="red">
     <DarkroomRoom />
 
-    <!-- ======================= the chapters ======================= -->
     <main class="chapters">
       {
         chapters.map((c) => (
           <article class="chapter" id={`ch-${c.no}`} aria-labelledby={`h-${c.no}`}>
-            <header class={`ch-head ${c.course}`}>
+            <header class={`ch-head ${c.group}`}>
               <span class="ch-no">{c.no}</span>
-              <h2 id={`h-${c.no}`}>{c.title}</h2>
-              <span class="ch-tape" title={c.course === 'dip' ? 'Digital Image Processing' : 'Computer Vision'}>
-                {c.course === 'dip' ? 'Digital Image Processing' : 'Computer Vision'}
+              <div class="ch-titles">
+                <h2 id={`h-${c.no}`}>{c.title}</h2>
+                <p class="ch-prompt">{c.prompt}</p>
+              </div>
+              <span class="ch-tape" title={GROUP_LABELS[c.group]}>
+                {GROUP_LABELS[c.group]}
               </span>
             </header>
-            <div class="ch-body">
-              <div class="ch-demo">
-                <c.Demo />
-              </div>
-              <div class="ch-notes">
-                <h3>The method</h3>
-                <p>{c.did}</p>
-                <h3>The math</h3>
-                <div class="math">
-                  {c.math.map((m) => (
-                    <Fragment set:html={tex(m)} />
-                  ))}
-                </div>
-                <h3>Notes</h3>
-                <p>{c.found}</p>
-                {repo && (
-                  <a class="code-link" href={`${repo}/tree/main/${c.folder}`} target="_blank" rel="noopener noreferrer">
-                    Read the Python on GitHub ↗
-                  </a>
-                )}
-              </div>
+            <div class="ch-demo">
+              <c.Demo />
             </div>
           </article>
         ))
       }
       <p class="credit-line">
-        Test images were provided with CS 7650 (Fall 2023) and CS/ECE 8690 (Spring 2024) at the University of Missouri. All
-        demos are re-implemented in TypeScript and run locally in your browser.
+        All demos run locally in your browser in TypeScript. Sample imagery combines personal photography with
+        public-domain / CC0 images (Wikimedia Commons, NASA/ESA Hubble, NIH ImageJ, and the Oxford Affine benchmark).
       </p>
     </main>
   </div>
@@ -124,6 +107,8 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     --red: #ff6a4d;
     --red-deep: #c2271a;
     --paper: #f1e8da;
+    --intensity: #e3a43c;
+    --features: #4fb8ab;
     min-height: 100vh;
     max-width: 100%;
     overflow-x: clip;
@@ -131,55 +116,64 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     background: #0d0504;
   }
 
-  .darkroom {
-    --dip: #e3a43c;
-    --cv: #4fb8ab;
-  }
-
-  /* ================= chapters ================= */
   .chapters {
-    max-width: 1200px;
+    max-width: 920px;
     margin: 0 auto;
     padding: var(--space-5) clamp(14px, 3vw, 32px) var(--space-6);
+    display: grid;
+    gap: clamp(2rem, 4vw, 3rem);
   }
   .chapter {
-    padding: clamp(2rem, 4vw, 3rem) 0;
-    border-top: 1px solid rgba(255, 106, 77, 0.2);
+    padding: clamp(1.25rem, 2.5vw, 1.8rem);
+    background: linear-gradient(180deg, rgba(28, 12, 10, 0.92), rgba(16, 7, 6, 0.96));
+    border: 1px solid rgba(255, 106, 77, 0.24);
+    border-radius: 3px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
     scroll-margin-top: 1rem;
   }
   .ch-head {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.5rem 1rem;
+    gap: 0.45rem 1rem;
     align-items: center;
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.25rem;
+  }
+  .ch-titles {
+    min-width: 0;
   }
   .ch-no {
     display: grid;
     place-items: center;
-    width: 50px;
-    height: 50px;
+    width: 46px;
+    height: 46px;
     flex: 0 0 auto;
     border-radius: 50%;
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: 1rem;
     letter-spacing: 0.03em;
     color: #fff1e6;
     background: radial-gradient(circle at 40% 35%, #ff7a5c, #8a160c);
     box-shadow: 0 0 18px rgba(255, 60, 30, 0.35);
   }
-  .ch-head.dip .ch-no {
-    box-shadow: 0 0 0 3px var(--dip), 0 0 18px rgba(255, 60, 30, 0.35);
+  .ch-head.intensity .ch-no {
+    box-shadow: 0 0 0 3px var(--intensity), 0 0 18px rgba(255, 60, 30, 0.35);
   }
-  .ch-head.cv .ch-no {
-    box-shadow: 0 0 0 3px var(--cv), 0 0 18px rgba(255, 60, 30, 0.35);
+  .ch-head.features .ch-no {
+    box-shadow: 0 0 0 3px var(--features), 0 0 18px rgba(255, 60, 30, 0.35);
   }
   .ch-head h2 {
     margin: 0;
     min-width: 0;
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+    line-height: 1.15;
     color: #fff1e6;
     overflow-wrap: break-word;
+  }
+  .ch-prompt {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #cbb0a2;
   }
   .ch-tape {
     margin-left: auto;
@@ -189,94 +183,25 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     color: #1a0a06;
     transform: rotate(-2deg);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
   }
-  .dip .ch-tape {
-    background: var(--dip);
+  .intensity .ch-tape {
+    background: var(--intensity);
   }
-  .cv .ch-tape {
-    background: var(--cv);
+  .features .ch-tape {
+    background: var(--features);
   }
-  .ch-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: clamp(1.5rem, 3vw, 2.6rem);
-    align-items: start;
-  }
-  .ch-demo,
-  .ch-notes {
+  .ch-demo {
     min-width: 0;
     max-width: 100%;
   }
-  .ch-notes h3 {
-    margin: 0 0 0.4rem;
-    font-family: var(--font-body);
-    font-size: 0.72rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--red);
-  }
-  .ch-notes p {
-    margin: 0 0 1.3rem;
-    font-size: 0.97rem;
-    line-height: 1.65;
-    color: #e6cfc2;
-    overflow-wrap: break-word;
-  }
-  .math {
-    margin: 0 0 1.3rem;
-    padding: 0.2rem clamp(0.45rem, 1.8vw, 1rem);
-    max-width: 100%;
-    overflow-x: hidden;
-    color: #ffe9dd;
-    background: #170806;
-    border: 1px solid rgba(255, 106, 77, 0.25);
-    border-radius: 4px;
-  }
-  .math :global(.katex-display) {
-    margin: 0.65em 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
-  .math :global(.katex) {
-    font-size: clamp(0.84rem, 1.15vw, 1rem);
-  }
-  .code-link {
-    display: inline-block;
-    max-width: 100%;
-    font-family: var(--font-ui);
-    font-size: 0.98rem;
-    font-weight: 500;
-    color: #ffe3d5;
-    background: linear-gradient(180deg, #3f1812 0%, #2b100c 55%, #1c0907 100%);
-    border: 1px solid #080201;
-    border-radius: 2px;
-    box-shadow:
-      inset 1.5px 1.5px 0 #8a3a2d,
-      inset -1.5px -1.5px 0 #120403,
-      2px 2px 0 rgba(0, 0, 0, 0.55);
-    padding: 0.44rem 0.92rem;
-    text-decoration: none;
-    overflow-wrap: break-word;
-    transition: filter 0.1s ease;
-  }
-  .code-link:hover {
-    filter: brightness(1.12);
-    outline: 1px dotted #ffb39c;
-    outline-offset: -4px;
-  }
-  .code-link:active {
-    box-shadow:
-      inset 2px 2px 0 #120403,
-      inset -1px -1px 0 #8a3a2d;
-    transform: translate(1px, 1px);
-  }
   .credit-line {
-    margin: var(--space-5) 0 0;
+    margin: 0.5rem 0 0;
     font-size: 0.8rem;
+    line-height: 1.5;
     color: #8a6a5e;
   }
 
-  /* ---------- shared demo UI (used by every chapter's demo) ---------- */
   .ch-demo :global(.demo) {
     min-width: 0;
     max-width: 100%;
@@ -322,7 +247,7 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
   .ch-demo :global(figcaption) {
     margin-top: 6px;
     font-family: var(--font-body);
-    font-size: 0.66rem;
+    font-size: 0.68rem;
     line-height: 1.35;
     color: #b8988a;
     overflow-wrap: break-word;
@@ -339,7 +264,7 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
   .ch-demo :global(.legend) {
     margin: 6px 0 0;
     font-family: var(--font-body);
-    font-size: 0.64rem;
+    font-size: 0.66rem;
     color: #b8988a;
     overflow-wrap: break-word;
   }
@@ -569,16 +494,10 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     border-radius: 3px;
   }
 
-  /* ================= phones & tablets ================= */
-  @media (max-width: 1120px) {
-    .ch-body {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .math :global(.katex) {
-      font-size: clamp(0.86rem, 2.2vw, 1rem);
-    }
-  }
   @media (max-width: 640px) {
+    .chapter {
+      padding: 1rem 0.85rem;
+    }
     .ch-head {
       grid-template-columns: auto minmax(0, 1fr);
       gap: 0.4rem 0.75rem;
@@ -589,7 +508,7 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
       font-size: 0.88rem;
     }
     .ch-head h2 {
-      font-size: clamp(1.25rem, 5.2vw, 1.65rem);
+      font-size: clamp(1.2rem, 5vw, 1.55rem);
       line-height: 1.15;
     }
     .ch-tape {
@@ -634,12 +553,6 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     .ch-demo :global(.stats span) {
       font-size: 0.58rem;
     }
-    .math {
-      padding: 0.2rem 0.45rem;
-    }
-    .math :global(.katex) {
-      font-size: clamp(0.66rem, 3.05vw, 0.82rem);
-    }
     .ch-demo :global(.demo-figs) {
       gap: 8px;
     }
@@ -658,6 +571,7 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     }
     .ch-demo :global(.conv-row) {
       gap: 10px;
+      grid-template-columns: minmax(0, 1fr);
     }
     .ch-demo :global(.conv-row figure) {
       max-width: min(192px, 100%);
@@ -674,9 +588,6 @@ const chapters = CHAPTERS.map((c) => ({ ...c, Demo: DEMOS[c.id] }));
     .ch-demo :global(.kgrid input) {
       height: 30px;
       font-size: 0.72rem;
-    }
-    .ch-demo :global(.conv-row) {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

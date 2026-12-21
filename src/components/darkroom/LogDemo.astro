@@ -3,36 +3,32 @@ import { BASE } from '../../utils/url';
 ---
 
 <div class="demo" data-demo="log" data-base={BASE}>
-  <div class="demo-tabs" role="group" aria-label="Slide">
-    <button type="button" class="on" data-img="glomus">Glomus tumor</button>
-    <button type="button" data-img="cancer">Metastatic breast cancer</button>
+  <div class="demo-tabs" role="group" aria-label="Sample image">
+    <button type="button" class="on" data-img="stars">Star cluster</button>
+    <button type="button" data-img="colony">Cell colony</button>
   </div>
   <div class="demo-figs two">
-    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Binary mask over the slide</figcaption></figure>
-    <figure><canvas data-c="resp"></canvas><figcaption>Signed σ²∇²G<sub>σ</sub> ∗ I (mid-gray = 0; dark zero-crossing rings surround bright peaks)</figcaption></figure>
+    <figure><canvas data-c="det"></canvas><figcaption data-o="cap">Detected mask</figcaption></figure>
+    <figure><canvas data-c="resp"></canvas><figcaption>Filter response</figcaption></figure>
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Scale σ <output data-o="s">3</output> <small>(pixels of the original slide)</small></span>
-      <input type="range" min="1" max="5" step="0.5" value="3" data-in="s" />
+      <span>Scale <output data-o="s">2.5</output></span>
+      <input type="range" min="1" max="5" step="0.5" value="2.5" data-in="s" />
     </label>
     <label class="ctl">
-      <span>Mask threshold <output data-o="t">20</output> <small data-o="tnote"></small></span>
-      <input type="range" min="5" max="60" step="1" value="20" data-in="t" />
+      <span>Threshold <output data-o="t">25</output></span>
+      <input type="range" min="5" max="60" step="1" value="25" data-in="t" />
     </label>
   </div>
 </div>
 
 <script>
-  // Mirrors the CS 7650 HW4 pipeline: red channel of the raw slide, Laplacian of Gaussian at σ,
-  // multiplied by σ², thresholded into a binary mask (20 for the glomus slide, 25 for the cancer
-  // slide). σ is given in original-slide pixels and rescaled for the smaller browser copy; the
-  // σ²-normalized response is scale invariant, so the original thresholds still apply.
-  import { loadRGB, channel, blur, convolve3, drawGray, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
+  import { loadRGB, toGray, blur, convolve3, drawGray, whenVisible, debounce, type RGB } from '../../scripts/imgkit';
 
-  const SLIDES: Record<string, { width: number; thr: number }> = {
-    glomus: { width: 650, thr: 20 },
-    cancer: { width: 980, thr: 25 },
+  const SCENES: Record<string, { sign: number; thr: number }> = {
+    stars: { sign: -1, thr: 25 },
+    colony: { sign: 1, thr: 25 },
   };
 
   document.querySelectorAll<HTMLElement>('[data-demo="log"]').forEach((root) => {
@@ -40,21 +36,20 @@ import { BASE } from '../../utils/url';
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const tIn = q<HTMLInputElement>('[data-in="t"]');
-      let img: RGB | undefined, slide = SLIDES.glomus;
+      let img: RGB | undefined;
+      let scene = SCENES.stars;
       let loadSeq = 0;
 
       const run = () => {
         if (!img) return;
         const sigma = Number(sIn.value);
-        const sd = sigma * (img.w / slide.width); // σ in the browser copy's pixels
         q('[data-o="s"]').textContent = String(sigma);
         q('[data-o="t"]').textContent = tIn.value;
-        q('[data-o="tnote"]').textContent = `(original setting ${slide.thr})`;
-        const lap = convolve3(blur(channel(img, 0), sd), [0, 1, 0, 1, -4, 1, 0, 1, 0]);
+        const lap = convolve3(blur(toGray(img), sigma), [0, 1, 0, 1, -4, 1, 0, 1, 0]);
         const { w, h } = lap;
         let mx = 1e-6;
         for (let i = 0; i < lap.d.length; i++) {
-          lap.d[i] *= sd * sd; // scale normalization
+          lap.d[i] *= scene.sign * sigma * sigma;
           const a = Math.abs(lap.d[i]);
           if (a > mx) mx = a;
         }
@@ -75,16 +70,16 @@ import { BASE } from '../../utils/url';
           id.data[p + 3] = 255;
         }
         ctx.putImageData(id, 0, 0);
-        q('[data-o="cap"]').textContent = `Mask σ²∇²G ∗ I > ${thr}: ${((on / (w * h)) * 100).toFixed(1)}% of the slide at σ = ${sigma}`;
+        q('[data-o="cap"]').textContent = `Detected mask (${((on / (w * h)) * 100).toFixed(1)}% active)`;
       };
 
       const load = async (name: string) => {
         const seq = ++loadSeq;
-        const nextSlide = SLIDES[name];
+        const nextScene = SCENES[name];
         const loaded = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 420);
         if (seq !== loadSeq) return;
-        slide = nextSlide;
-        tIn.value = String(slide.thr);
+        scene = nextScene;
+        tIn.value = String(scene.thr);
         img = loaded;
         run();
       };
@@ -97,7 +92,7 @@ import { BASE } from '../../utils/url';
       const rerun = debounce(run, 60);
       sIn.addEventListener('input', rerun);
       tIn.addEventListener('input', rerun);
-      await load('glomus');
+      await load('stars');
     });
   });
 </script>

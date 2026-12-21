@@ -4,8 +4,8 @@ import { BASE } from '../../utils/url';
 
 <div class="demo" data-demo="hybrid" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="View">
-    <button type="button" class="on" data-v="sharpen">Sharpening</button>
-    <button type="button" data-v="hybrid">Hybrid image</button>
+    <button type="button" class="on" data-v="hybrid">Hybrid image</button>
+    <button type="button" data-v="sharpen">Sharpening</button>
   </div>
   <div class="demo-figs three">
     <figure><canvas data-c="a"></canvas><figcaption data-o="ca"></figcaption></figure>
@@ -14,14 +14,14 @@ import { BASE } from '../../utils/url';
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Gaussian σ <output data-o="s">8</output> <small>(pixels of the original 500 px photos)</small></span>
+      <span>Blur scale <output data-o="s">8</output></span>
       <input type="range" min="1" max="14" step="1" value="8" data-in="s" />
     </label>
     <label class="ctl" data-only="sharpen">
-      <span>Detail added back <output data-o="k">1.0</output>×</span>
+      <span>Detail boost <output data-o="k">1.0</output>×</span>
       <input type="range" min="0" max="3" step="0.1" value="1" data-in="k" />
     </label>
-    <button type="button" class="demo-btn" data-only="hybrid" data-act="swap">Swap which animal is low-pass</button>
+    <button type="button" class="demo-btn" data-only="hybrid" data-act="swap">Swap low / high images</button>
   </div>
 </div>
 
@@ -34,11 +34,10 @@ import { BASE } from '../../utils/url';
       const sIn = q<HTMLInputElement>('[data-in="s"]');
       const kIn = q<HTMLInputElement>('[data-in="k"]');
       const base = root.dataset.base;
-      const [cat, dog] = await Promise.all([loadRGB(`${base}/darkroom/cat.jpg`, 300), loadRGB(`${base}/darkroom/dog.jpg`, 300)]);
+      const [cat, dog] = await Promise.all([loadRGB(`${base}/darkroom/hybrid_cat.jpg`, 300), loadRGB(`${base}/darkroom/hybrid_dog.jpg`, 300)]);
       let swapped = false;
-      let view = 'sharpen';
+      let view = 'hybrid';
 
-      // per-channel low-pass and high-pass (high-pass kept signed)
       const split = (img: RGB, sigma: number) => {
         const N = img.w * img.h;
         const lo = new Float32Array(N * 3), hi = new Float32Array(N * 3);
@@ -63,7 +62,7 @@ import { BASE } from '../../utils/url';
 
       const run = () => {
         const sigma = Number(sIn.value);
-        const sd = sigma * (cat.w / 500); // σ in the smaller browser copy
+        const sd = sigma * (cat.w / 500);
         const k = Number(kIn.value);
         q('[data-o="s"]').textContent = String(sigma);
         q('[data-o="k"]').textContent = k.toFixed(1);
@@ -78,9 +77,9 @@ import { BASE } from '../../utils/url';
           drawRGB(cv('a'), toRGB(w, h, (i, c) => L[i * 3 + c]));
           drawRGB(cv('b'), toRGB(w, h, (i, c) => 128 + 2 * Hh[i * 3 + c]));
           drawRGB(cv('c'), toRGB(w, h, (i, c) => L[i * 3 + c] + Hh[i * 3 + c]));
-          q('[data-o="ca"]').textContent = `Low-pass: G_σ ∗ ${swapped ? 'cat' : 'dog'}`;
-          q('[data-o="cb"]').textContent = `High-pass: ${swapped ? 'dog' : 'cat'} − G_σ ∗ ${swapped ? 'dog' : 'cat'} (shown around gray)`;
-          q('[data-o="cc"]').textContent = 'Hybrid: sum of the two. Lean back from the screen';
+          q('[data-o="ca"]').textContent = `Low-pass (${swapped ? 'cat' : 'dog'})`;
+          q('[data-o="cb"]').textContent = `High-pass (${swapped ? 'dog' : 'cat'})`;
+          q('[data-o="cc"]').textContent = 'Hybrid (step back from the screen)';
         } else {
           const src = high;
           const { lo, hi } = split(src, sd);
@@ -88,8 +87,8 @@ import { BASE } from '../../utils/url';
           drawRGB(cv('b'), toRGB(w, h, (i, c) => 128 + 2 * hi[i * 3 + c]));
           drawRGB(cv('c'), toRGB(w, h, (i, c) => lo[i * 3 + c] + (1 + k) * hi[i * 3 + c]));
           q('[data-o="ca"]').textContent = 'Original';
-          q('[data-o="cb"]').textContent = 'Detail: I − G_σ ∗ I';
-          q('[data-o="cc"]').textContent = `Sharpened: I + ${k.toFixed(1)}·(I − G_σ ∗ I)`;
+          q('[data-o="cb"]').textContent = 'High-frequency detail';
+          q('[data-o="cc"]').textContent = `Sharpened (${k.toFixed(1)}×)`;
         }
       };
 

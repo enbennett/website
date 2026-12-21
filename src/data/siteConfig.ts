@@ -22,7 +22,6 @@ export const SITE_META = {
     wildfireBurn: 'https://github.com/enbennett/sentinel2-burn-delineation',
     marineMicroplastics: 'https://github.com/enbennett/marine-microplastics-sampling-methods',
     nrtLiveSite: 'https://engineering.missouri.edu/nrt/',
-    visionFromScratch: 'https://github.com/enbennett/vision-from-scratch',
     algorithmsFromScratch: 'https://github.com/enbennett/algorithms-from-scratch',
   },
 };

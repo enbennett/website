@@ -4,13 +4,13 @@ import { BASE } from '../../utils/url';
 
 <div class="demo" data-demo="noise" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="Noise model">
-    <button type="button" class="on" data-n="sp">Salt &amp; pepper noise</button>
-    <button type="button" data-n="gauss">Gaussian noise</button>
+    <button type="button" class="on" data-n="sp">Salt &amp; pepper</button>
+    <button type="button" data-n="gauss">Gaussian</button>
   </div>
   <div class="demo-tabs" role="group" aria-label="Filter">
     <button type="button" data-f="none">No filter</button>
-    <button type="button" data-f="gauss2">Gaussian σ = 2</button>
-    <button type="button" data-f="gauss7">Gaussian σ = 7</button>
+    <button type="button" data-f="gauss2">Gaussian (2)</button>
+    <button type="button" data-f="gauss7">Gaussian (7)</button>
     <button type="button" data-f="med3">Median 3×3</button>
     <button type="button" data-f="med7">Median 7×7</button>
     <button type="button" data-f="med19">Median 19×19</button>
@@ -22,17 +22,17 @@ import { BASE } from '../../utils/url';
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span><span data-o="plabel">Salt-and-pepper density</span> <output data-o="p">70%</output></span>
-      <input type="range" min="0" max="80" step="5" value="70" data-in="p" />
+      <span><span data-o="plabel">Salt-and-pepper density</span> <output data-o="p">60%</output></span>
+      <input type="range" min="0" max="80" step="5" value="60" data-in="p" />
     </label>
     <label class="ctl" data-only="adaptive">
-      <span>Largest window S<sub>max</sub> <output data-o="s">7</output></span>
-      <input type="range" min="3" max="19" step="2" value="7" data-in="s" />
+      <span>Max window <output data-o="s">9</output></span>
+      <input type="range" min="3" max="19" step="2" value="9" data-in="s" />
     </label>
-    <label class="check" data-only="adaptive"><input type="checkbox" data-in="map" /> Show impulses recovered per window size</label>
+    <label class="check" data-only="adaptive"><input type="checkbox" data-in="map" /> Show window-size map</label>
     <div class="stats">
-      <div><b data-o="m0">–</b><span>MSE, noisy</span></div>
-      <div><b data-o="m1">–</b><span>MSE, filtered</span></div>
+      <div><b data-o="m0">–</b><span>MSE (noisy)</span></div>
+      <div><b data-o="m1">–</b><span>MSE (filtered)</span></div>
       <div><b data-o="ms">–</b><span>run time</span></div>
     </div>
   </div>
@@ -41,7 +41,6 @@ import { BASE } from '../../utils/url';
 <script>
   import { loadRGB, toGray, drawGray, magma, blur, mse, rng, whenVisible, debounce, type Gray } from '../../scripts/imgkit';
 
-  // Fast exact 256-bin sliding histogram median with 16-bin coarse buckets (replicated borders)
   function median(g: Gray, size: number): Gray {
     const { w, h } = g;
     const r = (size - 1) >> 1;
@@ -90,8 +89,6 @@ import { BASE } from '../../utils/url';
     return { w, h, d: out };
   }
 
-  // Adaptive median filter (stages A and B as in CS 7650 filtering.py), expanding ring-by-ring.
-  // `recovered` records window size s ONLY when an impulse pixel is replaced by zmed (0 otherwise).
   function adaptiveMedian(g: Gray, smax: number): { out: Gray; recovered: Uint8Array; replacedCount: number } {
     const { w, h } = g;
     const src = new Uint8Array(w * h);
@@ -142,7 +139,6 @@ import { BASE } from '../../utils/url';
           while (acc + fine[zmed] <= target) acc += fine[zmed++];
 
           if (zmin < zmed && zmed < zmax) {
-            // Stage B: keep zxy unless zxy itself is an impulse
             if (zmin < zxy && zxy < zmax) {
               out[idx] = zxy;
             } else {
@@ -158,10 +154,9 @@ import { BASE } from '../../utils/url';
             replacedCount++;
             break;
           }
-          s += 2; // Stage A: median was an impulse, grow window
+          s += 2;
           const r = (s - 1) >> 1;
           if (x < r || y < r || x > w - 1 - r || y > h - 1 - r) {
-            // Matches HW3 filtering.py: crossing the image border exits and keeps zxy
             out[idx] = zxy;
             break;
           }
@@ -207,7 +202,7 @@ import { BASE } from '../../utils/url';
   document.querySelectorAll<HTMLElement>('[data-demo="noise"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-      const loaded = toGray(await loadRGB(`${root.dataset.base}/darkroom/aerial_full.png`, 1200));
+      const loaded = toGray(await loadRGB(`${root.dataset.base}/darkroom/ragtag_gray.png`, 520));
       const clean: Gray = { w: loaded.w, h: loaded.h, d: loaded.d.map((v) => Math.round(v)) };
       const pIn = q<HTMLInputElement>('[data-in="p"]');
       const sIn = q<HTMLInputElement>('[data-in="s"]');
@@ -223,14 +218,13 @@ import { BASE } from '../../utils/url';
           const p = Number(pIn.value) / 100;
           q('[data-o="plabel"]').textContent = 'Salt-and-pepper density';
           q('[data-o="p"]').textContent = `${pIn.value}%`;
-          // Consume two PRNG uniforms per pixel unconditionally so dragging p grows impulses monotonically
           for (let i = 0; i < d.length; i++) {
             const u1 = rand(), u2 = rand();
             d[i] = u1 < p ? (u2 < 0.5 ? 0 : 255) : clean.d[i];
           }
         } else {
           const sigma = Number(pIn.value);
-          q('[data-o="plabel"]').textContent = 'Gaussian noise σ';
+          q('[data-o="plabel"]').textContent = 'Noise std';
           q('[data-o="p"]').textContent = String(sigma);
           for (let i = 0; i < d.length; i++) {
             const u1 = Math.max(1e-7, rand()), u2 = rand();
@@ -261,10 +255,10 @@ import { BASE } from '../../utils/url';
         const c = q<HTMLCanvasElement>('[data-c="out"]');
         if (recovered && mapIn.checked) {
           drawRecoveryMap(c, recovered, clean.w, clean.h, smax);
-          q('[data-o="cap"]').textContent = `Impulses recovered (${replacedCount.toLocaleString()} px; black = kept uncorrupted, purple = 3×3 → yellow = ${smax}×${smax})`;
+          q('[data-o="cap"]').textContent = `Window map (${replacedCount.toLocaleString()} px replaced · 3×3 to ${smax}×${smax})`;
         } else {
           drawGray(c, out);
-          q('[data-o="cap"]').textContent = method === 'adaptive' ? `Filtered (${replacedCount.toLocaleString()} impulses replaced)` : 'Filtered';
+          q('[data-o="cap"]').textContent = method === 'adaptive' ? `Filtered (${replacedCount.toLocaleString()} px replaced)` : 'Filtered';
         }
         q('[data-o="m1"]').textContent = mse(clean, out).toFixed(0);
         q('[data-o="ms"]').textContent = `${ms.toFixed(0)} ms`;
@@ -286,7 +280,7 @@ import { BASE } from '../../utils/url';
             pIn.min = '0';
             pIn.max = '80';
             pIn.step = '5';
-            pIn.value = '70';
+            pIn.value = '60';
           }
           makeNoise();
           filter();

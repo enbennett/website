@@ -9,7 +9,7 @@ import { BASE } from '../../utils/url';
   </div>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Discard from each tail <output data-o="p">1%</output></span>
+      <span>Tail clip <output data-o="p">1%</output></span>
       <input type="range" min="0" max="10" step="0.5" value="1" data-in="p" />
     </label>
     <p class="readout" data-o="read"></p>
@@ -43,14 +43,13 @@ import { BASE } from '../../utils/url';
   document.querySelectorAll<HTMLElement>('[data-demo="contrast"]').forEach((root) => {
     whenVisible(root, async () => {
       const q = (s: string) => root.querySelector<HTMLElement>(s)!;
-      const img = toGray(await loadRGB(`${root.dataset.base}/darkroom/orig/night_gray.png`, 2000)); // the original course image, unscaled
+      const img = toGray(await loadRGB(`${root.dataset.base}/darkroom/night_lamp.png`, 640));
       const hist = histogram(img);
       drawGray(q('[data-c="orig"]') as HTMLCanvasElement, img);
       const input = q('[data-in="p"]') as HTMLInputElement;
       const run = () => {
         const p = Number(input.value) / 100;
         q('[data-o="p"]').textContent = `${input.value}%`;
-        // Percentile endpoints r_min = P_{p%}(I), r_max = P_{(100-p)%}(I); p = 0 is plain min–max
         let lo = 0, hi = 255;
         if (p === 0) {
           const first = hist.findIndex((v) => v > 0);
@@ -66,10 +65,7 @@ import { BASE } from '../../utils/url';
         drawGray(q('[data-c="out"]') as HTMLCanvasElement, out);
         drawHist(q('[data-c="h0"]') as HTMLCanvasElement, hist, lo, hi);
         drawHist(q('[data-c="h1"]') as HTMLCanvasElement, histogram(out));
-        q('[data-o="read"]').textContent =
-          p === 0
-            ? `Plain min–max: r_min = ${lo}, r_max = ${hi}. A few bright pixels pin r_max near 255, so almost nothing changes.`
-            : `Ignoring the darkest and brightest ${input.value}%: r_min = ${lo}, r_max = ${hi}.`;
+        q('[data-o="read"]').textContent = `Mapped range: ${lo}–${hi} → 0–255`;
       };
       input.addEventListener('input', run);
       run();

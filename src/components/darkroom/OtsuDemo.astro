@@ -4,28 +4,28 @@ import { BASE } from '../../utils/url';
 
 <div class="demo" data-demo="otsu" data-base={BASE}>
   <div class="demo-tabs" role="group" aria-label="Test image">
-    <button type="button" class="on" data-img="lungs">Lungs</button>
-    <button type="button" data-img="square">Square</button>
-    <button type="button" data-img="river">River</button>
+    <button type="button" class="on" data-img="lighthouse">Lighthouse</button>
+    <button type="button" data-img="ragtag">Storefront</button>
+    <button type="button" data-img="daylilies">Daylilies</button>
   </div>
-  <div class="demo-tabs" role="group" aria-label="River color channel" data-only="river" style="display:none">
-    <button type="button" class="on" data-ch="0">Red · bimodal</button>
+  <div class="demo-tabs" role="group" aria-label="Color channel" data-only="daylilies" style="display:none">
+    <button type="button" class="on" data-ch="0">Red</button>
     <button type="button" data-ch="1">Green</button>
     <button type="button" data-ch="2">Blue</button>
     <button type="button" data-ch="gray">Grayscale</button>
   </div>
   <div class="demo-figs two">
     <figure><canvas data-c="orig"></canvas><figcaption data-o="incap">Input (grayscale)</figcaption></figure>
-    <figure><canvas data-c="bin"></canvas><figcaption>Binarized at <em>t</em></figcaption></figure>
+    <figure><canvas data-c="bin"></canvas><figcaption>Binarized</figcaption></figure>
   </div>
   <canvas class="hist wide" data-c="hist" width="720" height="130"></canvas>
-  <p class="legend"><i class="sw bars"></i>histogram <i class="sw curve"></i>between-class variance σ²<sub>B</sub>(t) <i class="sw mark"></i>your t <i class="sw best"></i>Otsu's t*</p>
+  <p class="legend"><i class="sw bars"></i>histogram <i class="sw curve"></i>objective <i class="sw mark"></i>selected <i class="sw best"></i>auto</p>
   <div class="demo-controls">
     <label class="ctl">
-      <span>Threshold <em>t</em> <output data-o="t">128</output></span>
+      <span>Threshold <output data-o="t">128</output></span>
       <input type="range" min="1" max="254" value="128" data-in="t" />
     </label>
-    <button type="button" class="demo-btn" data-act="snap">Snap to Otsu's t*</button>
+    <button type="button" class="demo-btn" data-act="snap">Snap to Otsu</button>
     <p class="readout" data-o="read"></p>
   </div>
 </div>
@@ -45,7 +45,7 @@ import { BASE } from '../../utils/url';
       const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
       const input = q<HTMLInputElement>('[data-in="t"]');
       let raw: RGB | undefined, img: Gray | undefined, hist: Float64Array, curve: { sigmaB: Float64Array; best: number } | undefined;
-      let currentName = 'lungs';
+      let currentName = 'lighthouse';
       let chMode = '0';
       let loadSeq = 0;
 
@@ -90,16 +90,14 @@ import { BASE } from '../../utils/url';
         const bin = { w: img.w, h: img.h, d: img.d.map((v) => (v > t ? 255 : 0)) };
         drawGray(q<HTMLCanvasElement>('[data-c="bin"]'), bin);
         drawHist(t);
-        const maxSigma = curve.sigmaB[curve.best];
-        const pct = maxSigma > 0 ? (curve.sigmaB[t] / maxSigma) * 100 : 0;
-        q('[data-o="read"]').textContent = `σ²_B(${t}) is ${pct.toFixed(1)}% of the maximum. Otsu picks t* = ${curve.best}.`;
+        q('[data-o="read"]').textContent = `Selected: ${t} · Auto: ${curve.best}`;
       };
 
       const applyChannel = () => {
         if (!raw) return;
-        const isRiver = currentName === 'river';
-        q('[data-only="river"]').style.display = isRiver ? '' : 'none';
-        if (!isRiver || chMode === 'gray') {
+        const showCh = currentName === 'daylilies';
+        q('[data-only="daylilies"]').style.display = showCh ? '' : 'none';
+        if (!showCh || chMode === 'gray') {
           img = toGray(raw);
           q('[data-o="incap"]').textContent = 'Input (grayscale)';
         } else {
@@ -115,9 +113,7 @@ import { BASE } from '../../utils/url';
 
       const load = async (name: string) => {
         const seq = ++loadSeq;
-        // orig/lungs.png and orig/square.png are lossless grayscale; river.jpg preserves the full RGB channels from HW2A
-        const url = name === 'river' ? `${root.dataset.base}/darkroom/river.jpg` : `${root.dataset.base}/darkroom/orig/${name}.png`;
-        const loaded = await loadRGB(url, 2000);
+        const loaded = await loadRGB(`${root.dataset.base}/darkroom/${name}.jpg`, 520);
         if (seq !== loadSeq) return;
         currentName = name;
         raw = loaded;
@@ -143,7 +139,7 @@ import { BASE } from '../../utils/url';
         input.value = String(curve.best);
         run();
       });
-      await load('lungs');
+      await load('lighthouse');
     });
   });
 </script>
